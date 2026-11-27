@@ -1,5 +1,6 @@
 import pytest
 from app.modules.runner.security import validate_sql_security, enforce_row_limit, ExecutionMode
+from app.modules.runner.service import resolve_search_path
 from app.modules.curriculum.seed_data import SEED_EXERCISES
 
 
@@ -73,6 +74,16 @@ def test_enforce_row_limit_leaves_dml_and_ddl_unchanged():
 
     ddl_sql = "CREATE TABLE cupones (id SERIAL PRIMARY KEY)"
     assert "LIMIT" not in enforce_row_limit(ddl_sql, max_rows=500).upper()
+
+
+def test_resolve_search_path_allowlist():
+    """Solo se permiten los esquemas 'public' e 'interview_saas' en el sandbox."""
+    assert resolve_search_path("public") == "SET LOCAL search_path TO public;"
+    assert resolve_search_path("interview_saas") == "SET LOCAL search_path TO interview_saas;"
+
+    for forbidden in ("pg_catalog", "public, interview_saas", "public; DROP TABLE x", ""):
+        with pytest.raises(ValueError):
+            resolve_search_path(forbidden)
 
 
 # ==============================================================================

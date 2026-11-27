@@ -99,6 +99,11 @@ const CertificateModal = React.lazy(() =>
     default: m.CertificateModal,
   }))
 );
+const InterviewsView = React.lazy(() =>
+  import('@/components/organisms/InterviewsView/InterviewsView').then((m) => ({
+    default: m.InterviewsView,
+  }))
+);
 
 function toCertificateData(record: CertificateRecord): CertificateData {
   return {
@@ -157,6 +162,7 @@ export const App: React.FC = () => {
   );
   const [tracksCertificate, setTracksCertificate] = useState<CertificateData | null>(null);
   const [manualSelectedTrackId, setManualSelectedTrackId] = useState<string | null>(null);
+  const [isInterviewActive, setIsInterviewActive] = useState(false);
 
   // Atajo global Cmd+K / Ctrl+K para Búsqueda Rápida en toda la aplicación (H06)
   useEffect(() => {
@@ -409,6 +415,7 @@ export const App: React.FC = () => {
           currentPath={currentPath}
           onNavigate={(path) => navigate(path as AppPath)}
           title={getHeaderTitle()}
+          isFullBleed={isInterviewActive}
           onOpenSearch={() => setCommandPaletteOpen(true)}
           onOpenAuth={() => setAuthModalOpen(true)}
         >
@@ -434,6 +441,17 @@ export const App: React.FC = () => {
           {currentPath === 'playground' && (
             <React.Suspense fallback={<ViewLoadingFallback />}>
               <SqlPlaygroundView tables={tables} initialQuery={playgroundInitialQuery} />
+            </React.Suspense>
+          )}
+
+          {/* VISTA B1: ENTREVISTAS TÉCNICAS SQL */}
+          {currentPath === 'interviews' && (
+            <React.Suspense fallback={<ViewLoadingFallback />}>
+              <InterviewsView
+                isAuthenticated={isAuthenticated}
+                onOpenAuth={() => setAuthModalOpen(true)}
+                onInterviewActiveChange={setIsInterviewActive}
+              />
             </React.Suspense>
           )}
 
@@ -605,7 +623,7 @@ export const App: React.FC = () => {
 
       <React.Suspense fallback={null}>
         <CommandPaletteModal
-          isOpen={commandPaletteOpen}
+          isOpen={commandPaletteOpen && !isInterviewActive}
           onClose={() => setCommandPaletteOpen(false)}
           exercises={exercises}
           tables={tables}

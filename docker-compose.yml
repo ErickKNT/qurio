@@ -15,6 +15,7 @@ services:
     volumes:
       - ./database/sandbox/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
       - ./database/sandbox/ecommerce_seed.sql:/docker-entrypoint-initdb.d/02_ecommerce_seed.sql:ro
+      - ./database/sandbox/interview_saas_seed.sql:/docker-entrypoint-initdb.d/03_interview_saas_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d ecommerce_sandbox"]
       interval: 5s

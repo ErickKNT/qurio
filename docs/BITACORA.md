@@ -1934,3 +1934,25 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 
 
+
+---
+
+### Entrada 67: Módulo de Entrevistas Técnicas SQL (v1) — Simulador Cronometrado Determinista
+
+* **Fecha:** 27 de Noviembre de 2026
+* **Rama de Trabajo:** `feat/technical-interviews-v1`
+* **Objetivo:** Implementar la v1 del simulador cronometrado de entrevistas técnicas SQL sobre un esquema SaaS B2B aislado (`interview_saas`), con 3 simulacros por seniority (*Junior* 30m, *Mid* 40m, *Senior* 45m), 9 casos exclusivos, reloj en servidor, auto-cierre al aprobar los 3 retos y reporte post-mortem con calificación simple, tiempo invertido e intentos fallidos.
+* **Entregables Implementados:**
+  1. **Datos y Aislamiento (`interview_saas` + Supabase):**
+     * [`database/sandbox/interview_saas_seed.sql`](../database/sandbox/interview_saas_seed.sql) (6 tablas: `cuentas`, `planes`, `suscripciones`, `facturas_saas`, `eventos_uso`, `tickets_soporte` con solo lectura para `readonly_student`) y montaje en [`docker-compose.yml`](../docker-compose.yml).
+     * [`database/supabase/08_technical_interviews.sql`](../database/supabase/08_technical_interviews.sql) (`interview_sessions`, `interview_submissions` y políticas RLS).
+     * Soporte `target_schema` con allowlist `{"public", "interview_saas"}` en [`apps/api/app/modules/runner/service.py`](../apps/api/app/modules/runner/service.py).
+  2. **Backend (`/api/v1/interviews/*`):**
+     * [`apps/api/app/modules/interviews/`](../apps/api/app/modules/interviews/router.py) (`catalog.py`, `schemas.py`, `service.py`, `router.py`) registrado en [`apps/api/app/main.py`](../apps/api/app/main.py).
+  3. **Frontend (`/interviews`, Atomic Design Pragmático):**
+     * Parametrización de `schemaTables` en [`sqlCompleter.ts`](../apps/web/src/components/organisms/MonacoEditorPanel/sqlCompleter.ts) y [`MonacoEditorPanel.tsx`](../apps/web/src/components/organisms/MonacoEditorPanel/MonacoEditorPanel.tsx).
+     * Cliente [`interviewApi.ts`](../apps/web/src/lib/interviewApi.ts), hook [`useInterviewSession.ts`](../apps/web/src/hooks/useInterviewSession.ts), 4 moléculas (`InterviewTemplateCard`, `InterviewTimerBadge`, `InterviewChallengeStepper`, `InterviewHistoryTable`) y 4 organismos (`InterviewsLobbyView`, `InterviewSessionWorkspace`, `InterviewPostMortemView`, `InterviewsView`) integrados en [`App.tsx`](../apps/web/src/App.tsx) con bloqueo de `⌘K` durante sesiones activas.
+* **Verificación:**
+  * **Backend (`pytest apps/api/tests/test_security.py apps/api/tests/test_interviews.py -v`):** **30 passed, 1 skipped** (prueba en vivo de sandbox omitida por contenedor apagado en `127.0.0.1:5433`).
+  * **Frontend (`npm.cmd --prefix apps/web test -- --run`):** **11 archivos / 82 pruebas aprobadas** (incluidas 4 pruebas nuevas en [`interviews.test.tsx`](../apps/web/src/tests/interviews.test.tsx)).
+  * **Build (`npm.cmd --prefix apps/web run build`):** `tsc && vite build` limpio (**2,316 módulos**, 0 errores TypeScript).

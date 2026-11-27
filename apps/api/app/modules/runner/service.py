@@ -14,6 +14,15 @@ from app.modules.runner.security import validate_sql_security, enforce_row_limit
 
 logger = logging.getLogger(__name__)
 
+ALLOWED_SANDBOX_SCHEMAS = frozenset({"public", "interview_saas"})
+
+
+def resolve_search_path(target_schema: str) -> str:
+    """Valida el esquema destino contra el allowlist y retorna la sentencia SET LOCAL segura."""
+    if target_schema not in ALLOWED_SANDBOX_SCHEMAS:
+        raise ValueError(f"Esquema no autorizado en sandbox: {target_schema}")
+    return f"SET LOCAL search_path TO {target_schema};"
+
 # Script determinista de inicialización efímera en pg_temp para retos DML/DDL (Ruta 4).
 # Clona las 10 tablas canónicas de public.* dentro del esquema temporal de la sesión (pg_temp)
 # con secuencias propias reiniciadas y restricciones de integridad, de modo que toda operación
@@ -300,6 +309,7 @@ class SandboxRunner:
         mode: Union[ExecutionMode, str] = ExecutionMode.READ_ONLY,
         verification_query: Optional[str] = None,
         setup_sql: Optional[str] = None,
+        target_schema: str = "public",
     ) -> ExecutionResult:
         """
         Ejecuta una consulta SQL segura en el sandbox y devuelve los datos tipados.
@@ -308,6 +318,7 @@ class SandboxRunner:
           ejecuta setup_sql (si existe), ejecuta la sentencia del estudiante, proyecta
           su RETURNING o verification_query, y fuerza ROLLBACK incondicional.
         """
+        search_path_sql = resolve_search_path(target_schema)
         exec_mode = ExecutionMode(mode) if isinstance(mode, str) else mode
 
         # 1. Validación de seguridad previa (con trazabilidad AST para auditoría)
@@ -335,6 +346,7 @@ class SandboxRunner:
                 async with self.pool.acquire() as conn:
                     async with conn.transaction(readonly=True):
                         await conn.execute(f"SET LOCAL statement_timeout = '{settings.SANDBOX_STATEMENT_TIMEOUT_MS}ms';")
+                        await conn.execute(search_path_sql)
                         statement = await conn.prepare(sanitized_sql)
                         columns: List[ColumnInfo] = [
                             ColumnInfo(name=attr.name, type=attr.type.name)
