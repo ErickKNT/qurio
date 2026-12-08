@@ -6,15 +6,15 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Fase 19: Actualización de Imagen de Perfil con Supabase Storage (`feat/profile-avatar-upload`) — Completada**  
-* **Próxima Fase:** **Ejecución manual aprobada de `database/supabase/07_avatar_storage.sql` en Supabase Cloud y pruebas en vivo**  
-* **Rama Git Activa:** `main` (con `feat/profile-avatar-upload` fusionada y sincronizada)  
+* **Fase Actual:** **Saneamiento Técnico, E2E y Sincronización Documental (`fix/tech-debt-e2e-and-sync`) — Completada**  
+* **Próxima Fase:** **Entrevistas Técnicas v2 / Monetización (Qurio Plus) según Roadmap**  
+* **Rama Git Activa:** `main` (con `fix/tech-debt-e2e-and-sync` fusionada y sincronizada)  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
-  * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`).
-  * API FastAPI (`apps/api`, `uvicorn` en `http://127.0.0.1:8000`): **100% Verificado** — Suite de **96 pruebas automatizadas pasando limpiamente en 93.28s** en `apps/api/tests/` (`85` existentes + `11` nuevas en `test_admin.py`).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — Build de producción `dist/` limpio (**2,273 módulos en 7.30s, 0 errores TypeScript, 0 advertencias Rollup >500 kB**, bundle base `index` reducido a **114.72 kB** y código administrativo aislado en `vendor-admin` de **83.07 kB**), más suite de **30 pruebas automatizadas en Vitest** (`6` archivos, `30/30 passed`, incluyendo `src/tests/admin.test.ts`).
-  * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **15 de 18 comprobaciones pasadas** en Google Chrome headless (sin regresiones de Fase 12; `T07/T08/T09` fallan por desfase previo en `main` al reemplazar el texto `REGISTRATION_REQUIRED_AFTER_TRIAL` por `GuestTrialCompleteModal`).
-  * Integridad de Supabase Cloud: **Zero Cloud Mutations** cumplido al 100%. Nuevo script `database/supabase/04_admin_rbac.sql` validado en PostgreSQL local con doble ejecución idempotente.
+  * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
+  * API FastAPI (`apps/api`): **Verificado en vivo** — `test_interviews.py` (**4/4 pruebas aprobadas**, 0 omitidas, incluyendo aislamiento y 9 soluciones en `interview_saas`) y `test_schema_consistency.py` (**5/5 pruebas aprobadas**, 80 retos deterministas).
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — Build de producción `dist/` limpio (**2,317 módulos en 7.67s, 0 errores TypeScript**), más suite de **86 pruebas automatizadas en Vitest** (`12` archivos, `86/86 passed`).
+  * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless.
+  * Supabase Cloud: Migraciones `07_avatar_storage.sql` y `08_technical_interviews.sql` aplicadas y confirmadas en producción.
 
 ---
 
@@ -43,6 +43,10 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 | **17** | **Rediseño Bento del Perfil de Usuario & Métricas Reales** | ✅ Concluida | `main` (vía `feat/profile-bento-redesign`) | Banner heroico, edición CLS (`display_name`, `bio`, `avatar_url`), heatmap anual 52 semanas (`user_daily_activity` 365d), rutas activas, vitrina de insignias, precisión SQL real y certificaciones. |
 | **18** | **Ruta 4: Ingeniería y Manipulación de Datos (DML & DDL)** | ✅ Concluida | `feat/track-4-dml-ddl-engineering` | Motor transaccional efímero en `pg_temp` con `ROLLBACK` determinista, seguridad AST contextual (`read_only`, `dml`, `ddl`), 16 nuevos retos (`sort_order` 61..76 en Módulos 13 a 16), 4 guías interactivas, snippets DML/DDL en Monaco y constancia PDF/QR. |
 | **19** | **Actualización de Imagen de Perfil (Supabase Storage)** | ✅ Concluida | `feat/profile-avatar-upload` | Script `07_avatar_storage.sql` (bucket `avatars` sin SVG + RLS `auth.uid()`), procesamiento 256×256 WebP en `<canvas>`, Átomo `UserAvatar`, Molécula `AvatarUploader`, eliminación del campo URL externa y restauración al avatar del proveedor OAuth. |
+| **20** | **Auditoría Curricular y Expansión a 80 Retos** | ✅ Concluida | `feat/curriculum-audit-80-exercises` | Corrección de bloques `concept`, calibración de `ecommerce_seed.sql`, expansión a 80 retos / 240 pistas y glosario SQL completo. |
+| **21** | **Entrevistas Técnicas SQL (v1)** | ✅ Concluida | `feat/technical-interviews-v1` | Esquema `interview_saas` (6 tablas), 3 simulacros (*Junior*/*Mid*/*Senior*), 9 retos, reloj en servidor y reporte post-mortem. |
+| **22** | **Pulido de Movimiento UI & Skeleton Loaders** | ✅ Concluida | `feat/ui-motion-polish` / `feat/skeleton-loaders` | Tokens de easing, `@starting-style`, *hold-to-confirm* (`1500ms`), átomo `Skeleton` y loaders estructurales en vistas/modales. |
+| **23** | **Saneamiento Técnico, E2E y Sincronización** | ✅ Concluida | `fix/tech-debt-e2e-and-sync` | Actualización de `pilot_e2e_suite.mjs` (**19/19**), validación en vivo de `interview_saas` en Docker, actualización de `BITACORA.md` y Graphify. |
 
 ---
 
@@ -1982,3 +1986,23 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   1. **Átomo y Utilidad CSS:** `Skeleton` (`apps/web/src/components/atoms/Skeleton/Skeleton.tsx`) y `.qurio-skeleton` (`apps/web/src/index.css`).
   2. **Vistas y Modales Actualizados:** `ViewLoadingFallback` (`App.tsx`), `InterviewsLobbyView`, `DataGridResults`, `QueryHistoryModal` y `CertificateVerifyView`.
   3. **Pruebas:** `apps/web/src/tests/skeleton.test.tsx`.
+
+---
+
+### Entrada 70: Saneamiento Técnico, Suite E2E (19/19) y Sincronización Documental
+
+* **Fecha:** 8 de Diciembre de 2026
+* **Rama de Trabajo:** `fix/tech-debt-e2e-and-sync`
+* **Objetivo:** Cerrar la deuda técnica registrada: actualizar los selectores desfasados en `pilot_e2e_suite.mjs`, ejecutar en vivo las pruebas de entrevistas contra `interview_saas` en PostgreSQL 16 Docker, sincronizar `docs/BITACORA.md` y actualizar el grafo de conocimiento Graphify.
+* **Entregables Implementados:**
+  1. **Actualización de `apps/web/e2e/pilot_e2e_suite.mjs`:**
+     * `T07`: verificación directa del modal `GuestTrialCompleteModal` (`#trial-complete-title`, `Completaste la prueba inicial`, `Crear cuenta gratis`) con cierre limpio en `finally`.
+     * `T08` y `T09`: actualización de textos de `AuthModal` (`Entrar a Qurio` y `Crear cuenta`).
+     * `T10`: actualización del botón de ejecución en Playground (`Ejecutar`).
+  2. **Verificación en Vivo:**
+     * `qurio-postgres-sandbox` levantado en `localhost:5433` con esquemas `public` e `interview_saas`.
+     * `test_interviews.py`: **4/4 pruebas aprobadas** (0 omitidas, incluyendo `test_interview_saas_isolation_and_9_solutions_in_sandbox`).
+     * `test_schema_consistency.py`: **5/5 pruebas aprobadas** (80 retos deterministas).
+     * `npm.cmd --prefix apps/web test -- --run`: **12 archivos / 86 pruebas aprobadas**.
+     * `npm.cmd --prefix apps/web run build`: **2,317 módulos**, 0 errores TypeScript.
+     * `node apps/web/e2e/pilot_e2e_suite.mjs`: **19/19 comprobaciones pasadas (0 fallidas)**.

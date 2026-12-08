@@ -281,11 +281,20 @@ async function runE2ESuite() {
       });
 
       await page.click('button:has-text("Enviar Solución")');
-      // Esperar error 401 de límite de trial
-      await page.waitForSelector('text=REGISTRATION_REQUIRED_AFTER_TRIAL', { timeout: 8000 });
-      logPass('T07: Límite de Prueba de Invitados Enforced', 'HTTP 401 REGISTRATION_REQUIRED_AFTER_TRIAL bloquea 4to reto');
+
+      // Esperar modal actual de fin de prueba para invitados (GuestTrialCompleteModal)
+      await page.waitForSelector('#trial-complete-title', { timeout: 8000 });
+      await page.waitForSelector('text=Completaste la prueba inicial', { timeout: 3000 });
+      await page.waitForSelector('button:has-text("Crear cuenta gratis")', { timeout: 3000 });
+      logPass('T07: Límite de Prueba de Invitados Enforced', 'GuestTrialCompleteModal bloquea el 4to reto para invitados');
     } catch (err) {
       logFail('T07: Límite de Prueba de Invitados Enforced', err);
+    } finally {
+      const closeTrialBtn = await page.$('button[title="Cerrar modal"]');
+      if (closeTrialBtn) {
+        await closeTrialBtn.click().catch(() => {});
+        await page.waitForTimeout(300);
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -293,11 +302,11 @@ async function runE2ESuite() {
     // -------------------------------------------------------------------------
     try {
       await page.locator('button:has-text("Iniciar Sesión")').first().click();
-      await page.waitForSelector('text=Accede a tu Estación de Trabajo SQL', { timeout: 3000 });
+      await page.waitForSelector('text=Entrar a Qurio', { timeout: 3000 });
 
       // Cambiar a modo Registro
       await page.click('button:has-text("Registrarse")');
-      await page.waitForSelector('text=Crea tu Cuenta de Ingeniero', { timeout: 3000 });
+      await page.waitForSelector('text=Crear cuenta', { timeout: 3000 });
       await page.waitForTimeout(300);
 
       // Probar validación inline: contraseña corta (<6 chars)
@@ -335,7 +344,7 @@ async function runE2ESuite() {
     // -------------------------------------------------------------------------
     try {
       await page.locator('button:has-text("Iniciar Sesión")').first().click();
-      await page.waitForSelector('text=Accede a tu Estación de Trabajo SQL', { timeout: 3000 });
+      await page.waitForSelector('text=Entrar a Qurio', { timeout: 3000 });
       await page.click('text=¿Olvidaste tu contraseña?');
       await page.waitForSelector('text=Recuperar Contraseña', { timeout: 3000 });
 
@@ -376,7 +385,7 @@ async function runE2ESuite() {
       }, query);
 
       await page.waitForTimeout(500);
-      await page.click('button:has-text("Ejecutar Consulta")');
+      await page.click('button:has-text("Ejecutar")');
       await page.waitForSelector('text=Laptops', { timeout: 8000 });
       logPass('T10.1: Ejecución Tabular en Laboratorio SQL', 'DataGrid renderizó categorías correctamente');
     } catch (err) {
