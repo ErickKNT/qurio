@@ -6,3 +6,4 @@ export * from './RadioTab/RadioTab';
 export * from './Select/Select';
 export * from './SplitResizeHandle/SplitResizeHandle';
 export * from './UserAvatar/UserAvatar';
+export * from './Skeleton/Skeleton';
