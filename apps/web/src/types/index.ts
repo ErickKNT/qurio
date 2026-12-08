@@ -204,6 +204,7 @@ export type AppPath =
   | 'dashboard'
   | 'playground'
   | 'tracks'
+  | 'interviews'
   | 'reference'
   | 'achievements'
   | 'profile'
@@ -213,3 +214,73 @@ export type AppPath =
   | 'auth-confirm'
   | 'reset-password'
   | 'not-found';
+
+export type InterviewStatus = 'in_progress' | 'completed' | 'expired';
+export type InterviewSeniority = 'Junior' | 'Mid' | 'Senior';
+
+export interface InterviewTemplateSummary {
+  id: string;
+  title: string;
+  seniority: InterviewSeniority;
+  description: string;
+  duration_minutes: number;
+  duration_seconds: number;
+  challenge_count: number;
+  skills: string[];
+}
+
+export interface InterviewChallengePublic {
+  id: string;
+  order: number;
+  title: string;
+  prompt: string;
+  skill_tag: string;
+  expected_columns: string[];
+  check_order: boolean;
+  passed: boolean;
+  attempts_count: number;
+  failed_attempts: number;
+  last_sql: string;
+  seconds_to_pass?: number | null;
+  feedback_note?: string | null;
+  reference_solution?: string | null;
+  explanation?: string | null;
+}
+
+export interface InterviewSessionSummary {
+  id: string;
+  template_id: string;
+  template_title: string;
+  seniority: InterviewSeniority;
+  status: InterviewStatus;
+  started_at: string;
+  expires_at: string;
+  finished_at?: string | null;
+  duration_seconds: number;
+  elapsed_seconds: number;
+  remaining_seconds: number;
+  score: number;
+  passed_count: number;
+  total_challenges: number;
+}
+
+export interface InterviewSessionDetail extends InterviewSessionSummary {
+  time_feedback?: string | null;
+  overall_feedback?: string | null;
+  challenges: InterviewChallengePublic[];
+}
+
+export interface InterviewRunResponse {
+  execution: ExecutionResult;
+  remaining_seconds: number;
+}
+
+export interface InterviewSubmitResponse {
+  evaluation: EvaluationResponse;
+  challenge_passed: boolean;
+  attempts_count: number;
+  failed_attempts: number;
+  session_completed: boolean;
+  remaining_seconds: number;
+  session?: InterviewSessionDetail | null;
+}

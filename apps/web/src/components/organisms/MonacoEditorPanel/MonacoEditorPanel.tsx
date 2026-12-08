@@ -9,6 +9,7 @@ import {
   registerSqlCompletionProvider,
 } from './sqlCompleter';
 import { cn } from '@/lib/utils';
+import type { TableSchemaInfo } from '@/types';
 
 export interface MonacoEditorPanelProps {
   value: string;
@@ -18,6 +19,8 @@ export interface MonacoEditorPanelProps {
   onReset?: () => void;
   isLoading?: boolean;
   isSubmitMode?: boolean;
+  submitLabel?: string;
+  schemaTables?: TableSchemaInfo[];
   executeActiveStatement?: boolean;
   hideEngineBadge?: boolean;
   tabLabel?: string;
@@ -32,6 +35,8 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
   onReset,
   isLoading = false,
   isSubmitMode = true,
+  submitLabel,
+  schemaTables,
   executeActiveStatement = false,
   hideEngineBadge = false,
   tabLabel = 'query.sql',
@@ -55,6 +60,12 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
   useEffect(() => {
     executeActiveStatementRef.current = executeActiveStatement;
   }, [executeActiveStatement]);
+
+  useEffect(() => {
+    if (monacoRef.current) {
+      registerSqlCompletionProvider(monacoRef.current, schemaTables);
+    }
+  }, [schemaTables]);
 
   const getExecutableSql = (forceStatementScope = false): string | undefined => {
     const editor = editorRef.current;
@@ -136,7 +147,7 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
     monaco.editor.setTheme(isDark ? 'qurio-dark' : 'qurio-light');
 
     // 3. Registrar motor de autocompletado inteligente SQL (Keywords, Tablas, Columnas y Alias)
-    registerSqlCompletionProvider(monaco);
+    registerSqlCompletionProvider(monaco, schemaTables);
 
     // 4. Vincular atajos de teclado (via refs para evitar closures obsoletos):
     // Cmd/Ctrl + Enter -> onExecute
@@ -251,7 +262,7 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
             onClick={() => onExecute(getExecutableSql())}
             leftIcon={<Play className="w-3.5 h-3.5 fill-current" />}
           >
-            {isSubmitMode ? 'Enviar Solución' : 'Ejecutar'}
+            {submitLabel || (isSubmitMode ? 'Enviar Solución' : 'Ejecutar')}
           </Button>
         </div>
       </div>

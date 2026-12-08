@@ -15,6 +15,8 @@ export function pathToUrl(path: AppPath, params?: RouteParams): string {
       return '/';
     case 'tracks':
       return params?.trackSlug ? `/tracks/${params.trackSlug}` : '/tracks';
+    case 'interviews':
+      return '/interviews';
     case 'reference':
       return '/reference';
     case 'playground':
@@ -52,6 +54,7 @@ export function parseLocation(pathname: string): { path: AppPath; exerciseId?: s
     return { path: 'tracks', trackSlug: slug };
   }
   if (clean === '/playground') return { path: 'playground' };
+  if (clean === '/interviews') return { path: 'interviews' };
   if (clean === '/reference') return { path: 'reference' };
   if (clean === '/achievements') return { path: 'achievements' };
   if (clean === '/profile') return { path: 'profile' };

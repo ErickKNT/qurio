@@ -1,4 +1,5 @@
 import { ECOMMERCE_TABLES_SCHEMA } from '@/lib/api';
+import type { TableSchemaInfo } from '@/types';
 
 // Palabras clave principales de SQL / PostgreSQL
 const SQL_KEYWORDS = [
@@ -466,7 +467,12 @@ let completionProviderDisposable: { dispose: () => void } | null = null;
 /**
  * Registra el proveedor de autocompletado inteligente para PostgreSQL en Monaco.
  */
-export function registerSqlCompletionProvider(monaco: any): void {
+export function registerSqlCompletionProvider(
+  monaco: any,
+  schemaTables: TableSchemaInfo[] = ECOMMERCE_TABLES_SCHEMA
+): void {
+  const activeTables = schemaTables.length > 0 ? schemaTables : ECOMMERCE_TABLES_SCHEMA;
+  const activeSchemaName = (activeTables[0]?.schema || 'public').toLowerCase();
   if (completionProviderDisposable) {
     completionProviderDisposable.dispose();
     completionProviderDisposable = null;
@@ -508,12 +514,12 @@ export function registerSqlCompletionProvider(monaco: any): void {
       if (dotMatch) {
         const prefixIdentifier = dotMatch[1].toLowerCase();
 
-        if (prefixIdentifier === 'public') {
+        if (prefixIdentifier === activeSchemaName || prefixIdentifier === 'public') {
           return {
-            suggestions: ECOMMERCE_TABLES_SCHEMA.map((tbl) => ({
+            suggestions: activeTables.map((tbl) => ({
               label: tbl.tableName,
               kind: monaco.languages.CompletionItemKind.Struct,
-              detail: `Tabla (${tbl.rowCount} filas) • public`,
+              detail: `Tabla (${tbl.rowCount} filas) • ${tbl.schema}`,
               insertText: tbl.tableName,
               range,
               sortText: '0_' + tbl.tableName,
@@ -537,7 +543,7 @@ export function registerSqlCompletionProvider(monaco: any): void {
           };
         }
 
-        const tableInfo = ECOMMERCE_TABLES_SCHEMA.find(
+        const tableInfo = activeTables.find(
           (t) => t.tableName.toLowerCase() === targetTableName
         );
 
@@ -582,13 +588,13 @@ export function registerSqlCompletionProvider(monaco: any): void {
         });
       });
 
-      // B. Tablas de Ecommerce_Production_DB
-      ECOMMERCE_TABLES_SCHEMA.forEach((tbl) => {
+      // B. Tablas del esquema activo
+      activeTables.forEach((tbl) => {
         suggestions.push({
           label: tbl.tableName,
           kind: monaco.languages.CompletionItemKind.Struct,
-          detail: `Tabla (${tbl.rowCount} filas) • public`,
-          documentation: `Tabla relacional '${tbl.tableName}' con ${tbl.columns.length} columnas en Ecommerce_Production_DB.`,
+          detail: `Tabla (${tbl.rowCount} filas) • ${tbl.schema}`,
+          documentation: `Tabla relacional '${tbl.tableName}' con ${tbl.columns.length} columnas en ${tbl.schema}.`,
           insertText: tbl.tableName,
           range,
           sortText: (clauseKind === 'FROM_JOIN' ? '0_' : '3_') + tbl.tableName,
@@ -629,7 +635,7 @@ export function registerSqlCompletionProvider(monaco: any): void {
 
       // E. Columnas (en FROM/JOIN se omiten las no relevantes para no contaminar la lista de tablas)
       if (clauseKind === 'EXPRESSION') {
-        ECOMMERCE_TABLES_SCHEMA.forEach((tbl) => {
+        activeTables.forEach((tbl) => {
           const isMentioned = mentionedTables.has(tbl.tableName.toLowerCase());
           const priorityPrefix = isMentioned ? '1_' : '4_';
 

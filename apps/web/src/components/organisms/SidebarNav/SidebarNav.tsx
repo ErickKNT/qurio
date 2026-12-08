@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   X,
   BookMarked,
+  Timer,
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button/Button';
 import { UserAvatar } from '@/components/atoms/UserAvatar/UserAvatar';
@@ -51,6 +52,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   const navItems = [
     { id: 'dashboard', label: 'Inicio', icon: LayoutDashboard },
     { id: 'tracks', label: 'Rutas de aprendizaje', icon: GitBranch },
+    { id: 'interviews', label: 'Entrevistas', icon: Timer },
     { id: 'playground', label: 'Laboratorio SQL', icon: Terminal },
     { id: 'reference', label: 'Referencia SQL', icon: BookMarked },
     { id: 'achievements', label: 'Logros y rangos', icon: Award },

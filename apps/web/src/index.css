@@ -55,6 +55,19 @@
     color: rgb(var(--color-content-primary));
   }
 
+  /* Cursor I-beam de alto contraste en Monaco para tema oscuro y claro en Windows */
+  .dark .monaco-editor .view-lines,
+  .dark .monaco-editor .lines-content {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='24' viewBox='0 0 20 24'%3E%3Cpath d='M7 4h6M7 20h6M10 4v16' stroke='%230B1020' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M7 4h6M7 20h6M10 4v16' stroke='%23F8FAFC' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 10 12, text;
+  }
+
+  :root:not(.dark) .monaco-editor .view-lines,
+  :root:not(.dark) .monaco-editor .lines-content,
+  html.light .monaco-editor .view-lines,
+  html.light .monaco-editor .lines-content {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='24' viewBox='0 0 20 24'%3E%3Cpath d='M7 4h6M7 20h6M10 4v16' stroke='%23F8FAFC' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M7 4h6M7 20h6M10 4v16' stroke='%230F172A' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 10 12, text;
+  }
+
   /* Custom scrollbars */
   ::-webkit-scrollbar {
     width: 6px;

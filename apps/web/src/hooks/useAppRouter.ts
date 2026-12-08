@@ -106,6 +106,8 @@ export function useAppRouter({
         return 'Inicio';
       case 'tracks':
         return 'Rutas de aprendizaje';
+      case 'interviews':
+        return 'Entrevistas técnicas';
       case 'playground':
         return 'Laboratorio SQL';
       case 'reference':
@@ -160,6 +162,7 @@ export function useDocumentTitle(options: {
       const titles: Record<string, string> = {
         dashboard: 'Inicio | Qurio',
         tracks: 'Rutas de aprendizaje | Qurio',
+        interviews: 'Entrevistas técnicas | Qurio',
         playground: 'Laboratorio SQL | Qurio',
         reference: 'Referencia SQL | Qurio',
         verify: 'Verificar constancia | Qurio',
