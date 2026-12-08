@@ -73,7 +73,7 @@ export const ModuleCompletedModal: React.FC<ModuleCompletedModalProps> = ({
     >
       <div
         className={cn(
-          'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-emerald/40 shadow-glow-emerald flex flex-col gap-5 overflow-hidden qurio-modal-enter',
+          'relative w-full max-w-lg p-6 sm:p-7 rounded-2xl bg-surface-card border border-emerald/40 shadow-glow-emerald flex flex-col gap-5 overflow-hidden qurio-modal-enter',
           className
         )}
       >
@@ -167,12 +167,12 @@ export const ModuleCompletedModal: React.FC<ModuleCompletedModalProps> = ({
         )}
 
         {/* Acciones */}
-        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-1 relative z-10">
+        <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 pt-1 relative z-10">
           <Button
             variant="secondary"
             size="md"
             onClick={onClose}
-            className="sm:flex-1"
+            className="w-full sm:w-auto sm:flex-1"
             leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
           >
             Revisar consulta
@@ -183,7 +183,7 @@ export const ModuleCompletedModal: React.FC<ModuleCompletedModalProps> = ({
               variant="emerald"
               size="md"
               onClick={onViewTracks}
-              className="sm:flex-1"
+              className="w-full sm:w-auto sm:flex-1"
               rightIcon={<Award className="w-4 h-4" />}
             >
               Ver rutas y constancia
@@ -193,7 +193,7 @@ export const ModuleCompletedModal: React.FC<ModuleCompletedModalProps> = ({
               variant="emerald"
               size="md"
               onClick={onContinueNextModule}
-              className="sm:flex-1"
+              className="w-full sm:w-auto sm:flex-1"
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
               Continuar al siguiente módulo
@@ -203,7 +203,7 @@ export const ModuleCompletedModal: React.FC<ModuleCompletedModalProps> = ({
               variant="emerald"
               size="md"
               onClick={onViewTracks}
-              className="sm:flex-1"
+              className="w-full sm:w-auto sm:flex-1"
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
               Ver rutas
