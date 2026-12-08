@@ -196,12 +196,18 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   {user?.email || 'Sesión activa'}
                 </span>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-content-muted ml-0.5" />
+              <ChevronDown
+                className={cn(
+                  'w-3.5 h-3.5 text-content-muted ml-0.5 transition-transform duration-[180ms]',
+                  userMenuOpen && 'rotate-180'
+                )}
+                style={{ transitionTimingFunction: 'var(--ease-out)' }}
+              />
             </button>
 
             {/* Menú Desplegable de Usuario (Dropdown) */}
             {userMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-surface border border-border-subtle/80 shadow-2xl p-3 z-50 animate-scaleUp font-sans">
+              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-surface border border-border-subtle/80 shadow-2xl p-3 z-50 qurio-dropdown-enter font-sans">
                 {/* Cabecera del usuario */}
                 <div className="flex items-center gap-2.5 p-2 rounded-xl bg-surface-dim border border-border-subtle/50 mb-2">
                   <UserAvatar

@@ -17,8 +17,8 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-lg rounded-2xl bg-surface border border-border-subtle shadow-2xl overflow-hidden p-6 sm:p-7 flex flex-col gap-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm qurio-backdrop-enter">
+      <div className="relative w-full max-w-lg rounded-2xl bg-surface border border-border-subtle shadow-2xl overflow-hidden p-6 sm:p-7 flex flex-col gap-5 qurio-modal-enter">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-subtle/50 pb-4">
           <div className="flex items-center gap-2.5">

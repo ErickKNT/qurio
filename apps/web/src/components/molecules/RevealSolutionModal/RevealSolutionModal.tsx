@@ -29,14 +29,14 @@ export const RevealSolutionModal: React.FC<RevealSolutionModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="reveal-solution-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm qurio-backdrop-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isLoading) onClose();
       }}
     >
       <div
         className={cn(
-          'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-amber-streak/40 shadow-glow-amber flex flex-col gap-5 overflow-hidden',
+          'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-amber-streak/40 shadow-glow-amber flex flex-col gap-5 overflow-hidden qurio-modal-enter',
           className
         )}
       >

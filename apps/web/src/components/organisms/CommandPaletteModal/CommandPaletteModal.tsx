@@ -172,7 +172,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Búsqueda rápida de Qurio"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-3 bg-canvas/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-3 bg-canvas/80 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

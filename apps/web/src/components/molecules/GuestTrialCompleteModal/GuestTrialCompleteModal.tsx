@@ -31,14 +31,14 @@ export const GuestTrialCompleteModal: React.FC<GuestTrialCompleteModalProps> = (
       role="dialog"
       aria-modal="true"
       aria-labelledby="trial-complete-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm qurio-backdrop-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         className={cn(
-          'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-border-subtle shadow-glow-emerald flex flex-col gap-5 overflow-hidden',
+          'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-border-subtle shadow-glow-emerald flex flex-col gap-5 overflow-hidden qurio-modal-enter',
           className
         )}
       >

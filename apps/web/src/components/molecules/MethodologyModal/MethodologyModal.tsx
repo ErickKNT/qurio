@@ -120,12 +120,12 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
       role="dialog"
       aria-modal="true"
       aria-labelledby="methodology-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm qurio-backdrop-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-3xl max-h-[88vh] rounded-2xl bg-surface border border-border-subtle shadow-2xl flex flex-col overflow-hidden">
+      <div className="relative w-full max-w-3xl max-h-[88vh] rounded-2xl bg-surface border border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-modal-enter">
         {/* Header fijo */}
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-border-subtle/60 bg-surface-card/40 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

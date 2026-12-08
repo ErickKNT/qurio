@@ -67,12 +67,12 @@ export const ErDiagramModal: React.FC<ErDiagramModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="er-diagram-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-canvas/85 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 bg-canvas/85 backdrop-blur-md qurio-backdrop-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-6xl h-[90vh] rounded-2xl bg-surface border border-border-subtle shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-6xl h-[90vh] rounded-2xl bg-surface border border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-modal-enter">
         {/* Cabecera */}
         <div className="px-4 sm:px-5 py-3 bg-surface-dim border-b border-border-subtle flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">

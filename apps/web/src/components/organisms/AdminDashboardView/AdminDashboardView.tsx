@@ -1240,12 +1240,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Auditoría Forense y Replay Semántico"
-          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm overscroll-contain"
+          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm overscroll-contain qurio-backdrop-enter"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedAttemptId(null);
           }}
         >
-          <div className="w-full max-w-4xl h-full bg-canvas border-l border-border-subtle shadow-2xl flex flex-col overflow-hidden">
+          <div className="w-full max-w-4xl h-full bg-canvas border-l border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-drawer-right-enter">
             <div className="px-5 py-4 bg-surface border-b border-border-subtle flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-content-primary">

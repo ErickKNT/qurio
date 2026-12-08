@@ -41,7 +41,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           <div
             role="presentation"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="lg:hidden fixed inset-0 z-40 bg-canvas/75 backdrop-blur-sm animate-fadeIn"
+            className="lg:hidden fixed inset-0 z-40 bg-canvas/75 backdrop-blur-sm qurio-backdrop-enter"
           />
         )}
 
@@ -74,7 +74,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
           <main
             className={cn(
-              'flex-1 transition-all duration-300 animate-fadeIn min-w-0',
+              'flex-1 transition-all duration-300 min-w-0',
               isFullBleed
                 ? 'pt-14 px-0 pb-0 w-full h-screen flex flex-col overflow-hidden max-w-none'
                 : currentPath === 'playground'

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { ThemeProvider } from '@/hooks/useTheme';
 import { InterviewsLobbyView } from '@/components/organisms/InterviewsLobbyView/InterviewsLobbyView';
 import { InterviewTimerBadge } from '@/components/molecules/InterviewTimerBadge/InterviewTimerBadge';
@@ -44,6 +44,7 @@ const MOCK_SESSION_IN_PROGRESS: InterviewSessionDetail = {
 
 describe('Módulo de Entrevistas Técnicas SQL', () => {
   beforeEach(() => {
+    cleanup();
     vi.clearAllMocks();
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
@@ -150,5 +151,48 @@ describe('Módulo de Entrevistas Técnicas SQL', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Ver solución de referencia/i }));
     expect(screen.getByText('SELECT cuenta_id, nombre_empresa FROM cuentas;')).toBeInTheDocument();
+  });
+
+  it('requiere mantener pulsado 1500ms para finalizar la entrevista', () => {
+    vi.useFakeTimers();
+    try {
+      const onFinishSession = vi.fn();
+      render(
+        <ThemeProvider>
+          <InterviewSessionWorkspace
+            session={MOCK_SESSION_IN_PROGRESS}
+            activeChallengeIndex={0}
+            draftSql="SELECT 1;"
+            remainingSeconds={1680}
+            isExecuting={false}
+            executionStatus="IDLE"
+            resultColumns={[]}
+            resultRows={[]}
+            isTrialResult={false}
+            onSelectChallenge={vi.fn()}
+            onChangeSql={vi.fn()}
+            onRunQuery={vi.fn()}
+            onSubmitChallenge={vi.fn()}
+            onFinishSession={onFinishSession}
+          />
+        </ThemeProvider>
+      );
+
+      const finishBtn = screen.getByRole('button', {
+        name: /Mantén pulsado para finalizar entrevista/i,
+      });
+
+      fireEvent.pointerDown(finishBtn);
+      vi.advanceTimersByTime(800);
+      fireEvent.pointerUp(finishBtn);
+      vi.advanceTimersByTime(1000);
+      expect(onFinishSession).not.toHaveBeenCalled();
+
+      fireEvent.pointerDown(finishBtn);
+      vi.advanceTimersByTime(1500);
+      expect(onFinishSession).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

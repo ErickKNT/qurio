@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Database, Flag, ShieldAlert } from 'lucide-react';
 import { SplitResizeHandle } from '@/components/atoms/SplitResizeHandle/SplitResizeHandle';
 import { Button } from '@/components/atoms/Button/Button';
@@ -56,7 +56,8 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
   onSubmitChallenge,
   onFinishSession,
 }) => {
-  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [isHoldingFinish, setIsHoldingFinish] = useState(false);
+  const holdTimerRef = useRef<number | null>(null);
   const [openTable, setOpenTable] = useState<string>('cuentas');
   const [isResultsExpanded, setIsResultsExpanded] = useState(false);
   const {
@@ -72,6 +73,38 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
     onToggleResultsExpanded: setIsResultsExpanded,
   });
   const challenge = session.challenges[activeChallengeIndex];
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  const startHoldFinish = () => {
+    if (isExecuting || holdTimerRef.current !== null) return;
+    setIsHoldingFinish(true);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      setIsHoldingFinish(false);
+      onFinishSession();
+    }, 1500);
+  };
+
+  const cancelHoldFinish = () => {
+    clearHoldTimer();
+    setIsHoldingFinish(false);
+  };
+
+  useEffect(() => {
+    if (isExecuting) {
+      cancelHoldFinish();
+    }
+  }, [isExecuting]);
+
+  useEffect(() => {
+    return () => clearHoldTimer();
+  }, []);
 
   if (!challenge) return null;
 
@@ -94,26 +127,42 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
 
         <div className="flex items-center gap-2.5">
           <InterviewTimerBadge remainingSeconds={remainingSeconds} />
-          {!confirmFinish ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmFinish(true)}
-              leftIcon={<Flag className="w-3.5 h-3.5" />}
-            >
-              Finalizar entrevista
-            </Button>
-          ) : (
-            <div className="flex items-center gap-1.5 rounded-lg border border-amber/40 bg-amber/10 px-2.5 py-1">
-              <span className="text-[11px] font-medium text-amber">¿Cerrar ahora?</span>
-              <Button variant="danger" size="sm" onClick={onFinishSession} isLoading={isExecuting}>
-                Sí, finalizar
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirmFinish(false)}>
-                Cancelar
-              </Button>
-            </div>
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            isLoading={isExecuting}
+            onPointerDown={startHoldFinish}
+            onPointerUp={cancelHoldFinish}
+            onPointerLeave={cancelHoldFinish}
+            onPointerCancel={cancelHoldFinish}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+                e.preventDefault();
+                startHoldFinish();
+              }
+            }}
+            onKeyUp={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                cancelHoldFinish();
+              }
+            }}
+            leftIcon={<Flag className="w-3.5 h-3.5 relative z-10" />}
+            className={cn(
+              'relative overflow-hidden select-none',
+              isHoldingFinish && 'border-error/60 text-content-primary'
+            )}
+            aria-label="Mantén pulsado para finalizar entrevista"
+          >
+            <span
+              aria-hidden="true"
+              data-holding={isHoldingFinish ? 'true' : 'false'}
+              className="qurio-hold-fill pointer-events-none absolute inset-0 bg-error/30"
+            />
+            <span className="relative z-10">
+              {isHoldingFinish ? 'Mantén pulsado...' : 'Mantén para finalizar'}
+            </span>
+          </Button>
         </div>
       </header>
 
