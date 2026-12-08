@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertOctagon, ArrowLeft } from 'lucide-react';
 import { CertificateRecord } from '@/types';
 import { api } from '@/lib/api';
-import { Button } from '@/components/atoms';
+import { Button, Skeleton } from '@/components/atoms';
 import { mapCertificateRecordToData } from '@/components/organisms/CertificateModal/CertificateModal';
 import { CertificateShowcase } from '@/components/organisms/CertificateModal/CertificateShowcase';
 
@@ -41,9 +41,24 @@ export const CertificateVerifyView: React.FC<CertificateVerifyViewProps> = ({
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-[#908fa0]">
-        <div className="w-7 h-7 border-2 border-[#7bd0ff] border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-mono">Validando autenticidad de constancia {verificationCode}...</span>
+      <div role="status" className="max-w-3xl mx-auto my-12 p-8 rounded-2xl bg-[#161b2b] border border-[#2f3446] flex flex-col gap-6">
+        <span className="sr-only">Validando autenticidad de constancia {verificationCode}...</span>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Skeleton variant="circle" className="w-12 h-12" />
+            <div className="flex flex-col gap-2">
+              <Skeleton variant="text" className="w-44 h-5" />
+              <Skeleton variant="text" className="w-28" />
+            </div>
+          </div>
+          <Skeleton variant="rect" className="w-24 h-7 rounded-full" />
+        </div>
+        <Skeleton variant="rect" className="h-36 w-full" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Skeleton variant="rect" className="h-16" />
+          <Skeleton variant="rect" className="h-16" />
+          <Skeleton variant="rect" className="h-16" />
+        </div>
       </div>
     );
   }

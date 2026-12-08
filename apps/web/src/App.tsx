@@ -126,10 +126,27 @@ function toCertificateData(record: CertificateRecord): CertificateData {
   };
 }
 
+import { Skeleton } from '@/components/atoms';
+
 const ViewLoadingFallback: React.FC = () => (
-  <div className="flex flex-col items-center justify-center min-h-[360px] gap-3 text-content-muted">
-    <div className="w-6 h-6 border-2 border-cyan-accent border-t-transparent rounded-full animate-spin" />
-    <span className="text-xs font-mono text-cyan-accent/80">Cargando módulo de la aplicación...</span>
+  <div role="status" className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
+    <span className="sr-only">Cargando módulo de la aplicación...</span>
+    <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-2">
+        <Skeleton variant="text" className="w-48 h-6" />
+        <Skeleton variant="text" className="w-72 h-3.5" />
+      </div>
+      <Skeleton variant="rect" className="w-28 h-9" />
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <Skeleton variant="rect" className="h-24" />
+      <Skeleton variant="rect" className="h-24" />
+      <Skeleton variant="rect" className="h-24" />
+    </div>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <Skeleton variant="rect" className="h-56" />
+      <Skeleton variant="rect" className="h-56" />
+    </div>
   </div>
 );
 

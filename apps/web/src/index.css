@@ -193,6 +193,20 @@
     transition: clip-path 1500ms linear;
   }
 
+  @keyframes qurio-skeleton-pulse {
+    0%, 100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 0.9;
+    }
+  }
+
+  .qurio-skeleton {
+    background-color: rgb(var(--color-surface-elevated));
+    animation: qurio-skeleton-pulse 1.5s var(--ease-in-out) infinite;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .qurio-backdrop-enter,
     .qurio-modal-enter,
@@ -215,6 +229,10 @@
         transform: none;
         grid-template-rows: 1fr;
       }
+    }
+    .qurio-skeleton {
+      animation: none;
+      opacity: 0.65;
     }
   }
 }

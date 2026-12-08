@@ -1969,3 +1969,16 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   1. **Tokens y Utilidades (`apps/web/src/index.css`):** Definición de `--ease-out`, `--ease-in-out`, `--ease-drawer` y clases `.qurio-backdrop-enter`, `.qurio-modal-enter`, `.qurio-celebration-icon`, `.qurio-dropdown-enter`, `.qurio-drawer-right-enter`, `.qurio-accordion-enter`, `.qurio-banner-enter` y `.qurio-hold-fill` con fallback de solo opacidad bajo `prefers-reduced-motion: reduce`.
   2. **Modales, Dropdown, Drawers, Acordeón y Banner:** Cableado en `ModuleCompletedModal`, modales estándar (`AuthModal`, `EditProfileModal`, `CertificateModal`, `RevealSolutionModal`, `GuestTrialCompleteModal`, `MethodologyModal`, `PrivacyModal`, `QueryHistoryModal`, `ErDiagramModal`, `ModuleGuideModal`), `TopHeader`, `UserModerationDrawer`, `AdminDashboardView`, `ModuleAccordion` y `DataGridResults`. Limpieza de `animate-fadeIn` en superficies de alta frecuencia (`CommandPaletteModal`, `DashboardLayout`).
   3. **Hold-to-Confirm (`InterviewSessionWorkspace`):** Reemplazo de confirmación en 2 clics por botón *hold-to-confirm* de `1500ms` con relleno `clip-path` y prueba unitaria en `interviews.test.tsx`.
+
+
+---
+
+### Entrada 69: Skeleton Loaders en Estados Asíncronos Reales
+
+* **Fecha:** 8 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/skeleton-loaders`
+* **Objetivo:** Reemplazar los spinners genéricos de carga asíncrona por *skeleton loaders* estructurales con animación compuesta (`opacity`) y soporte de `prefers-reduced-motion: reduce`.
+* **Entregables Implementados:**
+  1. **Átomo y Utilidad CSS:** `Skeleton` (`apps/web/src/components/atoms/Skeleton/Skeleton.tsx`) y `.qurio-skeleton` (`apps/web/src/index.css`).
+  2. **Vistas y Modales Actualizados:** `ViewLoadingFallback` (`App.tsx`), `InterviewsLobbyView`, `DataGridResults`, `QueryHistoryModal` y `CertificateVerifyView`.
+  3. **Pruebas:** `apps/web/src/tests/skeleton.test.tsx`.

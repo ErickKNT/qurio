@@ -1,6 +1,7 @@
 import React from 'react';
 import { Lock, Play, ShieldCheck, Timer } from 'lucide-react';
 import { Button } from '@/components/atoms/Button/Button';
+import { Skeleton } from '@/components/atoms';
 import { InterviewTemplateCard } from '@/components/molecules/InterviewTemplateCard/InterviewTemplateCard';
 import { InterviewHistoryTable } from '@/components/molecules/InterviewHistoryTable/InterviewHistoryTable';
 import { InterviewSessionSummary, InterviewTemplateSummary } from '@/types';
@@ -103,8 +104,28 @@ export const InterviewsLobbyView: React.FC<InterviewsLobbyViewProps> = ({
 
       <section aria-label="Simulacros disponibles" className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {isLoading && templates.length === 0 ? (
-          <div className="col-span-full py-10 text-center text-xs font-mono text-content-muted">
-            Cargando simulacros...
+          <div role="status" className="col-span-full grid grid-cols-1 gap-5 md:grid-cols-3">
+            <span className="sr-only">Cargando simulacros...</span>
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-border-subtle/60 bg-surface-card p-5"
+              >
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <Skeleton variant="rect" className="h-5 w-20 rounded-full" />
+                    <Skeleton variant="text" className="w-16" />
+                  </div>
+                  <Skeleton variant="text" className="h-5 w-3/4" />
+                  <Skeleton variant="text" className="w-full" />
+                  <Skeleton variant="text" className="w-5/6" />
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-border-subtle/40">
+                  <Skeleton variant="text" className="w-24" />
+                  <Skeleton variant="rect" className="h-9 w-28" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           templates.map((tpl) => (

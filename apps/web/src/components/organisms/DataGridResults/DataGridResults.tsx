@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Skeleton } from '@/components/atoms';
 import {
   Terminal,
   Clock,
@@ -239,11 +240,29 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
         )}
 
         {status === 'LOADING' && (
-          <div className="h-full flex flex-col items-center justify-center p-6 text-center text-content-muted">
-            <div className="w-7 h-7 border-2 border-primary/20 border-t-primary rounded-full animate-spin mb-3" />
-            <span className="text-xs font-mono text-content-secondary">
-              Ejecutando consulta en PostgreSQL (límite: 2,000 ms)...
-            </span>
+          <div role="status" className="h-full flex flex-col p-4 gap-3">
+            <div className="flex items-center gap-2 text-xs font-mono text-content-secondary">
+              <Skeleton variant="circle" className="w-2.5 h-2.5 shrink-0" />
+              <span>Ejecutando consulta en PostgreSQL (límite: 2,000 ms)...</span>
+            </div>
+            <div className="rounded-xl border border-border-subtle/60 overflow-hidden">
+              <div className="grid grid-cols-4 gap-3 px-4 py-2.5 bg-surface-dim border-b border-border-subtle/60">
+                <Skeleton variant="text" className="w-20" />
+                <Skeleton variant="text" className="w-24" />
+                <Skeleton variant="text" className="w-16" />
+                <Skeleton variant="text" className="w-20" />
+              </div>
+              <div className="divide-y divide-border-subtle/40">
+                {[0, 1, 2, 3, 4].map((row) => (
+                  <div key={row} className="grid grid-cols-4 gap-3 px-4 py-2.5">
+                    <Skeleton variant="text" className="w-14" />
+                    <Skeleton variant="text" className="w-32" />
+                    <Skeleton variant="text" className="w-20" />
+                    <Skeleton variant="text" className="w-24" />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
