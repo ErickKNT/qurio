@@ -218,8 +218,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface border border-border-subtle/80 shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-md qurio-backdrop-enter">
+      <div className="relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface border border-border-subtle/80 shadow-2xl overflow-hidden qurio-modal-enter">
         {/* Glow de ambientación superior */}
         <div className="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-48 h-48 rounded-full bg-cyan-accent/10 blur-3xl pointer-events-none" />

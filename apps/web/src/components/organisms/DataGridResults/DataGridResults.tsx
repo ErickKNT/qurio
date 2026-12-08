@@ -182,9 +182,9 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
 
       {/* 2. BANNER DE RETO SUPERADO (SOLO EN MODO RETO/EJERCICIO, NUNCA EN PLAYGROUND) */}
       {status === 'SUCCESS' && !isPlayground && (
-        <div className="px-4 py-1.5 bg-emerald/10 border-b border-emerald/30 flex items-center justify-between shrink-0 animate-fadeIn">
+        <div className="px-4 py-1.5 bg-emerald/10 border-b border-emerald/30 flex items-center justify-between shrink-0 qurio-banner-enter">
           <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-full bg-emerald/20 flex items-center justify-center shrink-0">
+            <div className="w-6 h-6 rounded-full bg-emerald/20 flex items-center justify-center shrink-0 qurio-celebration-icon">
               <CheckCircle2 className="w-4 h-4 text-emerald" />
             </div>
             <div className="flex items-baseline gap-2">

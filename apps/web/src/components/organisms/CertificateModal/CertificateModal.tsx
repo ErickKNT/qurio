@@ -63,12 +63,12 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="certificate-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#080d1d]/85 backdrop-blur-md animate-fadeIn print:bg-[#0e1323] print:p-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#080d1d]/85 backdrop-blur-md qurio-backdrop-enter print:bg-[#0e1323] print:p-0"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-[#0e1323] border border-[#2f3446] shadow-2xl p-4 sm:p-7 print:max-h-none print:border-none print:shadow-none print:p-0">
+      <div className="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-[#0e1323] border border-[#2f3446] shadow-2xl p-4 sm:p-7 qurio-modal-enter print:max-h-none print:border-none print:shadow-none print:p-0">
         <CertificateShowcase
           certificate={certificate}
           onOpenVerifyPage={onOpenVerifyPage}

@@ -66,14 +66,14 @@ export const ModuleCompletedModal: React.FC<ModuleCompletedModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="module-completed-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-sm qurio-backdrop-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         className={cn(
-          'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-emerald/40 shadow-glow-emerald flex flex-col gap-5 overflow-hidden animate-scaleUp',
+          'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-emerald/40 shadow-glow-emerald flex flex-col gap-5 overflow-hidden qurio-modal-enter',
           className
         )}
       >
@@ -98,9 +98,9 @@ export const ModuleCompletedModal: React.FC<ModuleCompletedModalProps> = ({
               className="text-xl font-bold tracking-tight text-content-primary flex items-center gap-2"
             >
               {isTrackCompleted ? (
-                <Award className="w-5 h-5 text-amber-streak shrink-0" />
+                <Award className="w-5 h-5 text-amber-streak shrink-0 qurio-celebration-icon" />
               ) : (
-                <CheckCircle2 className="w-5 h-5 text-emerald shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-emerald shrink-0 qurio-celebration-icon" />
               )}
               <span>
                 {isTrackCompleted

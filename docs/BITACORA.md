@@ -1956,3 +1956,16 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   * **Backend (`pytest apps/api/tests/test_security.py apps/api/tests/test_interviews.py -v`):** **30 passed, 1 skipped** (prueba en vivo de sandbox omitida por contenedor apagado en `127.0.0.1:5433`).
   * **Frontend (`npm.cmd --prefix apps/web test -- --run`):** **11 archivos / 82 pruebas aprobadas** (incluidas 4 pruebas nuevas en [`interviews.test.tsx`](../apps/web/src/tests/interviews.test.tsx)).
   * **Build (`npm.cmd --prefix apps/web run build`):** `tsc && vite build` limpio (**2,316 módulos**, 0 errores TypeScript).
+
+
+---
+
+### Entrada 68: Pulido de Movimiento UI (`@starting-style`, Tokens de Easing y Hold-to-Confirm)
+
+* **Fecha:** 8 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/ui-motion-polish`
+* **Objetivo:** Implementar las 6 oportunidades de animación aprobadas mediante `find-animation-opportunities` y `animate` usando únicamente CSS compuesto (`transform`, `opacity`, `clip-path`, `@starting-style`), sin dependencias externas y con soporte completo de `prefers-reduced-motion: reduce`.
+* **Entregables Implementados:**
+  1. **Tokens y Utilidades (`apps/web/src/index.css`):** Definición de `--ease-out`, `--ease-in-out`, `--ease-drawer` y clases `.qurio-backdrop-enter`, `.qurio-modal-enter`, `.qurio-celebration-icon`, `.qurio-dropdown-enter`, `.qurio-drawer-right-enter`, `.qurio-accordion-enter`, `.qurio-banner-enter` y `.qurio-hold-fill` con fallback de solo opacidad bajo `prefers-reduced-motion: reduce`.
+  2. **Modales, Dropdown, Drawers, Acordeón y Banner:** Cableado en `ModuleCompletedModal`, modales estándar (`AuthModal`, `EditProfileModal`, `CertificateModal`, `RevealSolutionModal`, `GuestTrialCompleteModal`, `MethodologyModal`, `PrivacyModal`, `QueryHistoryModal`, `ErDiagramModal`, `ModuleGuideModal`), `TopHeader`, `UserModerationDrawer`, `AdminDashboardView`, `ModuleAccordion` y `DataGridResults`. Limpieza de `animate-fadeIn` en superficies de alta frecuencia (`CommandPaletteModal`, `DashboardLayout`).
+  3. **Hold-to-Confirm (`InterviewSessionWorkspace`):** Reemplazo de confirmación en 2 clics por botón *hold-to-confirm* de `1500ms` con relleno `clip-path` y prueba unitaria en `interviews.test.tsx`.

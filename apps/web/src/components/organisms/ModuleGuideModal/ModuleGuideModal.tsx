@@ -50,12 +50,12 @@ export const ModuleGuideModal: React.FC<ModuleGuideModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="module-guide-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-canvas/85 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-canvas/85 backdrop-blur-md qurio-backdrop-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-3xl max-h-[90vh] rounded-2xl bg-surface border border-border-subtle shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-3xl max-h-[90vh] rounded-2xl bg-surface border border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-modal-enter">
         {/* Cabecera */}
         <div className="px-5 py-4 bg-surface-dim border-b border-border-subtle flex items-start justify-between gap-4 shrink-0">
           <div className="flex flex-col gap-1.5 min-w-0">

@@ -118,12 +118,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-profile-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-md qurio-backdrop-enter"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-surface border border-border-subtle shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg rounded-2xl bg-surface border border-border-subtle shadow-2xl overflow-hidden qurio-modal-enter">
         <div className="px-6 py-4 bg-surface-dim border-b border-border-subtle flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <User className="w-4 h-4 text-cyan-accent" />

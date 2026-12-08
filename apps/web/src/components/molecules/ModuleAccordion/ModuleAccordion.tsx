@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, CheckCircle2, Circle, ArrowRight, BookOpen } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Circle, ArrowRight, BookOpen } from 'lucide-react';
 import { Module, Exercise } from '@/types';
 import { Badge, Button } from '@/components/atoms';
 import { cn } from '@/lib/utils';
@@ -111,14 +111,18 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
             {completedExercises}/{totalExercises} retos
           </span>
           <button className="p-1 text-content-muted hover:text-content-primary transition-colors">
-            {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            <ChevronRight
+              className={cn('w-4 h-4 transition-transform duration-200', isOpen && 'rotate-90')}
+              style={{ transitionTimingFunction: 'var(--ease-out)' }}
+            />
           </button>
         </div>
       </div>
 
       {/* Expanded Exercises List */}
       {isOpen && (
-        <div className="flex flex-col border-t border-border-subtle/40 bg-surface-dim/40 divide-y divide-border-subtle/30">
+        <div className="qurio-accordion-enter">
+          <div className="overflow-hidden flex flex-col border-t border-border-subtle/40 bg-surface-dim/40 divide-y divide-border-subtle/30">
           {exercises.length === 0 ? (
             <div className="p-4 text-xs font-mono text-content-muted text-center">
               No hay ejercicios disponibles en este módulo aún.
@@ -171,6 +175,7 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
               );
             })
           )}
+          </div>
         </div>
       )}
     </div>
