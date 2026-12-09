@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SidebarNav } from '@/components/organisms/SidebarNav/SidebarNav';
 import { TopHeader } from '@/components/organisms/TopHeader/TopHeader';
 import { PrivacyModal } from '@/components/molecules/PrivacyModal/PrivacyModal';
+import { AuthMode } from '@/components/molecules/AuthModal/AuthModal';
 import { cn } from '@/lib/utils';
 
 const GithubIcon: React.FC<{ className?: string }> = ({ className }) => (
@@ -16,7 +17,7 @@ export interface DashboardLayoutProps {
   title?: string;
   isFullBleed?: boolean;
   onOpenSearch?: () => void;
-  onOpenAuth?: () => void;
+  onOpenAuth?: (mode?: AuthMode) => void;
   children: React.ReactNode;
 }
 

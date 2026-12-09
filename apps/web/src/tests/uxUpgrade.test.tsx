@@ -14,6 +14,8 @@ import { ExerciseSpecPanel } from '@/components/organisms/ExerciseSpecPanel/Exer
 import { UserProfileView } from '@/components/organisms/UserProfileView/UserProfileView';
 import { DashboardHomeView } from '@/components/organisms/DashboardHomeView/DashboardHomeView';
 import { DesignSystemShowcase } from '@/components/organisms/DesignSystemShowcase/DesignSystemShowcase';
+import { TopHeader } from '@/components/organisms/TopHeader/TopHeader';
+import { ThemeProvider } from '@/hooks/useTheme';
 import { TracksView } from '@/components/organisms/TracksView/TracksView';
 import { DataGridResults } from '@/components/organisms/DataGridResults/DataGridResults';
 import { ModuleCompletedModal } from '@/components/molecules/ModuleCompletedModal/ModuleCompletedModal';
@@ -769,5 +771,38 @@ describe('Qurio UX, ER, Guías y Referencia SQL', () => {
     render(<MethodologyModal isOpen={true} onClose={() => {}} />);
     expect(screen.getByText(/80 retos validados/i)).toBeInTheDocument();
     expect(screen.getByText(/240 pistas progresivas/i)).toBeInTheDocument();
+  });
+
+  it('TopHeader en modo invitado oculta la campana y prioriza Crear cuenta sobre Iniciar sesión', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    const authModes: Array<string | undefined> = [];
+    render(
+      <ThemeProvider>
+        <TopHeader title="Inicio" onOpenAuth={(mode) => authModes.push(mode)} />
+      </ThemeProvider>
+    );
+
+    expect(screen.queryByTitle('Notificaciones')).not.toBeInTheDocument();
+
+    const signUpBtn = screen.getByRole('button', { name: /Crear cuenta/i });
+    const signInBtn = screen.getByRole('button', { name: /Iniciar sesión/i });
+
+    fireEvent.click(signUpBtn);
+    fireEvent.click(signInBtn);
+
+    expect(authModes).toEqual(['signup', 'signin']);
   });
 });

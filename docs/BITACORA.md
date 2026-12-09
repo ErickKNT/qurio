@@ -12,7 +12,7 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
   * API FastAPI (`apps/api`): **Verificado en vivo** — `test_interviews.py` (**4/4 pruebas aprobadas**, 0 omitidas, incluyendo aislamiento y 9 soluciones en `interview_saas`) y `test_schema_consistency.py` (**5/5 pruebas aprobadas**, 80 retos deterministas).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — Build de producción `dist/` limpio (**2,317 módulos en 7.67s, 0 errores TypeScript**), más suite de **88 pruebas automatizadas en Vitest** (`12` archivos, `88/88 passed`).
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — Build de producción `dist/` limpio (**2,317 módulos, 0 errores TypeScript**), más suite de **89 pruebas automatizadas en Vitest** (`12` archivos, `89/89 passed`).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless.
   * Supabase Cloud: Migraciones `07_avatar_storage.sql` y `08_technical_interviews.sql` aplicadas y confirmadas en producción.
 
@@ -2025,4 +2025,20 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
      * Actualización a `80 retos validados • 4 rutas (DQL + DML + DDL) • 10 tablas canónicas • 240 pistas progresivas` y fallback `80` en Admin.
 * **Verificación:**
   * **Frontend (`npm.cmd --prefix apps/web test -- --run`):** **12 archivos / 88 pruebas aprobadas**.
+  * **Build de producción (`npm.cmd --prefix apps/web run build`):** `tsc && vite build` limpio (**2,317 módulos**, 0 errores TypeScript).
+
+---
+
+### Entrada 72: Jerarquía de Registro para Invitados (`Crear cuenta` vs. `Iniciar sesión`)
+
+* **Fecha:** 8 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/guest-signup-cta-hierarchy`
+* **Objetivo:** Invertir la jerarquía visual de autenticación para visitantes no registrados, promoviendo `Crear cuenta` (`signup`) como CTA principal y manteniendo `Iniciar sesión` (`signin`) como acción secundaria discreta, además de ocultar la campana de notificaciones en modo invitado.
+* **Entregables Implementados:**
+  1. **Soporte de `mode?: AuthMode` en `onOpenAuth` ([`TopHeader.tsx`](../apps/web/src/components/organisms/TopHeader/TopHeader.tsx), [`SidebarNav.tsx`](../apps/web/src/components/organisms/SidebarNav/SidebarNav.tsx), [`ExerciseHeaderBar.tsx`](../apps/web/src/components/organisms/ExerciseHeaderBar/ExerciseHeaderBar.tsx), [`DashboardLayout.tsx`](../apps/web/src/components/templates/DashboardLayout/DashboardLayout.tsx), [`App.tsx`](../apps/web/src/App.tsx)):**
+     * `TopHeader` y `ExerciseHeaderBar` muestran `Iniciar sesión` (`ghost`, `hidden sm:inline-flex`) + `Crear cuenta` (`primary` con `UserPlus`).
+     * `TopHeader` oculta la campana de notificaciones cuando `!isAuthenticated`.
+     * `SidebarNav` en modo invitado muestra `Crear cuenta gratis` (`secondary`) y enlace discreto `¿Ya tienes cuenta? Iniciar sesión`.
+* **Verificación:**
+  * **Frontend (`npm.cmd --prefix apps/web test -- --run`):** **12 archivos / 89 pruebas aprobadas**.
   * **Build de producción (`npm.cmd --prefix apps/web run build`):** `tsc && vite build` limpio (**2,317 módulos**, 0 errores TypeScript).
