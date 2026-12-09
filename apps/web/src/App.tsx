@@ -170,6 +170,10 @@ export const App: React.FC = () => {
   // Estados de modales globales y vistas auxiliares
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalInitialMode, setAuthModalInitialMode] = useState<AuthMode>('signin');
+  const handleOpenAuthModal = (mode: AuthMode = 'signin') => {
+    setAuthModalInitialMode(mode);
+    setAuthModalOpen(true);
+  };
   const [guestTrialModalOpen, setGuestTrialModalOpen] = useState(false);
   const [methodologyModalOpen, setMethodologyModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -350,7 +354,7 @@ export const App: React.FC = () => {
               onToggleTheme={toggleTheme}
               onSelectExercise={handleSelectExercise}
               onNavigateTracks={() => navigate('tracks')}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={handleOpenAuthModal}
               onSignOut={signOut}
             />
           }
@@ -434,7 +438,7 @@ export const App: React.FC = () => {
           title={getHeaderTitle()}
           isFullBleed={isInterviewActive}
           onOpenSearch={() => setCommandPaletteOpen(true)}
-          onOpenAuth={() => setAuthModalOpen(true)}
+          onOpenAuth={handleOpenAuthModal}
         >
           {/* VISTA A: RUTAS DE APRENDIZAJE */}
           {currentPath === 'tracks' && (
@@ -468,7 +472,7 @@ export const App: React.FC = () => {
             <React.Suspense fallback={<ViewLoadingFallback />}>
               <InterviewsView
                 isAuthenticated={isAuthenticated}
-                onOpenAuth={() => setAuthModalOpen(true)}
+                onOpenAuth={handleOpenAuthModal}
                 onInterviewActiveChange={setIsInterviewActive}
               />
             </React.Suspense>
@@ -516,7 +520,7 @@ export const App: React.FC = () => {
                   }
                   navigate('playground');
                 }}
-                onOpenAuth={() => setAuthModalOpen(true)}
+                onOpenAuth={handleOpenAuthModal}
                 onOpenVerifyPage={(code) => navigate('verify', { verifyCode: code })}
                 onSelectTrack={(trackSlug) => navigate('tracks', { trackSlug })}
                 onNavigateAchievements={() => navigate('achievements')}
@@ -588,7 +592,7 @@ export const App: React.FC = () => {
               tables={tables}
               onStartExerciseById={handleStartExerciseById}
               onNavigate={(path) => navigate(path)}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={handleOpenAuthModal}
               onOpenMethodology={() => setMethodologyModalOpen(true)}
             />
           )}

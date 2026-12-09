@@ -4,11 +4,12 @@ import {
   ChevronRight,
   Sun,
   Moon,
-  LogIn,
+  UserPlus,
   LogOut,
 } from 'lucide-react';
 import { Button, Select, UserAvatar } from '@/components/atoms';
 import { StreakPill } from '@/components/molecules';
+import { AuthMode } from '@/components/molecules/AuthModal/AuthModal';
 import { Exercise, Track, UserProfile } from '@/types';
 
 export interface ExerciseHeaderBarProps {
@@ -22,7 +23,7 @@ export interface ExerciseHeaderBarProps {
   onToggleTheme: () => void;
   onSelectExercise: (index: number, replace?: boolean) => void;
   onNavigateTracks: () => void;
-  onOpenAuth: () => void;
+  onOpenAuth: (mode?: AuthMode) => void;
   onSignOut: () => void;
 }
 
@@ -103,20 +104,30 @@ export const ExerciseHeaderBar: React.FC<ExerciseHeaderBarProps> = ({
 
         {/* Gestión de Sesión: Invitado vs Autenticado */}
         {!isAuthenticated ? (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onOpenAuth}
-            leftIcon={<LogIn className="w-3.5 h-3.5" />}
-            className="text-xs py-1 px-3 ml-1 shadow-glow-primary"
-          >
-            Iniciar Sesión
-          </Button>
+          <div className="flex items-center gap-1.5 ml-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenAuth('signin')}
+              className="hidden sm:inline-flex text-xs py-1 px-2.5 text-content-secondary hover:text-content-primary"
+            >
+              Iniciar sesión
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => onOpenAuth('signup')}
+              leftIcon={<UserPlus className="w-3.5 h-3.5" />}
+              className="text-xs py-1 px-3 shadow-glow-primary"
+            >
+              Crear cuenta
+            </Button>
+          </div>
         ) : (
           <div className="flex items-center gap-2 pl-2 border-l border-border-subtle/50">
             <button
               type="button"
-              onClick={onOpenAuth}
+              onClick={() => onOpenAuth()}
               className="flex items-center gap-2 text-xs font-mono text-content-primary hover:text-cyan-accent transition-colors"
               title="Mi Cuenta Supabase"
             >

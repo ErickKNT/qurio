@@ -9,7 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  LogIn,
+  UserPlus,
   ShieldAlert,
   X,
   BookMarked,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button/Button';
 import { UserAvatar } from '@/components/atoms/UserAvatar/UserAvatar';
+import { AuthMode } from '@/components/molecules/AuthModal/AuthModal';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
@@ -27,7 +28,7 @@ export interface SidebarNavProps {
   onToggleCollapse?: () => void;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
-  onOpenAuth?: () => void;
+  onOpenAuth?: (mode?: AuthMode) => void;
   className?: string;
 }
 
@@ -188,32 +189,47 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             <div className="flex flex-col gap-2 p-3 rounded-xl bg-surface/50 border border-border-subtle/60 text-center items-center">
               <span className="text-[11px] font-mono text-content-muted uppercase tracking-wider font-semibold">Modo Invitado</span>
               <p className="text-[11px] text-content-secondary leading-tight">
-                Inicia sesión para guardar tu avance y sincronizar tus retos en la nube.
+                Crea una cuenta gratis para guardar tu avance y sincronizar tus retos en la nube.
               </p>
               {onOpenAuth && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    onCloseMobile?.();
-                    onOpenAuth();
-                  }}
-                  leftIcon={<LogIn className="w-3.5 h-3.5" />}
-                  className="w-full text-xs py-1.5 mt-1 shadow-glow-primary"
-                >
-                  Iniciar Sesión
-                </Button>
+                <>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      onCloseMobile?.();
+                      onOpenAuth('signup');
+                    }}
+                    leftIcon={<UserPlus className="w-3.5 h-3.5" />}
+                    className="w-full text-xs py-1.5 mt-1 border-primary/40 hover:border-primary/70"
+                  >
+                    Crear cuenta gratis
+                  </Button>
+                  <div className="flex items-center gap-1 text-[11px] text-content-muted">
+                    <span>¿Ya tienes cuenta?</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCloseMobile?.();
+                        onOpenAuth('signin');
+                      }}
+                      className="text-cyan-accent hover:underline font-semibold"
+                    >
+                      Iniciar sesión
+                    </button>
+                  </div>
+                </>
               )}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
               {onOpenAuth && (
                 <button
-                  onClick={onOpenAuth}
+                  onClick={() => onOpenAuth('signup')}
                   className="p-2 rounded-xl text-primary hover:bg-surface-card transition-colors"
-                  title="Iniciar sesión"
+                  title="Crear cuenta"
                 >
-                  <LogIn className="w-4 h-4" />
+                  <UserPlus className="w-4 h-4" />
                 </button>
               )}
             </div>

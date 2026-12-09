@@ -4,8 +4,8 @@ import {
   Terminal,
   Sun,
   Moon,
-  LogIn,
   LogOut,
+  UserPlus,
   ChevronDown,
   ShieldCheck,
   Zap,
@@ -15,6 +15,7 @@ import {
 import { KbdShortcut } from '@/components/atoms/KbdShortcut/KbdShortcut';
 import { Button } from '@/components/atoms/Button/Button';
 import { UserAvatar } from '@/components/atoms/UserAvatar/UserAvatar';
+import { AuthMode } from '@/components/molecules/AuthModal/AuthModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { cn } from '@/lib/utils';
@@ -25,7 +26,7 @@ export interface TopHeaderProps {
   onOpenMobileMenu?: () => void;
   onOpenPlayground?: () => void;
   onOpenSearch?: () => void;
-  onOpenAuth?: () => void;
+  onOpenAuth?: (mode?: AuthMode) => void;
   className?: string;
 }
 
@@ -147,26 +148,36 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           )}
         </button>
 
-        {/* Notification Bell */}
-        <button
-          className="relative p-1.5 rounded-lg text-content-muted hover:text-content-primary hover:bg-surface-card/60 transition-colors"
-          title="Notificaciones"
-        >
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-cyan-accent" />
-        </button>
+        {/* Notification Bell (solo usuarios autenticados) */}
+        {isAuthenticated && (
+          <button
+            className="relative p-1.5 rounded-lg text-content-muted hover:text-content-primary hover:bg-surface-card/60 transition-colors"
+            title="Notificaciones"
+          >
+            <Bell className="w-4 h-4" />
+            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-cyan-accent" />
+          </button>
+        )}
 
         {/* GESTIÓN DE SESIÓN: INVITADO VS AUTENTICADO */}
         {!isAuthenticated ? (
           <div className="flex items-center gap-2 pl-3 border-l border-border-subtle/50">
             <Button
-              variant="primary"
+              variant="ghost"
               size="sm"
-              onClick={onOpenAuth}
-              leftIcon={<LogIn className="w-3.5 h-3.5" />}
-              className="text-xs py-1 px-3 shadow-glow-primary"
+              onClick={() => onOpenAuth?.('signin')}
+              className="hidden sm:inline-flex text-xs py-1 px-2.5 text-content-secondary hover:text-content-primary"
             >
               Iniciar sesión
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => onOpenAuth?.('signup')}
+              leftIcon={<UserPlus className="w-3.5 h-3.5" />}
+              className="text-xs py-1 px-3 shadow-glow-primary"
+            >
+              Crear cuenta
             </Button>
           </div>
         ) : (
