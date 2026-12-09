@@ -24,6 +24,8 @@ export interface TracksViewProps {
   onOpenMethodology?: () => void;
   onIssueTrackCertificate?: (track: Track, qaPreview: boolean) => void;
   isAdmin?: boolean;
+  isGuest?: boolean;
+  guestTrialExerciseIds?: Set<string>;
   isLoading?: boolean;
   className?: string;
 }
@@ -38,6 +40,8 @@ export const TracksView: React.FC<TracksViewProps> = ({
   onOpenMethodology,
   onIssueTrackCertificate,
   isAdmin = false,
+  isGuest = false,
+  guestTrialExerciseIds,
   isLoading = false,
 }) => {
   const isExerciseDone = (e: Exercise) => {
@@ -243,6 +247,8 @@ export const TracksView: React.FC<TracksViewProps> = ({
                     onSelectExercise={onSelectExercise}
                     onOpenGuide={(modId) => setGuideModuleId(modId)}
                     defaultOpen={mod.id === defaultOpenModuleId}
+                    isGuest={isGuest}
+                    guestTrialExerciseIds={guestTrialExerciseIds}
                   />
                 );
               })}

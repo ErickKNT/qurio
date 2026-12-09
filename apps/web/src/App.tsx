@@ -449,6 +449,8 @@ export const App: React.FC = () => {
                 onOpenMethodology={() => setMethodologyModalOpen(true)}
                 onIssueTrackCertificate={handleIssueTrackCertificate}
                 isAdmin={isAdmin}
+                isGuest={!isAuthenticated}
+                guestTrialExerciseIds={GUEST_TRIAL_EXERCISE_IDS}
                 isLoading={isProgressLoading}
               />
             </React.Suspense>
@@ -614,23 +616,35 @@ export const App: React.FC = () => {
         onViewTracks={viewTracksFromModuleCompletion}
       />
 
-      <GuestTrialCompleteModal
-        isOpen={guestTrialModalOpen}
-        onClose={() => setGuestTrialModalOpen(false)}
-        onOpenSignUp={() => {
-          setGuestTrialModalOpen(false);
-          setAuthModalInitialMode('signup');
-          setAuthModalOpen(true);
-        }}
-        onOpenSignIn={() => {
-          setGuestTrialModalOpen(false);
-          setAuthModalInitialMode('signin');
-          setAuthModalOpen(true);
-        }}
-        solvedCount={3}
-        remainingCount={Math.max(0, exercises.length - GUEST_TRIAL_EXERCISE_IDS.size)}
-        earnedXp={100}
-      />
+      {(() => {
+        const guestTrialSolvedExercises = exercises.filter(
+          (ex) => GUEST_TRIAL_EXERCISE_IDS.has(ex.id) && authoritativeCompletedIds.has(ex.id)
+        );
+        const guestTrialEarnedXp = guestTrialSolvedExercises.reduce(
+          (sum, ex) => sum + (ex.xp_reward || 0),
+          0
+        );
+        return (
+          <GuestTrialCompleteModal
+            isOpen={guestTrialModalOpen}
+            onClose={() => setGuestTrialModalOpen(false)}
+            onOpenSignUp={() => {
+              setGuestTrialModalOpen(false);
+              setAuthModalInitialMode('signup');
+              setAuthModalOpen(true);
+            }}
+            onOpenSignIn={() => {
+              setGuestTrialModalOpen(false);
+              setAuthModalInitialMode('signin');
+              setAuthModalOpen(true);
+            }}
+            solvedCount={guestTrialSolvedExercises.length}
+            totalTrialCount={GUEST_TRIAL_EXERCISE_IDS.size}
+            remainingCount={Math.max(0, exercises.length - GUEST_TRIAL_EXERCISE_IDS.size)}
+            earnedXp={guestTrialEarnedXp}
+          />
+        );
+      })()}
 
       <AuthModal
         isOpen={authModalOpen}

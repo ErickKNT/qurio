@@ -700,7 +700,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <AdminMetricTile
                 label="Retos del Plan de Estudios"
-                value={curriculum?.total_exercises ?? 76}
+                value={curriculum?.total_exercises ?? 80}
                 subLabel={`Fuente: ${curriculum?.data_source ?? 'cargando...'}`}
                 accent="indigo"
               />

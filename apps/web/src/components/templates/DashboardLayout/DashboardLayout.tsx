@@ -33,8 +33,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
 
+  const isViewportLocked = isFullBleed || currentPath === 'playground';
+
   return (
-    <div className="min-h-screen bg-canvas text-content-primary flex flex-col justify-between">
+    <div
+      className={cn(
+        'bg-canvas text-content-primary flex flex-col justify-between',
+        isViewportLocked ? 'h-screen overflow-hidden' : 'min-h-screen'
+      )}
+    >
       <div className="flex flex-1">
         {/* Mobile Drawer Backdrop */}
         {isMobileMenuOpen && (
@@ -59,7 +66,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         {/* Main Content Area */}
         <div
           className={cn(
-            'flex-1 flex flex-col min-h-screen min-w-0 transition-all duration-300',
+            'flex-1 flex flex-col min-w-0 transition-all duration-300',
+            isViewportLocked ? 'h-screen overflow-hidden' : 'min-h-screen',
             isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'
           )}
         >
@@ -76,9 +84,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             className={cn(
               'flex-1 transition-all duration-300 min-w-0',
               isFullBleed
-                ? 'pt-14 px-0 pb-0 w-full h-screen flex flex-col overflow-hidden max-w-none'
+                ? 'pt-14 px-0 pb-0 w-full flex-1 min-h-0 flex flex-col overflow-hidden max-w-none'
                 : currentPath === 'playground'
-                  ? 'pt-16 px-3 sm:px-6 pb-2 sm:pb-3 w-full h-screen flex flex-col overflow-hidden max-w-none'
+                  ? 'pt-16 px-3 sm:px-6 pb-2 sm:pb-3 w-full flex-1 min-h-0 flex flex-col overflow-hidden max-w-none'
                   : 'pt-20 px-4 sm:px-8 pb-10 sm:pb-12 max-w-7xl w-full mx-auto'
             )}
           >

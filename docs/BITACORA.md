@@ -12,7 +12,7 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
   * API FastAPI (`apps/api`): **Verificado en vivo** — `test_interviews.py` (**4/4 pruebas aprobadas**, 0 omitidas, incluyendo aislamiento y 9 soluciones en `interview_saas`) y `test_schema_consistency.py` (**5/5 pruebas aprobadas**, 80 retos deterministas).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — Build de producción `dist/` limpio (**2,317 módulos en 7.67s, 0 errores TypeScript**), más suite de **86 pruebas automatizadas en Vitest** (`12` archivos, `86/86 passed`).
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — Build de producción `dist/` limpio (**2,317 módulos en 7.67s, 0 errores TypeScript**), más suite de **88 pruebas automatizadas en Vitest** (`12` archivos, `88/88 passed`).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless.
   * Supabase Cloud: Migraciones `07_avatar_storage.sql` y `08_technical_interviews.sql` aplicadas y confirmadas en producción.
 
@@ -2006,3 +2006,23 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
      * `npm.cmd --prefix apps/web test -- --run`: **12 archivos / 86 pruebas aprobadas**.
      * `npm.cmd --prefix apps/web run build`: **2,317 módulos**, 0 errores TypeScript.
      * `node apps/web/e2e/pilot_e2e_suite.mjs`: **19/19 comprobaciones pasadas (0 fallidas)**.
+
+---
+
+### Entrada 71: Corrección de Flujo Invitado (3 Retos), Layout de Entrevistas y Conteo de Metodología (80 Retos)
+
+* **Fecha:** 8 de Diciembre de 2026
+* **Rama de Trabajo:** `fix/guest-trial-interview-layout-and-copy`
+* **Objetivo:** Corregir tres incidencias reportadas en pruebas reales de uso: (1) modo invitado bloqueando antes de completar los 3 retos gratuitos y mostrando conteo hardcodeado en `GuestTrialCompleteModal`, (2) `DataGridResults` saliéndose del viewport en `InterviewSessionWorkspace` y (3) texto desfasado de `76` retos en `MethodologyModal` y fallback de `AdminDashboardView`.
+* **Entregables Implementados:**
+  1. **Modo Invitado ([`useExerciseWorkspace.ts`](../apps/web/src/hooks/useExerciseWorkspace.ts), [`GuestTrialCompleteModal.tsx`](../apps/web/src/components/molecules/GuestTrialCompleteModal/GuestTrialCompleteModal.tsx), [`App.tsx`](../apps/web/src/App.tsx), [`TracksView.tsx`](../apps/web/src/components/organisms/TracksView/TracksView.tsx), [`ModuleAccordion.tsx`](../apps/web/src/components/molecules/ModuleAccordion/ModuleAccordion.tsx)):**
+     * `handleNextExercise` redirige automáticamente a cualquier reto gratuito pendiente dentro de `GUEST_TRIAL_EXERCISE_IDS` antes de mostrar el modal de registro.
+     * `GuestTrialCompleteModal` recibe `solvedCount` y `earnedXp` reales y distingue visualmente entre *Prueba superada (3/3)* y *Reto bloqueado* cuando aún quedan retos gratuitos.
+     * `ModuleAccordion` muestra badge `Gratis` en los 3 retos de prueba y candado `Requiere cuenta` en el resto para invitados.
+  2. **Viewport de Entrevistas ([`DashboardLayout.tsx`](../apps/web/src/components/templates/DashboardLayout/DashboardLayout.tsx), [`InterviewSessionWorkspace.tsx`](../apps/web/src/components/organisms/InterviewSessionWorkspace/InterviewSessionWorkspace.tsx)):**
+     * Bloqueo de altura `h-screen overflow-hidden` + `flex-1 min-h-0` en `<main>` y `min-h-0` en el panel derecho de `InterviewSessionWorkspace` para contener `DataGridResults` dentro del viewport.
+  3. **Conteo Curricular ([`MethodologyModal.tsx`](../apps/web/src/components/molecules/MethodologyModal/MethodologyModal.tsx), [`AdminDashboardView.tsx`](../apps/web/src/components/organisms/AdminDashboardView/AdminDashboardView.tsx)):**
+     * Actualización a `80 retos validados • 4 rutas (DQL + DML + DDL) • 10 tablas canónicas • 240 pistas progresivas` y fallback `80` en Admin.
+* **Verificación:**
+  * **Frontend (`npm.cmd --prefix apps/web test -- --run`):** **12 archivos / 88 pruebas aprobadas**.
+  * **Build de producción (`npm.cmd --prefix apps/web run build`):** `tsc && vite build` limpio (**2,317 módulos**, 0 errores TypeScript).

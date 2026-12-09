@@ -283,7 +283,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
         {/* Footer fijo */}
         <div className="px-6 py-3.5 border-t border-border-subtle/50 bg-surface-card/30 flex items-center justify-between gap-3 shrink-0">
           <span className="text-[11px] font-mono text-content-muted hidden sm:inline">
-            76 retos validados • 4 rutas (DQL + DML + DDL) • 10 tablas canónicas • 228 pistas progresivas
+            80 retos validados • 4 rutas (DQL + DML + DDL) • 10 tablas canónicas • 240 pistas progresivas
           </span>
           <Button variant="primary" size="sm" onClick={onClose} className="ml-auto">
             Entendido

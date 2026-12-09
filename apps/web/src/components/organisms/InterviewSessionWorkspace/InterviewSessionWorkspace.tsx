@@ -169,7 +169,7 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
       {/* Workspace 30 / 70 */}
       <div className="flex flex-1 min-h-0 flex-col overflow-hidden lg:flex-row">
         {/* Panel izquierdo: Consigna + Esquema interview_saas (sin pistas ni solución) */}
-        <aside className="flex w-full shrink-0 flex-col overflow-y-auto border-b border-border-subtle/60 bg-surface-dim/40 p-5 lg:w-[32%] xl:w-[30%] lg:border-b-0 lg:border-r">
+        <aside className="flex w-full min-h-0 shrink-0 flex-col overflow-y-auto border-b border-border-subtle/60 bg-surface-dim/40 p-5 lg:w-[32%] xl:w-[30%] lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-mono text-cyan-accent">
               Reto {challenge.order} de {session.total_challenges} • {challenge.skill_tag}
@@ -257,7 +257,7 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
           ref={splitContainerRef}
           style={{ '--results-split': `${effectiveResultsPct}%` } as React.CSSProperties}
           className={cn(
-            'flex flex-1 min-w-0 flex-col overflow-hidden bg-canvas',
+            'flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-canvas',
             isDraggingSplit && 'select-none'
           )}
         >

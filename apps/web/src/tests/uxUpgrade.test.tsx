@@ -17,6 +17,9 @@ import { DesignSystemShowcase } from '@/components/organisms/DesignSystemShowcas
 import { TracksView } from '@/components/organisms/TracksView/TracksView';
 import { DataGridResults } from '@/components/organisms/DataGridResults/DataGridResults';
 import { ModuleCompletedModal } from '@/components/molecules/ModuleCompletedModal/ModuleCompletedModal';
+import { GuestTrialCompleteModal } from '@/components/molecules/GuestTrialCompleteModal/GuestTrialCompleteModal';
+import { ModuleAccordion } from '@/components/molecules/ModuleAccordion/ModuleAccordion';
+import { MethodologyModal } from '@/components/molecules/MethodologyModal/MethodologyModal';
 import { EditProfileModal } from '@/components/molecules/EditProfileModal/EditProfileModal';
 import * as avatarLib from '@/lib/avatar';
 import { persistence } from '@/lib/persistence';
@@ -700,5 +703,71 @@ describe('Qurio UX, ER, Guías y Referencia SQL', () => {
     fireEvent.click(qaButtons[0]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Módulo completado')).toBeInTheDocument();
+  });
+
+  it('GuestTrialCompleteModal muestra estado real cuando faltan retos gratuitos o cuando se completan los 3', () => {
+    render(
+      <GuestTrialCompleteModal
+        isOpen={true}
+        onClose={() => {}}
+        onOpenSignUp={() => {}}
+        onOpenSignIn={() => {}}
+        solvedCount={1}
+        totalTrialCount={3}
+        remainingCount={77}
+        earnedXp={30}
+      />
+    );
+
+    expect(screen.getByText('Este reto requiere una cuenta gratis')).toBeInTheDocument();
+    expect(screen.getByText('1 / 3 Retos')).toBeInTheDocument();
+    expect(screen.getByText('+30 XP ganados')).toBeInTheDocument();
+
+    cleanup();
+
+    render(
+      <GuestTrialCompleteModal
+        isOpen={true}
+        onClose={() => {}}
+        onOpenSignUp={() => {}}
+        onOpenSignIn={() => {}}
+        solvedCount={3}
+        totalTrialCount={3}
+        remainingCount={77}
+        earnedXp={100}
+      />
+    );
+
+    expect(screen.getByText('Completaste la prueba inicial')).toBeInTheDocument();
+    expect(screen.getByText('3 / 3 Retos')).toBeInTheDocument();
+    expect(screen.getByText('+100 XP ganados')).toBeInTheDocument();
+  });
+
+  it('ModuleAccordion señala retos gratuitos y bloqueados para invitados y MethodologyModal muestra 80 retos', () => {
+    const m1 = FALLBACK_TRACKS[0]!.modules![0]!;
+    const m1Exercises = FALLBACK_EXERCISES.filter((ex) => ex.module_id === m1.id).slice(0, 4);
+    const trialIds = new Set(m1Exercises.slice(0, 3).map((ex) => ex.id));
+
+    render(
+      <ModuleAccordion
+        module={m1}
+        moduleIndex={0}
+        exercises={m1Exercises}
+        completedExerciseIds={new Set()}
+        onSelectExercise={() => {}}
+        defaultOpen={true}
+        isGuest={true}
+        guestTrialExerciseIds={trialIds}
+      />
+    );
+
+    expect(screen.getAllByText('Gratis')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /Requiere cuenta/i })).toBeInTheDocument();
+
+    cleanup();
+
+    render(<MethodologyModal isOpen={true} onClose={() => {}} />);
+    expect(screen.getByText(/80 retos validados/i)).toBeInTheDocument();
+    expect(screen.getByText(/240 pistas progresivas/i)).toBeInTheDocument();
   });
 });

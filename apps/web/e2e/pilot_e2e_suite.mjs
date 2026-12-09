@@ -261,8 +261,8 @@ async function runE2ESuite() {
       await page.evaluate(() => {
         const mockGuest = [
           { exercise_id: 'e0000000-0000-0000-0000-000000000001', sync_status: 'pending', submitted_sql: 'SELECT 1;', hints_used: 0, passed_at: new Date().toISOString() },
-          { exercise_id: 'e0000000-0000-0000-0000-000000000002', sync_status: 'pending', submitted_sql: 'SELECT 2;', hints_used: 0, passed_at: new Date().toISOString() },
-          { exercise_id: 'e0000000-0000-0000-0000-000000000003', sync_status: 'pending', submitted_sql: 'SELECT 3;', hints_used: 0, passed_at: new Date().toISOString() },
+          { exercise_id: 'e0000000-0000-0000-0000-000000000008', sync_status: 'pending', submitted_sql: 'SELECT 2;', hints_used: 0, passed_at: new Date().toISOString() },
+          { exercise_id: 'e0000000-0000-0000-0000-000000000019', sync_status: 'pending', submitted_sql: 'SELECT 3;', hints_used: 0, passed_at: new Date().toISOString() },
         ];
         localStorage.setItem('qurio_guest_progress_v1', JSON.stringify(mockGuest));
       });
