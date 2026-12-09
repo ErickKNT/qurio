@@ -142,7 +142,7 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
                   key={exercise.id}
                   onClick={() => onSelectExercise(exercise)}
                   className={cn(
-                    'flex items-center justify-between py-3 px-4 sm:px-5 hover:bg-surface/50 cursor-pointer transition-colors group gap-3',
+                    'flex flex-col sm:flex-row sm:items-center justify-between py-3 px-3.5 sm:px-5 hover:bg-surface/50 cursor-pointer transition-colors group gap-2 sm:gap-3',
                     isLockedForGuest && 'opacity-75'
                   )}
                 >
@@ -167,7 +167,7 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 whitespace-nowrap">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-7 sm:pl-0 flex-wrap sm:flex-nowrap shrink-0 whitespace-nowrap">
                     {isGuest && !isLockedForGuest && !isDone && (
                       <Badge variant="emerald" size="sm">
                         Gratis

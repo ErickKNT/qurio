@@ -209,7 +209,7 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
   return (
     <div className={cn('flex flex-col h-full w-full bg-canvas select-none', className)}>
       {/* Barra de Herramientas del Editor */}
-      <div className="h-10 px-3 sm:px-4 bg-surface-dim border-b border-border-subtle flex items-center justify-between gap-2 shrink-0">
+      <div className="h-10 px-2.5 sm:px-4 bg-surface-dim border-b border-border-subtle flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-cyan-accent truncate">
             <Terminal className="w-3.5 h-3.5 text-cyan-accent shrink-0" />
@@ -248,7 +248,7 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
               disabled={isLoading}
               onClick={() => onRunTrial(getExecutableSql(true))}
               title="Ejecutar selección o sentencia bajo el cursor en el sandbox sin evaluar (⌘⇧↵)"
-              className="text-xs px-2.5"
+              className="text-xs px-2 sm:px-2.5"
             >
               Probar
             </Button>
@@ -261,8 +261,18 @@ export const MonacoEditorPanel: React.FC<MonacoEditorPanelProps> = ({
             isLoading={isLoading}
             onClick={() => onExecute(getExecutableSql())}
             leftIcon={<Play className="w-3.5 h-3.5 fill-current" />}
+            className="px-2.5 sm:px-3"
           >
-            {submitLabel || (isSubmitMode ? 'Enviar Solución' : 'Ejecutar')}
+            {submitLabel || (
+              isSubmitMode ? (
+                <>
+                  <span className="sm:hidden">Enviar</span>
+                  <span className="hidden sm:inline">Enviar Solución</span>
+                </>
+              ) : (
+                'Ejecutar'
+              )
+            )}
           </Button>
         </div>
       </div>

@@ -40,7 +40,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     <div
       className={cn(
         'bg-canvas text-content-primary flex flex-col justify-between',
-        isViewportLocked ? 'h-screen overflow-hidden' : 'min-h-screen'
+        isViewportLocked ? 'h-[100dvh] overflow-hidden' : 'min-h-screen overflow-x-hidden'
       )}
     >
       <div className="flex flex-1">
@@ -68,7 +68,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         <div
           className={cn(
             'flex-1 flex flex-col min-w-0 transition-all duration-300',
-            isViewportLocked ? 'h-screen overflow-hidden' : 'min-h-screen',
+            isViewportLocked ? 'h-[100dvh] overflow-hidden' : 'min-h-screen overflow-x-hidden',
             isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'
           )}
         >

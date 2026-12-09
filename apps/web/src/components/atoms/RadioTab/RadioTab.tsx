@@ -23,7 +23,7 @@ export const RadioTab: React.FC<RadioTabProps> = ({
       type="button"
       onClick={onClick}
       className={cn(
-        'relative inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150 select-none outline-none',
+        'relative inline-flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 select-none outline-none',
         active
           ? 'bg-surface-card text-content-primary shadow-sm border border-border-subtle text-glow-cyan'
           : 'text-content-secondary hover:text-content-primary hover:bg-surface-card/40 border border-transparent',

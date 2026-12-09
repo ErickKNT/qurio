@@ -123,7 +123,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
 
       {/* Barra de Filtros */}
       <div className="flex flex-wrap items-end gap-3 p-4 rounded-xl bg-surface border border-border-subtle/80">
-        <div className="flex flex-col gap-1 flex-1 min-w-[220px]">
+        <div className="flex flex-col gap-1 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px]">
           <label htmlFor="admin-users-search" className="text-[10px] font-mono uppercase text-content-muted">
             Buscar usuario
           </label>
@@ -152,7 +152,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
             value={roleFilter}
             onChange={(val) => onRoleFilterChange(val)}
             aria-label="Rol"
-            className="min-w-[140px]"
+            className="w-full sm:w-auto sm:min-w-[140px]"
             options={[
               { value: '', label: 'Todos' },
               { value: 'student', label: 'Estudiantes' },
@@ -170,7 +170,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
             value={statusFilter}
             onChange={(val) => onStatusFilterChange(val)}
             aria-label="Estado Cuenta"
-            className="min-w-[190px]"
+            className="w-full sm:w-auto sm:min-w-[190px]"
             options={[
               { value: '', label: 'Todos' },
               { value: 'active', label: 'Activos y verificados' },

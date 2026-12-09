@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Database, Flag, ShieldAlert } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronRight, Code, Database, Flag, ShieldAlert, Table } from 'lucide-react';
 import { SplitResizeHandle } from '@/components/atoms/SplitResizeHandle/SplitResizeHandle';
 import { Button } from '@/components/atoms/Button/Button';
 import { Badge } from '@/components/atoms/Badge/Badge';
+import { RadioTab } from '@/components/atoms/RadioTab/RadioTab';
 import { InterviewChallengeStepper } from '@/components/molecules/InterviewChallengeStepper/InterviewChallengeStepper';
 import { InterviewTimerBadge } from '@/components/molecules/InterviewTimerBadge/InterviewTimerBadge';
 import { DataGridResults } from '@/components/organisms/DataGridResults/DataGridResults';
@@ -59,6 +60,7 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
   const [isHoldingFinish, setIsHoldingFinish] = useState(false);
   const holdTimerRef = useRef<number | null>(null);
   const [openTable, setOpenTable] = useState<string>('cuentas');
+  const [mobileTab, setMobileTab] = useState<'consigna' | 'editor' | 'resultados'>('consigna');
   const [isResultsExpanded, setIsResultsExpanded] = useState(false);
   const {
     splitContainerRef,
@@ -111,7 +113,7 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-canvas">
       {/* Cabecera enfocada de entrevista */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/70 bg-surface-dim px-4 py-2.5 shrink-0">
+      <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-border-subtle/70 bg-surface-dim px-3 sm:px-4 py-2 sm:py-2.5 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <Badge variant="cyan">{session.seniority}</Badge>
           <h1 className="truncate font-sans text-sm font-semibold text-content-primary">
@@ -166,10 +168,37 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
         </div>
       </header>
 
+      {/* Pestañas apiladas para móvil (< lg) */}
+      <div className="lg:hidden flex items-center justify-around gap-1 px-2 overflow-x-auto border-b border-border-subtle bg-surface-dim p-1.5 shrink-0">
+        <RadioTab
+          label="Consigna"
+          icon={<BookOpen className="w-3.5 h-3.5" />}
+          active={mobileTab === 'consigna'}
+          onClick={() => setMobileTab('consigna')}
+        />
+        <RadioTab
+          label="Editor SQL"
+          icon={<Code className="w-3.5 h-3.5" />}
+          active={mobileTab === 'editor'}
+          onClick={() => setMobileTab('editor')}
+        />
+        <RadioTab
+          label="Resultados"
+          icon={<Table className="w-3.5 h-3.5" />}
+          active={mobileTab === 'resultados'}
+          onClick={() => setMobileTab('resultados')}
+        />
+      </div>
+
       {/* Workspace 30 / 70 */}
       <div className="flex flex-1 min-h-0 flex-col overflow-hidden lg:flex-row">
         {/* Panel izquierdo: Consigna + Esquema interview_saas (sin pistas ni solución) */}
-        <aside className="flex w-full min-h-0 shrink-0 flex-col overflow-y-auto border-b border-border-subtle/60 bg-surface-dim/40 p-5 lg:w-[32%] xl:w-[30%] lg:border-b-0 lg:border-r">
+        <aside
+          className={cn(
+            'flex w-full min-h-0 shrink-0 flex-col overflow-y-auto border-b border-border-subtle/60 bg-surface-dim/40 p-4 sm:p-5 lg:w-[32%] xl:w-[30%] lg:border-b-0 lg:border-r',
+            mobileTab !== 'consigna' && 'hidden lg:flex'
+          )}
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-mono text-cyan-accent">
               Reto {challenge.order} de {session.total_challenges} • {challenge.skill_tag}
@@ -258,15 +287,27 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
           style={{ '--results-split': `${effectiveResultsPct}%` } as React.CSSProperties}
           className={cn(
             'flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-canvas',
-            isDraggingSplit && 'select-none'
+            isDraggingSplit && 'select-none',
+            mobileTab === 'consigna' && 'hidden lg:flex'
           )}
         >
-          <div className="flex-1 min-h-[140px] flex flex-col overflow-hidden">
+          <div
+            className={cn(
+              'flex-1 min-h-[140px] flex flex-col overflow-hidden',
+              mobileTab === 'resultados' && 'hidden lg:flex'
+            )}
+          >
             <MonacoEditorPanel
               value={draftSql}
               onChange={onChangeSql}
-              onRunTrial={onRunQuery}
-              onExecute={onSubmitChallenge}
+              onRunTrial={(sql) => {
+                if (window.innerWidth < 1024) setMobileTab('resultados');
+                onRunQuery(sql);
+              }}
+              onExecute={(sql) => {
+                if (window.innerWidth < 1024) setMobileTab('resultados');
+                onSubmitChallenge(sql);
+              }}
               isLoading={isExecuting}
               isSubmitMode={true}
               submitLabel="Enviar reto"
@@ -284,7 +325,8 @@ export const InterviewSessionWorkspace: React.FC<InterviewSessionWorkspaceProps>
           <div
             className={cn(
               'flex-1 lg:flex-none lg:h-[var(--results-split)] min-h-[180px] bg-surface flex flex-col overflow-hidden transition-[height] duration-150 ease-out',
-              isDraggingSplit && 'transition-none'
+              isDraggingSplit && 'transition-none',
+              mobileTab === 'editor' && 'hidden lg:flex'
             )}
           >
             <DataGridResults

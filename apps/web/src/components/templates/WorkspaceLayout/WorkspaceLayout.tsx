@@ -43,16 +43,16 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   });
 
   return (
-    <div className="h-screen w-full flex flex-col bg-canvas text-content-primary overflow-hidden">
+    <div className="h-[100dvh] w-full flex flex-col bg-canvas text-content-primary overflow-hidden">
       {/* Top Header / Breadcrumb Bar */}
       {headerBar && (
-        <div className="h-12 border-b border-border-subtle bg-surface/80 backdrop-blur-md px-4 flex items-center justify-between shrink-0 z-30">
+        <div className="h-12 border-b border-border-subtle bg-surface/80 backdrop-blur-md px-2.5 sm:px-4 flex items-center justify-between shrink-0 z-30">
           {headerBar}
         </div>
       )}
 
       {/* Mobile Tab Switcher (Visible only on < lg screens per Anti-AI Slop rule 1.1) */}
-      <div className="lg:hidden flex items-center justify-around border-b border-border-subtle bg-surface-dim p-1.5 shrink-0">
+      <div className="lg:hidden flex items-center justify-around gap-1 px-2 overflow-x-auto border-b border-border-subtle bg-surface-dim p-1.5 shrink-0">
         <RadioTab
           label="Instrucciones"
           icon={<BookOpen className="w-3.5 h-3.5" />}

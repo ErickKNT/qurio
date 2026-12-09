@@ -402,7 +402,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   }, [curriculum, curriculumSearch, trackFilter]);
 
   return (
-    <div className={cn('min-h-screen bg-canvas text-content-primary flex flex-col', className)}>
+    <div className={cn('min-h-screen bg-canvas text-content-primary flex flex-col overflow-x-hidden', className)}>
       {/* Top Bar de Operaciones */}
       <header className="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-border-subtle px-4 sm:px-8 py-4">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
@@ -411,8 +411,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <Terminal className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-lg font-bold tracking-tight text-content-primary">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                <h1 className="text-base sm:text-lg font-bold tracking-tight text-content-primary">
                   Qurio Admin &amp; Operaciones en Vivo
                 </h1>
                 <AdminBadge
@@ -739,7 +739,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   onChange={(val) => setTrackFilter(val)}
                   aria-label="Filtrar por ruta formativa"
                   size="md"
-                  className="min-w-[230px]"
+                  className="w-full sm:w-auto sm:min-w-[230px]"
                   options={[
                     { value: 'ALL', label: 'Todas las Rutas (1–3)' },
                     { value: '1.', label: 'Ruta 1: Fundamentos de SQL (M1–M4)' },
@@ -835,7 +835,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     setAttemptFilters((prev) => ({ ...prev, status: val, page: 1 }))
                   }
                   aria-label="Estado de intento"
-                  className="min-w-[120px]"
+                  className="w-full sm:w-auto sm:min-w-[120px]"
                   options={[
                     { value: '', label: 'Todos' },
                     { value: 'PASSED', label: 'PASSED' },
@@ -844,7 +844,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   ]}
                 />
               </div>
-              <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
+              <div className="flex flex-col gap-1 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px]">
                 <label className="text-[10px] font-mono uppercase text-content-muted">Exercise ID</label>
                 <input
                   type="text"
@@ -856,7 +856,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   className="px-3 py-1.5 rounded-lg bg-canvas border border-border-subtle text-xs font-mono text-content-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
+              <div className="flex flex-col gap-1 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px]">
                 <label className="text-[10px] font-mono uppercase text-content-muted">User ID</label>
                 <input
                   type="text"
@@ -1196,7 +1196,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   }}
                   aria-label="Seleccionar reto"
                   size="md"
-                  className="flex-1 min-w-[260px]"
+                  className="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[260px]"
                   options={(curriculum?.exercises ?? []).map((ex) => ({
                     value: ex.exercise_id,
                     label: `#${ex.sort_order} — ${ex.title} (${ex.operational_status})`,
@@ -1208,7 +1208,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   onChange={(val) => setSelectedExerciseStatus(val)}
                   aria-label="Seleccionar estado operativo"
                   size="md"
-                  className="min-w-[155px]"
+                  className="w-full sm:w-auto sm:min-w-[155px]"
                   options={[
                     { value: 'active', label: 'active' },
                     { value: 'under_review', label: 'under_review' },
@@ -1245,7 +1245,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             if (e.target === e.currentTarget) setSelectedAttemptId(null);
           }}
         >
-          <div className="w-full max-w-4xl h-full bg-canvas border-l border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-drawer-right-enter">
+          <div className="w-full max-w-full sm:max-w-4xl h-[100dvh] bg-canvas border-l border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-drawer-right-enter">
             <div className="px-5 py-4 bg-surface border-b border-border-subtle flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-content-primary">
