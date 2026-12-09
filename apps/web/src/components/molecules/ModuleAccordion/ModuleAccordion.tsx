@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, CheckCircle2, Circle, ArrowRight, BookOpen } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Circle, ArrowRight, BookOpen, Lock } from 'lucide-react';
 import { Module, Exercise } from '@/types';
 import { Badge, Button } from '@/components/atoms';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,8 @@ export interface ModuleAccordionProps {
   onSelectExercise: (exercise: Exercise) => void;
   onOpenGuide?: (moduleId: string) => void;
   defaultOpen?: boolean;
+  isGuest?: boolean;
+  guestTrialExerciseIds?: Set<string>;
   className?: string;
 }
 
@@ -24,6 +26,8 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
   onSelectExercise,
   onOpenGuide,
   defaultOpen = false,
+  isGuest = false,
+  guestTrialExerciseIds,
   className,
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
@@ -130,16 +134,24 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
           ) : (
             exercises.map((exercise, idx) => {
               const isDone = isExerciseDone(exercise);
+              const isLockedForGuest = Boolean(
+                isGuest && guestTrialExerciseIds && !guestTrialExerciseIds.has(exercise.id)
+              );
               return (
                 <div
                   key={exercise.id}
                   onClick={() => onSelectExercise(exercise)}
-                  className="flex items-center justify-between py-3 px-4 sm:px-5 hover:bg-surface/50 cursor-pointer transition-colors group gap-3"
+                  className={cn(
+                    'flex items-center justify-between py-3 px-4 sm:px-5 hover:bg-surface/50 cursor-pointer transition-colors group gap-3',
+                    isLockedForGuest && 'opacity-75'
+                  )}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className="shrink-0">
                       {isDone ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald shrink-0" />
+                      ) : isLockedForGuest ? (
+                        <Lock className="w-4 h-4 text-amber-streak/80 shrink-0" />
                       ) : (
                         <Circle className="w-4 h-4 text-content-muted group-hover:text-cyan-accent transition-colors shrink-0" />
                       )}
@@ -156,6 +168,11 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 whitespace-nowrap">
+                    {isGuest && !isLockedForGuest && !isDone && (
+                      <Badge variant="emerald" size="sm">
+                        Gratis
+                      </Badge>
+                    )}
                     <Badge variant="mono" size="sm">
                       {exercise.difficulty}
                     </Badge>
@@ -168,7 +185,7 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
                       rightIcon={<ArrowRight className="w-3.5 h-3.5 shrink-0" />}
                       className="text-xs py-1 px-2.5 opacity-80 group-hover:opacity-100 whitespace-nowrap shrink-0"
                     >
-                      {isDone ? 'Repasar' : 'Resolver'}
+                      {isDone ? 'Repasar' : isLockedForGuest ? 'Requiere cuenta' : 'Resolver'}
                     </Button>
                   </div>
                 </div>

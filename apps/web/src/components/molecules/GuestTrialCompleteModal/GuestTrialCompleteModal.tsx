@@ -9,6 +9,7 @@ export interface GuestTrialCompleteModalProps {
   onOpenSignUp: () => void;
   onOpenSignIn: () => void;
   solvedCount?: number;
+  totalTrialCount?: number;
   remainingCount?: number;
   earnedXp?: number;
   className?: string;
@@ -20,11 +21,15 @@ export const GuestTrialCompleteModal: React.FC<GuestTrialCompleteModalProps> = (
   onOpenSignUp,
   onOpenSignIn,
   solvedCount = 3,
-  remainingCount = 57,
+  totalTrialCount = 3,
+  remainingCount = 77,
   earnedXp = 100,
   className,
 }) => {
   if (!isOpen) return null;
+
+  const hasCompletedTrial = solvedCount >= totalTrialCount;
+  const remainingTrialCount = Math.max(0, totalTrialCount - solvedCount);
 
   return (
     <div
@@ -50,8 +55,8 @@ export const GuestTrialCompleteModal: React.FC<GuestTrialCompleteModalProps> = (
         <div className="flex items-start justify-between gap-3 relative z-10">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <Badge variant="emerald" dot size="sm">
-                Prueba superada
+              <Badge variant={hasCompletedTrial ? 'emerald' : 'amber'} dot size="sm">
+                {hasCompletedTrial ? 'Prueba superada' : 'Reto bloqueado'}
               </Badge>
               <Badge variant="mono" size="sm">
                 Modo invitado
@@ -61,7 +66,11 @@ export const GuestTrialCompleteModal: React.FC<GuestTrialCompleteModalProps> = (
               id="trial-complete-title"
               className="text-xl font-bold tracking-tight text-content-primary flex items-center gap-2"
             >
-              <span>Completaste la prueba inicial</span>
+              <span>
+                {hasCompletedTrial
+                  ? 'Completaste la prueba inicial'
+                  : 'Este reto requiere una cuenta gratis'}
+              </span>
               <Sparkles className="w-5 h-5 text-amber-streak shrink-0" />
             </h2>
           </div>
@@ -81,7 +90,7 @@ export const GuestTrialCompleteModal: React.FC<GuestTrialCompleteModalProps> = (
           <div className="p-3 rounded-xl bg-surface/70 border border-border-subtle/80 flex flex-col gap-1">
             <div className="flex items-center gap-1.5 text-emerald text-xs font-mono font-semibold">
               <CheckCircle2 className="w-4 h-4 text-emerald shrink-0" />
-              <span>{solvedCount} / {solvedCount} Retos</span>
+              <span>{solvedCount} / {totalTrialCount} Retos</span>
             </div>
             <span className="text-[11px] text-content-muted font-mono">
               Fundamentos SELECT
@@ -106,7 +115,18 @@ export const GuestTrialCompleteModal: React.FC<GuestTrialCompleteModalProps> = (
             <span>Progreso listo para guardar</span>
           </div>
           <p>
-            Ya resolviste los primeros retos con proyecciones, alias y cálculos. Tus <strong className="text-content-primary font-mono">+{earnedXp} XP</strong> están guardados en este navegador.
+            {hasCompletedTrial ? (
+              <>
+                Ya resolviste los primeros retos con proyecciones, alias y cálculos. Tus{' '}
+                <strong className="text-content-primary font-mono">+{earnedXp} XP</strong> están guardados en este navegador.
+              </>
+            ) : (
+              <>
+                Aún te {remainingTrialCount === 1 ? 'queda' : 'quedan'}{' '}
+                <strong className="text-content-primary font-mono">{remainingTrialCount}</strong>{' '}
+                {remainingTrialCount === 1 ? 'reto gratuito' : 'retos gratuitos'} del Módulo 1, o puedes registrarte ahora para abrir todo el catálogo.
+              </>
+            )}
           </p>
           <p className="text-content-muted text-[11px]">
             Crea una cuenta gratis para guardar tu XP en la nube, llevar tu racha diaria y abrir los <strong className="text-cyan-accent">{remainingCount} retos restantes</strong> del temario.

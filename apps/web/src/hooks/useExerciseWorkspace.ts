@@ -453,6 +453,15 @@ export function useExerciseWorkspace({
     const isAuth = Boolean(profile?.id && !profile.id.startsWith('demo-'));
     const nextExercise = exercises[transition.targetIndex];
     if (!isAuth && nextExercise && !GUEST_TRIAL_EXERCISE_IDS.has(nextExercise.id)) {
+      const pendingTrialIdx = exercises.findIndex(
+        (ex) =>
+          GUEST_TRIAL_EXERCISE_IDS.has(ex.id) &&
+          !authoritativeCompletedIdsRef.current.has(ex.id)
+      );
+      if (pendingTrialIdx !== -1) {
+        handleSelectExercise(pendingTrialIdx, false);
+        return;
+      }
       onOpenGuestTrialModal();
       return;
     }
