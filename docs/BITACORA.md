@@ -2042,3 +2042,26 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Verificación:**
   * **Frontend (`npm.cmd --prefix apps/web test -- --run`):** **12 archivos / 89 pruebas aprobadas**.
   * **Build de producción (`npm.cmd --prefix apps/web run build`):** `tsc && vite build` limpio (**2,317 módulos**, 0 errores TypeScript).
+
+---
+
+### Entrada 73: Auditoría y Corrección Responsiva Integral para iPhone 13 (`390×844` / iOS Safari) y Modo Admin
+
+* **Fecha:** 8 de Diciembre de 2026
+* **Rama de Trabajo:** `fix/mobile-responsive-iphone13`
+* **Objetivo:** Corregir desbordamientos horizontales, alturas fijas incompatibles con iOS Safari y falta de pestañas apiladas en móvil (`390×844`) en toda la plataforma, incluido el modo Admin.
+* **Entregables Implementados:**
+  1. **Átomos y Layouts (`100dvh`):**
+     * [`Button.tsx`](../apps/web/src/components/atoms/Button/Button.tsx): oculta `kbdShortcut` en móvil (`hidden sm:inline-block`).
+     * [`RadioTab.tsx`](../apps/web/src/components/atoms/RadioTab/RadioTab.tsx): `whitespace-nowrap shrink-0` y padding compacto en móvil.
+     * [`DashboardLayout.tsx`](../apps/web/src/components/templates/DashboardLayout/DashboardLayout.tsx) y [`WorkspaceLayout.tsx`](../apps/web/src/components/templates/WorkspaceLayout/WorkspaceLayout.tsx): uso de `h-[100dvh]` en vistas bloqueadas y `overflow-x-hidden` en el contenedor raíz.
+  2. **IDE, Entrevistas y Catálogo en Móvil:**
+     * [`ExerciseHeaderBar.tsx`](../apps/web/src/components/organisms/ExerciseHeaderBar/ExerciseHeaderBar.tsx) y [`MonacoEditorPanel.tsx`](../apps/web/src/components/organisms/MonacoEditorPanel/MonacoEditorPanel.tsx): ajuste de `<Select>` (`w-[132px]`), menú acotado a `100vw - 1.5rem`, y botón compacto `Enviar` en `< 640px`.
+     * [`InterviewSessionWorkspace.tsx`](../apps/web/src/components/organisms/InterviewSessionWorkspace/InterviewSessionWorkspace.tsx): pestañas apiladas para móvil (*Consigna*, *Editor SQL*, *Resultados*) con cambio automático a *Resultados* al ejecutar/enviar.
+     * [`ModuleAccordion.tsx`](../apps/web/src/components/molecules/ModuleAccordion/ModuleAccordion.tsx): apilado vertical en móvil para filas de ejercicios.
+  3. **Modo Admin Responsivo ([`AdminDashboardView.tsx`](../apps/web/src/components/organisms/AdminDashboardView/AdminDashboardView.tsx), [`AdminUsersPanel.tsx`](../apps/web/src/components/organisms/AdminUsersPanel/AdminUsersPanel.tsx), [`UserModerationDrawer.tsx`](../apps/web/src/components/molecules/UserModerationDrawer/UserModerationDrawer.tsx)):**
+     * Filtros e inputs con `w-full sm:w-auto sm:min-w-[...]` y drawers laterales con `max-w-full sm:max-w-*` y `h-[100dvh]`.
+* **Verificación:**
+  * **Vitest (`npm.cmd --prefix apps/web test -- --run`):** **12 archivos / 89 pruebas aprobadas**.
+  * **Build (`npm.cmd --prefix apps/web run build`):** **2,317 módulos**, 0 errores TypeScript.
+  * **Auditoría Playwright `390×844`:** `overflow: 0` (`scrollWidth === 390`, `headerRight === 390`) en `/`, `/tracks`, `/exercises/...`, `/playground`, `/interviews`, `/reference`, `/achievements` y `/profile`.

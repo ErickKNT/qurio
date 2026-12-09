@@ -80,7 +80,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {rightIcon && !isLoading && <span className="inline-flex items-center shrink-0">{rightIcon}</span>}
 
         {kbdShortcut && (
-          <kbd className="ml-1.5 px-1.5 py-0.5 text-[11px] font-mono font-medium rounded bg-black/30 border border-white/10 text-white/80 shrink-0">
+          <kbd className="hidden sm:inline-block ml-1.5 px-1.5 py-0.5 text-[11px] font-mono font-medium rounded bg-black/30 border border-white/10 text-white/80 shrink-0">
             {kbdShortcut}
           </kbd>
         )}

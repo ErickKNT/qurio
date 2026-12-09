@@ -128,7 +128,7 @@ export const UserModerationDrawer: React.FC<UserModerationDrawerProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl h-full bg-canvas border-l border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-drawer-right-enter">
+      <div className="w-full max-w-full sm:max-w-2xl h-[100dvh] bg-canvas border-l border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-drawer-right-enter">
         {/* Cabecera */}
         <div className="px-5 py-4 bg-surface border-b border-border-subtle flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

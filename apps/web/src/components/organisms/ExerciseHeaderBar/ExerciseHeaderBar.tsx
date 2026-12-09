@@ -42,15 +42,17 @@ export const ExerciseHeaderBar: React.FC<ExerciseHeaderBarProps> = ({
   onSignOut,
 }) => {
   return (
-    <div className="flex items-center justify-between w-full">
-      <div className="flex items-center gap-3">
+    <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full min-w-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <Button
           variant="ghost"
           size="sm"
           leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
           onClick={onNavigateTracks}
+          aria-label="Volver a rutas"
+          className="px-2 sm:px-3 shrink-0"
         >
-          Rutas
+          <span className="hidden sm:inline">Rutas</span>
         </Button>
 
         <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-content-muted">
@@ -64,14 +66,14 @@ export const ExerciseHeaderBar: React.FC<ExerciseHeaderBarProps> = ({
       </div>
 
       {/* Selector Rápido de Ejercicios */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
         <span className="text-xs font-mono text-content-muted hidden md:inline">Reto:</span>
         <Select<number>
           value={currentExerciseIndex}
           onChange={(idx) => onSelectExercise(idx, true)}
           aria-label="Seleccionar reto"
-          className="min-w-[180px] max-w-[260px]"
-          menuClassName="right-0 left-auto w-72"
+          className="w-[132px] sm:w-auto sm:min-w-[180px] max-w-[148px] sm:max-w-[260px] min-w-0"
+          menuClassName="right-0 left-auto w-[min(18rem,calc(100vw-1.5rem))]"
           options={exercises.map((ex, idx) => ({
             value: idx,
             label: `#${idx + 1} ${ex.title}`,
@@ -88,7 +90,7 @@ export const ExerciseHeaderBar: React.FC<ExerciseHeaderBarProps> = ({
           <StreakPill
             days={profile?.current_streak_days ?? 0}
             isActive={(profile?.current_streak_days ?? 0) > 0}
-            className="py-1 px-2.5 text-xs"
+            className="hidden sm:inline-flex py-1 px-2.5 text-xs"
           />
         )}
 
