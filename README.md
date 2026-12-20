@@ -18,7 +18,8 @@
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38BDF8?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS 3.4" />
   <img src="https://img.shields.io/badge/Docker-Sandbox-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Sandbox" />
   <img src="https://img.shields.io/badge/Backend_Pytest-116%20Tests-3B82F6?style=for-the-badge" alt="Backend Pytest 116 Tests" />
-  <img src="https://img.shields.io/badge/Frontend_Vitest-86%2F86%20Passing-22C55E?style=for-the-badge" alt="Frontend Vitest 86/86 Passing" />
+  <img src="https://img.shields.io/badge/Frontend_Vitest-89%2F89%20Passing-22C55E?style=for-the-badge" alt="Frontend Vitest 89/89 Passing" />
+  <img src="https://img.shields.io/badge/E2E_Playwright-19%2F19%20Passing-10B981?style=for-the-badge" alt="E2E Playwright 19/19 Passing" />
   <img src="https://img.shields.io/badge/Plan_de_Estudios-80%20Retos%20%2F%20240%20Pistas-6366F1?style=for-the-badge" alt="80 Retos SQL" />
   <img src="https://img.shields.io/badge/Security-Hardened%20(RLS%20%2B%20CLS%20%2B%20RPC)-059669?style=for-the-badge" alt="Security Hardened" />
   <img src="https://img.shields.io/badge/License-MIT-amber?style=for-the-badge" alt="MIT License" />
@@ -94,7 +95,7 @@ El catálogo tiene 4 rutas, 16 módulos, 80 retos y 240 pistas progresivas sigui
 
 Cada módulo cuenta con su guía (`ModuleGuideModal`) sobre el orden lógico de ejecución en PostgreSQL 16, diagramas `Entrada → Cláusula → Salida`, ejemplos sin spoilers y errores comunes. El progreso se navega desde un grid Bento 2×2 o desde `LearningRoadmapMap`, que alterna entre un árbol DAG de 16 nodos (`M13 → [M14, M15] → M16`) y un camino en 4 columnas conectado a las estaciones `#01..#80`.
 
-El sistema otorga 14 medallas por hitos (`20`, `40`, `80` retos), racha (`3`, `7` días), latencia (`<5 ms`) y dominio por tema (`JOIN`, `NULL`, `CTEs`, `Window Functions`, `DML`, `DDL`, `Índices`). Tras 2 intentos fallidos se habilita la revelación de la solución oficial (`/api/v1/exercises/{id}/reveal-solution`), acreditando `0 XP` si se resuelve después de verla. Los visitantes sin cuenta pueden resolver los primeros 3 retos y fusionar su avance al iniciar sesión.
+El sistema otorga 14 medallas por hitos (`20`, `40`, `80` retos), racha (`3`, `7` días), latencia (`<5 ms`) y dominio por tema (`JOIN`, `NULL`, `CTEs`, `Window Functions`, `DML`, `DDL`, `Índices`). Tras 2 intentos fallidos se habilita la revelación de la solución oficial (`/api/v1/exercises/{id}/reveal-solution`), acreditando `0 XP` si se resuelve después de verla. En modo invitado, los 3 retos iniciales llevan el badge `Gratis` (y el resto candado `Requiere cuenta`); al avanzar se redirige a cualquier reto gratuito pendiente antes de abrir `GuestTrialCompleteModal` con el conteo real de retos y XP ganado, y el progreso se fusiona al crear cuenta o iniciar sesión.
 
 ### Simulador de entrevistas técnicas SQL (`/interviews`)
 
@@ -103,6 +104,7 @@ El simulador cronometrado evalúa consultas SQL bajo presión en un esquema SaaS
 - **3 niveles por seniority:** *Junior* (`30m`), *Mid* (`40m`) y *Senior* (`45m`), con 9 retos exclusivos.
 - **Modo examen:** reloj validado en servidor, sin pistas ni solución durante la sesión, bloqueo de `⌘K` y botón *hold-to-confirm* de `1500 ms` para finalizar anticipadamente.
 - **Cierre y post-mortem:** auto-cierre al aprobar los 3 retos y reporte final con calificación, tiempo invertido, intentos fallidos y solución de referencia, persistido en `database/supabase/08_technical_interviews.sql` con RLS.
+- **Viewport y móvil:** `InterviewSessionWorkspace` contiene `DataGridResults` dentro del viewport (`100dvh` y `min-h-0`) y en pantallas móviles divide la vista en pestañas apiladas (`Consigna`, `Editor SQL`, `Resultados`) con salto automático a `Resultados` al ejecutar o enviar.
 
 ### Constancias en PDF, QR y verificación pública
 
@@ -120,13 +122,15 @@ El panel operativo vive en un chunk lazy separado (`vendor-admin`) y exige `app_
 - **Auditoría AST y seguridad:** registro de consultas bloqueadas.
 - **Control del sistema:** killswitches globales o por reto.
 
-Las cuentas admin también habilitan controles de QA para previsualizar constancias con 0% de avance (`qa_preview`), desbloquear pistas al instante y revelar soluciones sin esperar dos fallos.
+Las cuentas admin también habilitan controles de QA para previsualizar constancias con 0% de avance (`qa_preview`), desbloquear pistas al instante y revelar soluciones sin esperar dos fallos. Los filtros y drawers laterales (`UserModerationDrawer`) se adaptan a pantallas móviles (`max-w-full sm:max-w-*`, `100dvh`).
 
 ### Autenticación, perfil y temas
 
-El acceso funciona con correo y contraseña o con OAuth de GitHub mediante Supabase Auth (con el botón de Google listo para activarse). Incluye `/auth/confirm` (`verifyOtp`), `/reset-password` (`PASSWORD_RECOVERY`) y validación inline en formularios.
+El acceso funciona con correo y contraseña o con OAuth de GitHub mediante Supabase Auth (con el botón de Google listo para activarse). Incluye `/auth/confirm` (`verifyOtp`), `/reset-password` (`PASSWORD_RECOVERY`) y validación inline en formularios. En modo invitado, la barra superior y la barra lateral priorizan `Crear cuenta` como acción principal frente a `Iniciar sesión` y ocultan la campana de notificaciones.
 
-Los temas claro y oscuro usan tokens en `:root` y `.dark` con script anti-FOUC. La interfaz incorpora movimiento CSS compuesto (`@starting-style` + `prefers-reduced-motion: reduce`), *skeleton loaders* (`Skeleton`) en cargas asíncronas reales, seguimiento automático de la ruta activa y primer módulo incompleto, página 404 con código `SQLSTATE 42P01`, favicon SVG propio y `apps/web/vercel.json` con rewrites SPA para despliegue en Vercel. El perfil muestra XP calculado en servidor, racha diaria, mapa de calor de 52 semanas, tarjeta de precisión (`ProfilePrecisionCard`), edición de perfil sin saltos de layout (`EditProfileModal`) e historial paginado (`QueryHistoryModal`).
+La imagen de perfil se sube con recorte y conversión a WebP de `256×256` en `<canvas>` hacia el bucket `avatars` de Supabase Storage (`database/supabase/07_avatar_storage.sql`, sin SVG y con RLS por `auth.uid()`), mediante `UserAvatar` y `AvatarUploader` con restauración al avatar del proveedor OAuth.
+
+Los temas claro y oscuro usan tokens en `:root` y `.dark` con script anti-FOUC. La interfaz incorpora movimiento CSS compuesto (`@starting-style` + `prefers-reduced-motion: reduce`), *skeleton loaders* (`Skeleton`) en cargas asíncronas reales, seguimiento automático de la ruta activa y primer módulo incompleto, página 404 con código `SQLSTATE 42P01`, favicon SVG propio y `apps/web/vercel.json` con rewrites SPA para despliegue en Vercel. Los layouts están auditados en `390×844` (iPhone 13 / iOS Safari) con alturas `100dvh` y `overflow: 0` en todas las vistas, incluido el modo Admin. El perfil muestra XP calculado en servidor, racha diaria, mapa de calor de 52 semanas, tarjeta de precisión (`ProfilePrecisionCard`), edición de perfil sin saltos de layout (`EditProfileModal`) e historial paginado (`QueryHistoryModal`).
 
 ---
 
@@ -205,7 +209,7 @@ sequenceDiagram
             SB-->>API: 200 OK con attempt_id, xp_awarded e is_first_passed
         end
         API-->>FE: 200 OK con veredicto estructurado y XP consolidado
-        FE->>U: Renderiza DataGrid, DiffResult y SuccessModal
+        FE->>U: Renderiza DataGrid, DiffResult y estado de aprobación
     end
 ```
 
@@ -226,14 +230,16 @@ Qurio/
 │   │   │   │   ├── admin/      # API /admin/* (Live Ops, Usuarios, Analítica, Forense, Killswitches)
 │   │   │   │   ├── certificates/ # Constancias PDF/QR ReportLab, SHA-256, LinkedIn y /verify
 │   │   │   │   ├── curriculum/ # Catálogo de 80 ejercicios, 240 pistas y fallback
+│   │   │   │   ├── interviews/ # Simulador de entrevistas técnicas SQL (/interviews/*)
 │   │   │   │   └── runner/     # Pool asyncpg, Sandbox pg_temp, Evaluador semántico + AST y Seguridad contextual
 │   │   │   └── main.py         # Punto de entrada FastAPI y cabeceras HTTP
-│   │   ├── tests/              # Suite de 111 pruebas automáticas (Pytest + Asyncio)
+│   │   ├── tests/              # Suite de 116 pruebas automáticas (Pytest + Asyncio)
 │   │   │   ├── test_admin.py
 │   │   │   ├── test_auth.py
 │   │   │   ├── test_certificates.py # Emisión QA, PDF %PDF-, QR SVG, LinkedIn y bypass Admin
 │   │   │   ├── test_evaluator.py
 │   │   │   ├── test_integration.py
+│   │   │   ├── test_interviews.py   # Simulacros cronometrados, esquema interview_saas y post-mortem
 │   │   │   ├── test_rate_limit.py
 │   │   │   ├── test_schema_consistency.py
 │   │   │   ├── test_security.py
@@ -242,35 +248,45 @@ Qurio/
 │   │   └── requirements.txt    # Incluye reportlab>=4.2.0 para PDF/QR vectoriales
 │   │
 │   └── web/                    # Frontend React 18 + Vite + TypeScript
+│       ├── e2e/                # Suite E2E Playwright (pilot_e2e_suite.mjs, 19 comprobaciones)
 │       ├── public/             # favicon.svg y og-preview.svg
 │       ├── src/
 │       │   ├── components/     # Atomic Design Pragmático
-│       │   │   ├── atoms/      # Button, Badge, AdminBadge, TextInput, KbdShortcut, RadioTab
+│       │   │   ├── atoms/      # Button, Badge, AdminBadge, TextInput, KbdShortcut, RadioTab,
+│       │   │   │               # Select, Skeleton, SplitResizeHandle, UserAvatar
 │       │   │   ├── molecules/  # SearchInput, FormField, MetricTile, PedagogyPillarsCard,
-│       │   │   │               # MethodologyModal, SqlTransformDiagram, AuthModal, SuccessModal,
-│       │   │   │               # EditProfileModal, ProfilePrecisionCard, ProfileBadgesShowcase, QueryHistoryModal, etc.
-│       │   │   ├── organisms/  # MonacoEditorPanel, DataGridResults, ExerciseSpecPanel, DashboardHomeView, ExerciseHeaderBar, DesignSystemShowcase,
+│       │   │   │               # MethodologyModal, SqlTransformDiagram, AuthModal, AvatarUploader,
+│       │   │   │               # GuestTrialCompleteModal, InterviewTemplateCard, InterviewTimerBadge,
+│       │   │   │               # ModuleCompletedModal, RevealSolutionModal, EditProfileModal,
+│       │   │   │               # ProfilePrecisionCard, ProfileBadgesShowcase, QueryHistoryModal, etc.
+│       │   │   ├── organisms/  # MonacoEditorPanel, DataGridResults, ExerciseSpecPanel, DashboardHomeView,
+│       │   │   │               # ExerciseHeaderBar, DesignSystemShowcase, LearningRoadmapMap,
 │       │   │   │               # ErDiagramModal, ModuleGuideModal, SqlReferenceView, CommandPaletteModal,
-│       │   │   │               # CertificateModal (+ CertificateShowcase), CertificateVerifyView,
-│       │   │   │               # TracksView, SqlPlaygroundView, AdminDashboardView, SidebarNav, TopHeader
+│       │   │   │               # InterviewsView, InterviewSessionWorkspace, CertificateModal (+ CertificateShowcase),
+│       │   │   │               # CertificateVerifyView, TracksView, SqlPlaygroundView, UserProfileView,
+│       │   │   │               # NotFoundView, AdminDashboardView, SidebarNav, TopHeader
 │       │   │   └── templates/  # DashboardLayout, WorkspaceLayout
-│       │   ├── hooks/          # useAuth, useTheme, useAppRouter, useCurriculumState, useExerciseWorkspace
-│       │   ├── lib/            # api, adminApi, schemaGraph, moduleGuides, sqlReference, format, routing
-│       │   ├── tests/          # 10 suites Vitest / 76 pruebas (incl. uxUpgrade.test.tsx, avatar.test.ts y admin.test.ts)
+│       │   ├── hooks/          # useAuth, useTheme, useAppRouter, useCurriculumState, useExerciseWorkspace, useInterviewSession
+│       │   ├── lib/            # api, adminApi, interviewApi, avatar, persistence, progress, schemaGraph, moduleGuides, sqlReference, format, routing
+│       │   ├── tests/          # 12 archivos Vitest / 89 pruebas (src/tests/ y src/lib/__tests__/)
 │       │   ├── types/          # Definiciones estrictas TypeScript
 │       │   ├── App.tsx         # Orquestador modular de plantillas, rutas y modales globales
 │       │   └── index.css
 │       ├── tailwind.config.js
+│       ├── vercel.json         # Rewrites SPA para despliegue en Vercel
 │       └── vite.config.ts      # Code splitting (vendor-admin, vendor-monaco, vendor-sql-formatter)
 │
 ├── database/
-│   ├── sandbox/                # PostgreSQL Sandbox (init.sql + ecommerce_seed.sql)
+│   ├── sandbox/                # PostgreSQL Sandbox (init.sql, ecommerce_seed.sql e interview_saas_seed.sql)
 │   └── supabase/               # Esquemas DDL, catálogo y endurecimiento Supabase Cloud
 │       ├── 01_schema.sql
 │       ├── 02_seed_curriculum.sql
 │       ├── 03_security_hardening.sql
 │       ├── 04_admin_rbac.sql
 │       ├── 05_certificates.sql # Tabla user_certificates + RLS SELECT
+│       ├── 06_humanize_curriculum_copy.sql
+│       ├── 07_avatar_storage.sql # Bucket avatars (sin SVG) y políticas RLS
+│       ├── 08_technical_interviews.sql # Tablas interview_sessions e interview_submissions con RLS
 │       ├── rollback_security_hardening.sql
 │       └── diagnose_privileges.sql
 │
@@ -435,7 +451,7 @@ tests/test_security.py ............. Sanitización AST contextual (SQLGlot) para
 tests/test_supabase_migration.py ... Privilegios, CLS, concurrencia y RPC autoritativa
 ```
 
-**Frontend (Vitest, 86 pruebas en 12 archivos) y build de producción:**
+**Frontend (Vitest, 89 pruebas en 12 archivos) y build de producción:**
 ```bash
 cd apps/web
 npm test
@@ -454,9 +470,17 @@ npm run build
  ✓ src/tests/pedagogy.test.ts (6 tests)
  ✓ src/tests/interviews.test.tsx (5 tests)
  ✓ src/tests/admin.test.ts (5 tests)
- ✓ src/tests/uxUpgrade.test.tsx (19 tests)
+ ✓ src/tests/uxUpgrade.test.tsx (22 tests)
 
- Test Files  12 passed (12) | Tests  86 passed (86)
+ Test Files  12 passed (12) | Tests  89 passed (89)
+```
+
+**E2E en navegador real (Playwright, 19 comprobaciones):**
+
+Con el build `apps/web/dist/` generado, la API FastAPI y el sandbox PostgreSQL activos:
+
+```bash
+node apps/web/e2e/pilot_e2e_suite.mjs
 ```
 
 ---
@@ -504,8 +528,8 @@ Las reglas del repositorio están definidas en [`AGENTS.md`](./AGENTS.md):
 ### 1. Atomic Design pragmático
 Todo componente reutilizable pertenece a uno de estos cuatro niveles:
 - **Átomos (`src/components/atoms/`):** `Button`, `Badge`, `AdminBadge`, `TextInput`, `KbdShortcut`, `RadioTab`, `Select`, `SplitResizeHandle`, `UserAvatar`, `Skeleton`.
-- **Moléculas (`src/components/molecules/`):** `SearchInput`, `StreakPill`, `FormField`, `MetricTile`, `AdminMetricTile`, `TrackCard`, `AchievementCard`, `PedagogyPillarsCard`, `MethodologyModal`, `SqlTransformDiagram`, `ModuleCompletedModal`, `AvatarUploader`, `InterviewTemplateCard`, `InterviewTimerBadge`, `InterviewChallengeStepper`, `InterviewHistoryTable`, `UserModerationDrawer`, `KillswitchToggle`, `SqlDiffViewer`, `EditProfileModal`, `ProfilePrecisionCard`, `ProfileBadgesShowcase`, `QueryHistoryModal`.
-- **Organismos (`src/components/organisms/`):** `MonacoEditorPanel`, `DataGridResults`, `ExerciseSpecPanel`, `DashboardHomeView`, `ExerciseHeaderBar`, `DesignSystemShowcase`, `LearningRoadmapMap`, `ErDiagramModal`, `ModuleGuideModal`, `SqlReferenceView`, `CommandPaletteModal`, `InterviewsView`, `InterviewsLobbyView`, `InterviewSessionWorkspace`, `InterviewPostMortemView`, `CertificateModal`, `CertificateShowcase`, `CertificateVerifyView`, `TracksView`, `SqlPlaygroundView`, `UserProfileView`, `AdminDashboardView`, `AdminUsersPanel`, `SidebarNav`, `TopHeader`.
+- **Moléculas (`src/components/molecules/`):** `AchievementCard`, `AdminMetricTile`, `AuthModal`, `AvatarUploader`, `ConnectionGauge`, `EditProfileModal`, `FormField`, `GuestTrialCompleteModal`, `InterviewChallengeStepper`, `InterviewHistoryTable`, `InterviewTemplateCard`, `InterviewTimerBadge`, `KillswitchToggle`, `MethodologyModal`, `MetricTile`, `ModuleAccordion`, `ModuleCompletedModal`, `PedagogyPillarsCard`, `PrivacyModal`, `ProfileBadgesShowcase`, `ProfilePrecisionCard`, `QueryHistoryModal`, `RevealSolutionModal`, `SchemaTableItem`, `SearchInput`, `SqlDiffViewer`, `SqlTransformDiagram`, `StreakPill`, `TrackCard`, `UserModerationDrawer`.
+- **Organismos (`src/components/organisms/`):** `AchievementsView`, `AdminDashboardView`, `AdminUsersPanel`, `AuthConfirmView`, `CertificateModal`, `CertificateShowcase`, `CertificateVerifyView`, `CommandPaletteModal`, `DashboardHomeView`, `DataGridResults`, `DesignSystemShowcase`, `ErDiagramModal`, `ExerciseHeaderBar`, `ExerciseSpecPanel`, `InterviewPostMortemView`, `InterviewSessionWorkspace`, `InterviewsLobbyView`, `InterviewsView`, `LearningRoadmapMap`, `ModuleGuideModal`, `MonacoEditorPanel`, `NotFoundView`, `ResetPasswordView`, `SidebarNav`, `SqlPlaygroundView`, `SqlReferenceView`, `TopHeader`, `TracksView`, `UserProfileView`.
 - **Plantillas (`src/components/templates/`):** `DashboardLayout`, `WorkspaceLayout`.
 
 ### 2. Paleta *Terminal Glow Minimal*
