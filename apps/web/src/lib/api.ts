@@ -42,7 +42,7 @@ export class ApiError extends Error {
   }
 }
 
-const LOCAL_STORAGE_HISTORY_KEY = 'qurio_query_history';
+export const LOCAL_STORAGE_HISTORY_KEY = 'qurio_query_history';
 
 /**
  * Obtiene los encabezados HTTP para la API, adjuntando el JWT de Supabase si hay sesión activa.
@@ -333,6 +333,30 @@ export const api = {
     const headers = await getAuthHeaders();
     const res = await fetch(`${API_BASE_URL}/certificates/me`, { headers });
     if (!res.ok) return [];
+    return await res.json();
+  },
+
+  /**
+   * Elimina permanentemente la cuenta del usuario autenticado.
+   */
+  async deleteMyAccount(): Promise<{ deleted: boolean; user_id: string; message: string }> {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/account/me`, {
+      method: 'DELETE',
+      headers,
+    });
+    if (!res.ok) {
+      let detail = 'No se pudo eliminar tu cuenta. Intenta de nuevo.';
+      try {
+        const body = await res.json();
+        if (body?.detail && typeof body.detail === 'string') {
+          detail = body.detail;
+        }
+      } catch {
+        // Usar mensaje por defecto
+      }
+      throw new ApiError(detail, res.status);
+    }
     return await res.json();
   },
 

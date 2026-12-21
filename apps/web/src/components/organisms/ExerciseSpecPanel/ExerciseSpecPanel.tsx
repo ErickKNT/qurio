@@ -75,6 +75,11 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
     }
   }, [isSolutionRevealed, solutionQuery]);
 
+  // Reiniciar el índice de tabla de muestra al cambiar de ejercicio
+  useEffect(() => {
+    setSelectedTableIndex(0);
+  }, [exercise.id]);
+
   // Sincronizar checklist automáticamente si el reto está completado o aprobado
   useEffect(() => {
     if ((isCompleted || exercise.is_completed) && exercise.objectives) {

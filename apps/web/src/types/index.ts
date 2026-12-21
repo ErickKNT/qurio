@@ -17,6 +17,8 @@ export interface DiffResult {
   actual_row_count: number;
   sample_expected_rows: any[][];
   sample_actual_rows: any[][];
+  diagnostic_code?: string | null;
+  diagnostic_hint?: string | null;
 }
 
 export interface ExecutionResult {

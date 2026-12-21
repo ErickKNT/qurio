@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import {
   X,
   BrainCircuit,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/atoms/Button/Button';
 import { Badge } from '@/components/atoms/Badge/Badge';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 export interface MethodologyModalProps {
   isOpen: boolean;
@@ -104,14 +105,8 @@ const ACADEMIC_REFERENCES = [
 ] as const;
 
 export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onClose }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, dialogRef, onClose);
 
   if (!isOpen) return null;
 
@@ -125,7 +120,11 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-3xl max-h-[88vh] rounded-2xl bg-surface border border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-modal-enter">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-3xl max-h-[88vh] rounded-2xl bg-surface border border-border-subtle shadow-2xl flex flex-col overflow-hidden qurio-modal-enter"
+      >
         {/* Header fijo */}
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-border-subtle/60 bg-surface-card/40 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

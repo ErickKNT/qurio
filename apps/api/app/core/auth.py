@@ -50,8 +50,8 @@ def decode_jwt_token(token: str) -> dict:
             signing_key = client.get_signing_key_from_jwt(token)
             key = signing_key.key
         elif alg == "HS256":
-            # Validación con secreto simétrico (soporte para suites de prueba o HS256 clásico)
-            if not settings.SUPABASE_JWT_SECRET:
+            # Validación con secreto simétrico únicamente si se habilita de forma explícita (tests/legacy)
+            if not settings.ALLOW_HS256_TOKENS or not settings.SUPABASE_JWT_SECRET:
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="El algoritmo de firma no es compatible con la configuración actual del servidor.",

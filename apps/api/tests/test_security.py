@@ -316,3 +316,40 @@ def test_empty_and_whitespace_queries():
     assert validate_sql_security("")[0] is False
     assert validate_sql_security("   \n\t  ")[0] is False
     assert validate_sql_security("-- solo un comentario\n/* otro */")[0] is False
+
+
+def test_block_expanded_dangerous_functions_and_catalogs():
+    """Bloquea funciones de reconocimiento/bloqueo y catálogos internos adicionales de PostgreSQL 16."""
+    for q in [
+        "SELECT current_setting('data_directory');",
+        "SELECT query_to_xml('SELECT 1', true, false, '');",
+        "SELECT pg_advisory_lock(42);",
+        "SELECT * FROM pg_stat_activity;",
+        "SELECT * FROM pg_settings;",
+        "SELECT * FROM pg_config;",
+    ]:
+        is_safe, error = validate_sql_security(q)
+        assert is_safe is False, f"Se debió bloquear: {q}"
+        assert error != ""
+
+
+def test_generate_series_cardinality_limit():
+    """Permite generate_series pequeño y bloquea rangos masivos que pueden causar DoS."""
+    is_safe_small, err_small = validate_sql_security("SELECT * FROM generate_series(1, 100);")
+    assert is_safe_small is True, err_small
+
+    is_safe_large, err_large = validate_sql_security("SELECT * FROM generate_series(1, 1000000);")
+    assert is_safe_large is False
+    assert "generate_series" in err_large
+
+
+def test_strip_sql_comments_preserves_string_literals():
+    """strip_sql_comments no debe truncar '--' ni '/* */' dentro de literales entre comillas simples."""
+    from app.modules.runner.security import strip_sql_comments
+
+    sql = "SELECT 'precio -- promo', 'nota /* ok */', 'it''s -- fine' -- comentario real\nFROM productos;"
+    cleaned = strip_sql_comments(sql)
+    assert "'precio -- promo'" in cleaned
+    assert "'nota /* ok */'" in cleaned
+    assert "'it''s -- fine'" in cleaned
+    assert "comentario real" not in cleaned

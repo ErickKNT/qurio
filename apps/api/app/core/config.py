@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_ROLE_KEY: str = Field(default="", description="Supabase Service Role Key (Admin)")
     SUPABASE_JWT_AUDIENCE: str = "authenticated"
     SUPABASE_JWT_SECRET: str = Field(default="", description="Optional symmetric secret for HMAC / local tests")
+    ALLOW_HS256_TOKENS: bool = False
 
     @property
     def SUPABASE_JWKS_URL(self) -> str:
@@ -39,7 +40,9 @@ class Settings(BaseSettings):
     # Rate Limiting & Concurrency Guard
     RATE_LIMIT_GUEST_PER_MINUTE: int = 20
     RATE_LIMIT_AUTH_PER_MINUTE: int = 120
+    RATE_LIMIT_CLEANUP_INTERVAL_SECONDS: int = 300
     MAX_CONCURRENT_QUERIES: int = 10
+    TRUSTED_PROXIES: List[str] = ["127.0.0.1", "::1"]
 
     # CORS
     CORS_ORIGINS: List[str] = [

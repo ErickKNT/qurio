@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   X,
   Lock,
@@ -17,6 +17,7 @@ import { FormField } from '@/components/molecules/FormField/FormField';
 import { Button } from '@/components/atoms/Button/Button';
 import { Badge } from '@/components/atoms/Badge/Badge';
 import { useAuth } from '@/hooks/useAuth';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { cn } from '@/lib/utils';
 
 const GithubLogo: React.FC<{ className?: string }> = ({ className }) => (
@@ -85,6 +86,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   } | null>(null);
 
   const { signIn, signInWithOAuth, signUp, resetPassword, isCloudAuth, isDemoMode } = useAuth();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const handleClose = () => {
+    setSignupSuccess(null);
+    setForgotSuccess(null);
+    setFormError(null);
+    setSuccessMessage(null);
+    onClose();
+  };
+
+  useFocusTrap(isOpen, dialogRef, isSubmitting ? undefined : handleClose);
 
   const handleOAuth = async (provider: 'github' | 'google') => {
     setFormError(null);
@@ -112,14 +124,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
-
-  const handleClose = () => {
-    setSignupSuccess(null);
-    setForgotSuccess(null);
-    setFormError(null);
-    setSuccessMessage(null);
-    onClose();
-  };
 
   const handleModeSwitch = (newMode: AuthMode) => {
     setMode(newMode);
@@ -218,8 +222,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-md qurio-backdrop-enter">
-      <div className="relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface border border-border-subtle/80 shadow-2xl overflow-hidden qurio-modal-enter">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Autenticación de cuenta"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/80 backdrop-blur-md qurio-backdrop-enter"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting) handleClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface border border-border-subtle/80 shadow-2xl overflow-hidden qurio-modal-enter"
+      >
         {/* Glow de ambientación superior */}
         <div className="absolute -top-24 -right-24 w-48 h-48 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-48 h-48 rounded-full bg-cyan-accent/10 blur-3xl pointer-events-none" />

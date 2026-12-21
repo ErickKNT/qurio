@@ -232,6 +232,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else if (event === 'SIGNED_OUT') {
         setIsPasswordRecovery(false);
         setProfile(null);
+        persistence.clearUserSessionStorage();
       }
       setLoading(false);
     });
@@ -406,7 +407,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSession(null);
     setUser(null);
     setProfile(null);
-    persistence.clearLocalProfile();
+    persistence.clearUserSessionStorage();
   };
 
   // Recuperar Contraseña

@@ -18,7 +18,7 @@
     --color-border-subtle: 226 232 240;
     --color-content-primary: 15 23 42;
     --color-content-secondary: 71 85 105;
-    --color-content-muted: 148 163 184;
+    --color-content-muted: 100 116 139;
     color-scheme: light;
   }
 
@@ -34,7 +34,7 @@
     --color-border-subtle: 30 41 59;
     --color-content-primary: 248 250 252;
     --color-content-secondary: 148 163 184;
-    --color-content-muted: 100 116 139;
+    --color-content-muted: 125 141 163;
     color-scheme: dark;
   }
 

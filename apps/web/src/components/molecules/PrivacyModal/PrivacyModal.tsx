@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Shield, CheckCircle2, Lock, X } from 'lucide-react';
 import { Button } from '@/components/atoms/Button/Button';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 const GithubIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -14,11 +15,26 @@ export interface PrivacyModalProps {
 }
 
 export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, dialogRef, onClose);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm qurio-backdrop-enter">
-      <div className="relative w-full max-w-lg rounded-2xl bg-surface border border-border-subtle shadow-2xl overflow-hidden p-6 sm:p-7 flex flex-col gap-5 qurio-modal-enter">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Privacidad y términos"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm qurio-backdrop-enter"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative w-full max-w-lg rounded-2xl bg-surface border border-border-subtle shadow-2xl overflow-hidden p-6 sm:p-7 flex flex-col gap-5 qurio-modal-enter"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-subtle/50 pb-4">
           <div className="flex items-center gap-2.5">

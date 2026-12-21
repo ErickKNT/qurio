@@ -1,3 +1,4 @@
+import asyncio
 from collections import deque
 from datetime import datetime, timezone
 from enum import Enum
@@ -6,9 +7,11 @@ import re
 import threading
 from typing import Deque, Dict, List, Tuple, Union
 
+import httpx
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ParseError
+from app.core.config import settings
 from app.modules.runner.schemas import ExecutionMode
 
 logger = logging.getLogger(__name__)
@@ -18,6 +21,36 @@ _SECURITY_AUDIT_LOCK = threading.Lock()
 _SECURITY_AUDIT_BUFFER: Deque[Dict[str, str]] = deque(maxlen=500)
 
 
+async def _persist_security_violation_to_supabase(event: Dict[str, str]) -> None:
+    """Persiste de forma asíncrona una violación AST en Supabase sin bloquear la respuesta."""
+    if not settings.SUPABASE_SERVICE_ROLE_KEY or not settings.SUPABASE_URL:
+        return
+    url = f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/security_audit_logs"
+    headers = {
+        "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal",
+    }
+    payload = {
+        "created_at": event["timestamp"],
+        "client_ip": event["client_ip"],
+        "user_id": event["user_id"],
+        "rule_violated": event["rule_violated"],
+        "submitted_sql_snippet": event["submitted_sql_snippet"],
+        "blocked_node": event["blocked_node"],
+    }
+    try:
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            resp = await client.post(url, json=payload, headers=headers)
+            if resp.status_code not in (200, 201, 204):
+                logger.warning(
+                    f"No se pudo persistir violación de seguridad en Supabase ({resp.status_code}): {resp.text[:160]}"
+                )
+    except Exception as exc:
+        logger.warning(f"Error de red al persistir violación de seguridad en Supabase: {exc}")
+
+
 def record_security_violation(
     rule_violated: str,
     submitted_sql: str,
@@ -25,7 +58,7 @@ def record_security_violation(
     client_ip: str = "unknown",
     user_id: str = "guest",
 ) -> None:
-    """Registra una violación detectada por el analizador AST en el buffer circular."""
+    """Registra una violación detectada por el analizador AST en memoria y en Supabase (si aplica)."""
     snippet = " ".join((submitted_sql or "").strip().split())[:240]
     event = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -37,6 +70,13 @@ def record_security_violation(
     }
     with _SECURITY_AUDIT_LOCK:
         _SECURITY_AUDIT_BUFFER.appendleft(event)
+
+    if settings.SUPABASE_SERVICE_ROLE_KEY and settings.SUPABASE_URL:
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(_persist_security_violation_to_supabase(event))
+        except RuntimeError:
+            pass
 
 
 def get_security_audit_logs(limit: int = 100) -> List[Dict[str, str]]:
@@ -99,6 +139,9 @@ DDL_ALLOWED_ROOTS = (
 
 ALLOWED_DDL_KINDS = {"TABLE", "INDEX", "VIEW"}
 
+# Límite máximo de cardinalidad permitida para literales numéricos en generate_series()
+MAX_GENERATE_SERIES_SPAN = 10_000
+
 # Funciones del sistema con potencial de DoS, acceso al sistema de archivos o escape de red
 DANGEROUS_FUNCTIONS = {
     "pg_sleep",
@@ -116,6 +159,23 @@ DANGEROUS_FUNCTIONS = {
     "lo_export",
     "lo_import",
     "set_config",
+    "current_setting",
+    "query_to_xml",
+    "query_to_json",
+    "table_to_xml",
+    "pg_advisory_lock",
+    "pg_advisory_xact_lock",
+    "pg_try_advisory_lock",
+    "pg_advisory_lock_shared",
+    "pg_reload_conf",
+    "pg_rotate_logfile",
+    "pg_switch_wal",
+    "pg_create_restore_point",
+    "pg_export_snapshot",
+    "pg_stat_get_activity",
+    "inet_server_addr",
+    "inet_server_port",
+    "pg_current_logfile",
 }
 
 # Tablas y catálogos internos sensibles con información de seguridad o credenciales
@@ -124,6 +184,15 @@ SENSITIVE_TABLES = {
     "pg_authid",
     "pg_user",
     "pg_roles",
+    "pg_stat_activity",
+    "pg_settings",
+    "pg_config",
+    "pg_file_settings",
+    "pg_hba_file_rules",
+    "pg_ident_file_mappings",
+    "pg_shmem_allocations",
+    "pg_stat_ssl",
+    "pg_stat_gssapi",
 }
 
 # Nombres legibles de palabras clave para mensajes de error
@@ -143,10 +212,71 @@ KEYWORD_NAMES = {
 
 
 def strip_sql_comments(sql: str) -> str:
-    """Elimina comentarios de una línea (-- ...) y de bloque (/* ... */)."""
-    sql = re.sub(r"/\*.*?\*/", "", sql, flags=re.DOTALL)
-    lines = [re.sub(r"--.*$", "", line) for line in sql.split("\n")]
-    return "\n".join(lines).strip()
+    """
+    Elimina comentarios SQL (-- ... y /* ... */) preservando intactos los literales
+    de cadena entre comillas simples ('...', respetando escapes '').
+    """
+    result: List[str] = []
+    i = 0
+    n = len(sql)
+    in_single_quote = False
+
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+
+        if in_single_quote:
+            result.append(ch)
+            if ch == "'":
+                if nxt == "'":
+                    result.append(nxt)
+                    i += 2
+                    continue
+                in_single_quote = False
+            i += 1
+            continue
+
+        if ch == "'":
+            in_single_quote = True
+            result.append(ch)
+            i += 1
+            continue
+
+        # Comentario de línea (-- ...)
+        if ch == "-" and nxt == "-":
+            i += 2
+            while i < n and sql[i] != "\n":
+                i += 1
+            continue
+
+        # Comentario de bloque (/* ... */)
+        if ch == "/" and nxt == "*":
+            i += 2
+            while i + 1 < n and not (sql[i] == "*" and sql[i + 1] == "/"):
+                i += 1
+            i += 2 if i + 1 < n else 1
+            result.append(" ")
+            continue
+
+        result.append(ch)
+        i += 1
+
+    return "".join(result).strip()
+
+
+def _extract_numeric_literal(node: exp.Expression) -> Union[int, None]:
+    """Extrae un entero si el nodo AST es un literal numérico (incluyendo negativos)."""
+    if isinstance(node, exp.Literal) and node.is_number:
+        try:
+            return int(str(node.this))
+        except (ValueError, TypeError):
+            return None
+    if isinstance(node, exp.Neg) and isinstance(node.this, exp.Literal) and node.this.is_number:
+        try:
+            return -int(str(node.this.this))
+        except (ValueError, TypeError):
+            return None
+    return None
 
 
 def validate_sql_security(
@@ -334,6 +464,28 @@ def validate_sql_security(
                 user_id=user_id,
             )
             return False, f"El uso de la función '{func_name}' está estrictamente restringido."
+
+        if isinstance(func, exp.GenerateSeries) or func_name == "generate_series":
+            start_arg = func.args.get("start") if isinstance(func, exp.GenerateSeries) else None
+            end_arg = func.args.get("end") if isinstance(func, exp.GenerateSeries) else None
+            if start_arg is None and end_arg is None and isinstance(func, exp.Anonymous):
+                exprs = func.expressions or []
+                if len(exprs) >= 2:
+                    start_arg, end_arg = exprs[0], exprs[1]
+            start_val = _extract_numeric_literal(start_arg) if start_arg is not None else None
+            end_val = _extract_numeric_literal(end_arg) if end_arg is not None else None
+            if start_val is not None and end_val is not None and abs(end_val - start_val) > MAX_GENERATE_SERIES_SPAN:
+                record_security_violation(
+                    rule_violated="GENERATE_SERIES_LIMIT_EXCEEDED",
+                    submitted_sql=sql,
+                    blocked_node=f"generate_series({start_val}, {end_val})",
+                    client_ip=client_ip,
+                    user_id=user_id,
+                )
+                return (
+                    False,
+                    f"El rango solicitado en generate_series excede el límite permitido ({MAX_GENERATE_SERIES_SPAN:,} elementos).",
+                )
 
     # 6. Detección de acceso a catálogos o tablas internas sensibles
     for table in root.find_all(exp.Table):

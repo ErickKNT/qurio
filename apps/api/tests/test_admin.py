@@ -720,3 +720,11 @@ async def test_delete_user_account_enforces_guards_and_deletes_test_student(
     assert body["user_id"] == "u-test-1"
     assert body["deleted_by"] == admin_sub
     assert deleted_ids == ["u-test-1"]
+
+
+@pytest.mark.asyncio
+async def test_system_state_supabase_graceful_fallback_without_credentials(monkeypatch):
+    """Si no hay service_role_key configurada, load/persist en system_state retornan False sin lanzar excepción."""
+    monkeypatch.setattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "")
+    assert await system_state.load_from_supabase() is False
+    assert await system_state.persist_to_supabase() is False

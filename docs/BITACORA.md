@@ -6,15 +6,15 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Saneamiento Técnico, E2E y Sincronización Documental (`fix/tech-debt-e2e-and-sync`) — Completada**  
-* **Próxima Fase:** **Entrevistas Técnicas v2 / Monetización (Qurio Plus) según Roadmap**  
-* **Rama Git Activa:** `main` (con `fix/tech-debt-e2e-and-sync` fusionada y sincronizada)  
+* **Fase Actual:** **Fases 24–26 y Remediación Pedagógica fusionadas en `main`**  
+* **Próxima Fase:** **Fase 27 (Pendiente) — Entrevistas Técnicas v2 / Profundización de Producto** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
+* **Rama Git Activa:** `main` (con `security/phase-24-hardening-and-ci`, `feat/phase-25-ui-resilience-and-workspace-ux`, `fix/pedagogical-audit-remediation` y `feat/phase-26-onboarding-account-a11y` fusionadas y sincronizadas)  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
-  * API FastAPI (`apps/api`): **Verificado en vivo** — `test_interviews.py` (**4/4 pruebas aprobadas**, 0 omitidas, incluyendo aislamiento y 9 soluciones en `interview_saas`) y `test_schema_consistency.py` (**5/5 pruebas aprobadas**, 80 retos deterministas).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — Build de producción `dist/` limpio (**2,317 módulos, 0 errores TypeScript**), más suite de **89 pruebas automatizadas en Vitest** (`12` archivos, `89/89 passed`).
-  * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless.
-  * Supabase Cloud: Migraciones `07_avatar_storage.sql` y `08_technical_interviews.sql` aplicadas y confirmadas en producción.
+  * API FastAPI (`apps/api`): **100% Verificado** — Suite completa `pytest apps/api/tests -v` **122/122 aprobadas** (Fase 24); en Fase 26 `test_account.py`, `test_auth.py`, `test_security.py` y `test_evaluator.py` **58/58 aprobadas** (`0.64s`).
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **102 pruebas en Vitest** (`14` archivos, `102/102 passed`), y build de producción `dist/` limpio (**2,322 módulos, 0 errores TypeScript**).
+  * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
+  * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql` y `09_operational_security_persistence.sql` aplicadas y confirmadas.
 
 ---
 
@@ -47,6 +47,9 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 | **21** | **Entrevistas Técnicas SQL (v1)** | ✅ Concluida | `feat/technical-interviews-v1` | Esquema `interview_saas` (6 tablas), 3 simulacros (*Junior*/*Mid*/*Senior*), 9 retos, reloj en servidor y reporte post-mortem. |
 | **22** | **Pulido de Movimiento UI & Skeleton Loaders** | ✅ Concluida | `feat/ui-motion-polish` / `feat/skeleton-loaders` | Tokens de easing, `@starting-style`, *hold-to-confirm* (`1500ms`), átomo `Skeleton` y loaders estructurales en vistas/modales. |
 | **23** | **Saneamiento Técnico, E2E y Sincronización** | ✅ Concluida | `fix/tech-debt-e2e-and-sync` | Actualización de `pilot_e2e_suite.mjs` (**19/19**), validación en vivo de `interview_saas` en Docker, actualización de `BITACORA.md` y Graphify. |
+| **24** | **Hardening de Seguridad y CI** | ✅ Concluida | `main` (vía `security/phase-24-hardening-and-ci`) | Anti-spoofing `X-Forwarded-For`, cleanup periódico de rate limit, `ALLOW_HS256_TOKENS=False`, CORS/HSTS/docs restringidos, AST hardening (`generate_series`, catálogos PG16, `strip_sql_comments`), persistencia SQL `09_operational_security_persistence.sql`, `typecheck` y CI en GitHub Actions. |
+| **25** | **Resiliencia de UI y Experiencia en Workspace** | ✅ Concluida | `main` (vía `feat/phase-25-ui-resilience-and-workspace-ux`) | `ErrorBoundary` global tematizado, botón `Reintentar consulta` en errores SQL, diagnóstico pedagógico determinista (`diagnostic_code`/`diagnostic_hint`), tablas comparativas lado a lado en `DataGridResults` y exportación CSV (RFC 4180) / JSON en Playground. |
+| **26** | **Onboarding, Autogestión de Cuenta y Accesibilidad** | ✅ Concluida | `main` (vía `feat/phase-26-onboarding-account-a11y`) | Contraste WCAG AA dual (`--color-content-muted`), `useFocusTrap` en 6 modales (con `onCloseRef` estable), `OnboardingCard` saltable en inicio, `DELETE /api/v1/account/me`, `AccountSecurityCard` y limpieza de historial/pestañas del Playground al cerrar sesión. |
 
 ---
 
@@ -2065,3 +2068,119 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   * **Vitest (`npm.cmd --prefix apps/web test -- --run`):** **12 archivos / 89 pruebas aprobadas**.
   * **Build (`npm.cmd --prefix apps/web run build`):** **2,317 módulos**, 0 errores TypeScript.
   * **Auditoría Playwright `390×844`:** `overflow: 0` (`scrollWidth === 390`, `headerRight === 390`) en `/`, `/tracks`, `/exercises/...`, `/playground`, `/interviews`, `/reference`, `/achievements` y `/profile`.
+
+---
+
+### Entrada 74: Fase 1 de Pulido — Hardening de Seguridad Real y CI (`security/phase-24-hardening-and-ci`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `security/phase-24-hardening-and-ci`
+* **Hoja de Ruta Acordada:**
+  1. **Fase 1 (actual):** Hardening de Seguridad y CI.
+  2. **Fase 2:** Resiliencia de UI (`ErrorBoundary`) y Experiencia en el Workspace (diagnóstico pedagógico semántico, diff lado a lado, exportación CSV/JSON).
+  3. **Fase 3:** Onboarding ligero, Autogestión de cuenta y Auditoría de accesibilidad/contraste dual.
+  4. **Fase 4:** Profundización de Producto (Entrevistas Técnicas v2 / `EXPLAIN ANALYZE`).
+  5. **Fase 5 (final):** Landing pública/SEO, analítica de embudo y monetización/pagos (Stripe).
+* **Entregables Implementados:**
+  1. **Configuración, Auth JWT y Cabeceras HTTP:**
+     * [`apps/api/app/core/config.py`](../apps/api/app/core/config.py): añadidos `TRUSTED_PROXIES`, `RATE_LIMIT_CLEANUP_INTERVAL_SECONDS` y `ALLOW_HS256_TOKENS=False`.
+     * [`apps/api/app/core/auth.py`](../apps/api/app/core/auth.py): bloqueado `HS256` por defecto salvo habilitación explícita (`ALLOW_HS256_TOKENS=True`).
+     * [`apps/api/app/main.py`](../apps/api/app/main.py): `/docs`, `/redoc` y `/openapi.json` desactivados cuando `DEBUG=False`; CORS restringido a métodos y cabeceras explícitos; cabecera HSTS bajo HTTPS; carga inicial de `system_state` y tarea periódica de limpieza en `rate_limiter`.
+     * [`apps/web/vercel.json`](../apps/web/vercel.json): cabeceras de seguridad HTTP (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`).
+  2. **Anti-Spoofing en Rate Limiting:**
+     * [`apps/api/app/core/rate_limit.py`](../apps/api/app/core/rate_limit.py): `get_client_ip()` ignora `X-Forwarded-For` si el peer no está en `TRUSTED_PROXIES` y recorre la cadena de derecha a izquierda cuando sí es confiable.
+  3. **Blindaje del Analizador AST y Sandbox:**
+     * [`apps/api/app/modules/runner/security.py`](../apps/api/app/modules/runner/security.py): ampliación de `DANGEROUS_FUNCTIONS` y `SENSITIVE_TABLES` (PostgreSQL 16), límite `MAX_GENERATE_SERIES_SPAN = 10_000` y `strip_sql_comments()` consciente de literales entre comillas simples.
+  4. **Persistencia de Estado Operativo y Auditoría de Seguridad:**
+     * [`database/supabase/09_operational_security_persistence.sql`](../database/supabase/09_operational_security_persistence.sql): migración idempotente para `public.system_operational_state` y `public.security_audit_logs` con RLS y `REVOKE ALL FROM anon, authenticated`. *(Aplicada en Supabase Cloud).*
+     * [`apps/api/app/core/system_state.py`](../apps/api/app/core/system_state.py): métodos `load_from_supabase()` y `persist_to_supabase()` con fallback gracioso.
+     * [`apps/api/app/modules/admin/service.py`](../apps/api/app/modules/admin/service.py): persistencia al actualizar killswitches y lectura combinada de logs de seguridad desde Supabase + buffer en memoria.
+     * Persistido asíncrono fire-and-forget en `record_security_violation()` cuando hay credenciales y event loop activo.
+  5. **CI y Frontend:**
+     * [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): jobs automáticos de `backend` (con servicio `postgres:16-alpine` inicializado con los 3 SQL de sandbox) y `frontend` (`typecheck`, `test`, `build`, `npm audit`).
+     * [`apps/web/package.json`](../apps/web/package.json): reemplazo del script roto `lint` por `typecheck` (`tsc --noEmit`).
+  6. **Pruebas Nuevas:**
+     * [`test_security.py`](../apps/api/tests/test_security.py): funciones/catálogos PG16 ampliados, límite de `generate_series` y preservación de literales en `strip_sql_comments`.
+     * [`test_auth.py`](../apps/api/tests/test_auth.py): rechazo de `HS256` por defecto y anti-spoofing de `X-Forwarded-For`.
+     * [`test_admin.py`](../apps/api/tests/test_admin.py): fallback gracioso de `system_state.load_from_supabase()` / `persist_to_supabase()`.
+* **Verificación Ejecutada:**
+  * **Backend completo en vivo (`qurio-postgres-sandbox` activo):** **122/122 aprobadas, 0 fallidas, 0 errores** (`77.07s`) tras alinear las 6 aserciones de copy humanizado en [`test_integration.py`](../apps/api/tests/test_integration.py) y evitar el cierre cross-loop del pool en [`test_interviews.py`](../apps/api/tests/test_interviews.py).
+  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **12 archivos / 89 pruebas aprobadas**, build limpio (**2,317 módulos**, 7.46s).
+
+---
+
+### Entrada 75: Fase 2 de Pulido — Resiliencia de UI y Experiencia en Workspace (`feat/phase-25-ui-resilience-and-workspace-ux`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/phase-25-ui-resilience-and-workspace-ux` (creada sobre `security/phase-24-hardening-and-ci`)
+* **Entregables Implementados:**
+  1. **Diagnóstico Semántico Pedagógico Determinista:**
+     * [`apps/api/app/modules/runner/schemas.py`](../apps/api/app/modules/runner/schemas.py) y [`apps/web/src/types/index.ts`](../apps/web/src/types/index.ts): campos opcionales retrocompatibles `diagnostic_code` y `diagnostic_hint` en `DiffResult`.
+     * [`apps/api/app/modules/runner/evaluator.py`](../apps/api/app/modules/runner/evaluator.py): `_diagnose_semantic_mismatch()` clasifica causas frecuentes (`COLUMN_ALIAS_MISMATCH`, `DUPLICATE_ROWS`, `MISSING_NULL_JOIN_ROWS`, `MISSING_ROWS`, `EXTRA_ROWS`, `WRONG_ROW_ORDER`, `VALUE_MISMATCH`) sin llamadas a LLMs.
+  2. **Resiliencia de UI (`ErrorBoundary` + Reintento):**
+     * [`apps/web/src/components/organisms/ErrorBoundary/ErrorBoundary.tsx`](../apps/web/src/components/organisms/ErrorBoundary/ErrorBoundary.tsx): límite de error global bajo *Terminal Glow Minimal* con recuperación (`Reintentar` y `Volver al inicio`), conectado en [`apps/web/src/main.tsx`](../apps/web/src/main.tsx).
+     * Botón `Reintentar consulta` en estado `ERROR` de [`DataGridResults.tsx`](../apps/web/src/components/organisms/DataGridResults/DataGridResults.tsx), conectado en [`App.tsx`](../apps/web/src/App.tsx) y [`SqlPlaygroundView.tsx`](../apps/web/src/components/organisms/SqlPlaygroundView/SqlPlaygroundView.tsx).
+  3. **Comparativa Visual Lado a Lado y Exportación CSV/JSON:**
+     * [`apps/web/src/lib/exportResults.ts`](../apps/web/src/lib/exportResults.ts): `buildCsvContent()` (RFC 4180), `buildJsonContent()`, `exportResultsAsCsv()` y `exportResultsAsJson()`.
+     * [`DataGridResults.tsx`](../apps/web/src/components/organisms/DataGridResults/DataGridResults.tsx): botones `CSV` / `JSON` en modo Playground con éxito y filas; bloque *Diagnóstico sugerido* y muestras lado a lado (`Resultado esperado (muestra)` vs `Tu resultado (muestra)`) con resaltado de filas discrepantes.
+  4. **Pruebas Nuevas:**
+     * [`apps/api/tests/test_evaluator.py`](../apps/api/tests/test_evaluator.py): `test_evaluator_diagnostic_codes_and_hints`.
+     * [`apps/web/src/tests/workspaceUx.test.tsx`](../apps/web/src/tests/workspaceUx.test.tsx): 6 pruebas cubriendo `ErrorBoundary`, `exportResults` y `DataGridResults`.
+* **Verificación Ejecutada:**
+  * **Backend (`test_evaluator`, `test_security`, `test_auth`):** **54/54 aprobadas** (`0.23s`).
+  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **13 archivos / 95 pruebas aprobadas**, build limpio (**2,319 módulos**, `7.39s`).
+
+---
+
+### Entrada 76: Remediación Integral de Auditoría Pedagógica y Lógica (`fix/pedagogical-audit-remediation`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `fix/pedagogical-audit-remediation` (creada sobre `feat/phase-25-ui-resilience-and-workspace-ux`)
+* **Entregables Implementados:**
+  1. **Bloque 1 — Integridad de Evaluación y Validación AST/DDL:**
+     * Corrección de falsos positivos críticos en `#7` (`LIKE 'c%'`, 2/15 filas), `#25` (`proveedor_id` con `HAVING COUNT(*) > 2`, 4/5 proveedores) y `#71` (`verification_query` sin `WHERE almacen_id = 2`, verifica las 19 filas de `inventario`).
+     * Endurecimiento de `verification_query` en `#73` (valida PK, `SERIAL`, longitudes/precisiones), `#74` (valida PK, 2 FKs a `productos`/`clientes` y `CHECK` sobre `calificacion` tolerando múltiples `CHECK` equivalentes) y `#75` (valida `is_nullable = 'NO'` y `data_type = 'boolean'`).
+     * Validación AST en [`apps/api/app/modules/runner/evaluator.py`](../apps/api/app/modules/runner/evaluator.py) exigiendo `INSERT INTO ... SELECT` (#67) y `DROP ... IF EXISTS` (#76, #80), con nuevas pruebas en [`test_evaluator.py`](../apps/api/tests/test_evaluator.py).
+  2. **Bloque 2 — Progresión para Principiantes (0 Conocimiento SQL):**
+     * Eliminación de `ORDER BY` prematuro en `#11` y `#13` (`check_order=False`).
+     * Reordenamiento del Módulo 3 (`#14` con `ORDER BY email ASC`, `#15` Multi-Criterio antes de `#16` `LIMIT 5` con desempate) e inversión de la curva del Módulo 7 (3 tablas primero en `#39`/`#40`, 5 tablas después en `#41`/`#42`).
+     * Depuración de jerga avanzada y conceptos adelantados en Ruta 1 y [`moduleGuides.ts`](../apps/web/src/lib/moduleGuides.ts), explicitando tablas origen en los prompts y añadiendo introducción básica en la Guía del Módulo 1.
+     * Reinicio de `selectedTableIndex` al cambiar de ejercicio en [`ExerciseSpecPanel.tsx`](../apps/web/src/components/organisms/ExerciseSpecPanel/ExerciseSpecPanel.tsx) y alineación de penalización de pistas (`-15% / -30% / -45%`) en [`.agents/rules/sql-pedagogy.md`](../.agents/rules/sql-pedagogy.md).
+  3. **Bloque 3 — Corrección Técnica, Teoría y Ambigüedades de Negocio:**
+     * Corrección del alias roto `t_geo` en `#42`, de la afirmación sobre FK vs PK compuesta en `#40`, y reemplazo de LaTeX crudo en `#44` (`A ∩ B`) y `#77` (`` `O(log N)` `` / `` `O(N)` ``).
+     * Precisión en títulos, objetivos, alcances (`#10`, `#32`, `#33`, `#34`, `#35`, `#43`, `#53`, `#55`, `#56`, `#58`, `#63`), `sample_tables` (`#21`, `#25`, `#60`, `#73`, `#76` con `SAMPLE_TABLE_AUDITORIA_OBSOLETA`) y detalles menores en [`catalog.py`](../apps/api/app/modules/interviews/catalog.py) (`int-jr-02`, `int-mid-01`).
+  4. **Bloque 4 — Blindaje Anti-Spoilers, Pistas y Sincronía Triple:**
+     * Reescritura de 5 ejemplos en [`sqlReference.ts`](../apps/web/src/lib/sqlReference.ts) (0 spoilers literales) y renombrado de `reseñas` → `comentarios_clientes`.
+     * Recalibración de Pistas 2 y 3 (y reducción de spoilers en prompts `#38`, `#47`, `#68`, `#71`) en Rutas 2, 3 y 4.
+     * Sincronización completa de [`fallbackCurriculum.ts`](../apps/web/src/lib/fallbackCurriculum.ts) (sin exponer `solution_query`, `verification_query` ni `setup_sql`) y [`database/supabase/02_seed_curriculum.sql`](../database/supabase/02_seed_curriculum.sql) (80 ejercicios y 240 pistas).
+* **Verificación Ejecutada:**
+  * **Backend (`test_schema_consistency`, `test_evaluator`, `test_interviews`):** **26/26 aprobadas** (`5.76s`) contra PostgreSQL 16 sandbox.
+  * **Pruebas negativas de falsos positivos (en vivo):** **11/11 aprobadas** (incluyendo aceptación de doble `CHECK` equivalente en `#74` y 0 spoilers en `sqlReference.ts`).
+  * **Frontend (`vitest` + `tsc && vite build`):** **13 archivos / 95 pruebas aprobadas**, build limpio (**2,319 módulos**, `6.44s`).
+
+---
+
+### Entrada 77: Fase 3 de Pulido — Onboarding Ligero, Autogestión de Cuenta y Accesibilidad (`feat/phase-26-onboarding-account-a11y`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/phase-26-onboarding-account-a11y` (creada sobre `fix/pedagogical-audit-remediation`)
+* **Entregables Implementados:**
+  1. **Contraste WCAG AA Dual y Accesibilidad de Modales (`useFocusTrap`):**
+     * [`apps/web/src/index.css`](../apps/web/src/index.css): `--color-content-muted` calibrado a `100 116 139` (`#64748B`, ~4.76:1 sobre blanco) en modo claro y `125 141 163` (`#7D8DA3`, ≥4.8:1 sobre `#172033`) en modo oscuro.
+     * [`apps/web/src/hooks/useFocusTrap.ts`](../apps/web/src/hooks/useFocusTrap.ts): foco inicial al abrir, ciclo `Tab`/`Shift+Tab`, cierre con `Escape` y restauración de foco al elemento disparador (conectado en `AuthModal`, `EditProfileModal`, `RevealSolutionModal`, `GuestTrialCompleteModal`, `PrivacyModal` y `MethodologyModal`).
+  2. **Onboarding Ligero (`OnboardingCard`):**
+     * [`apps/web/src/components/molecules/OnboardingCard/OnboardingCard.tsx`](../apps/web/src/components/molecules/OnboardingCard/OnboardingCard.tsx) integrado en [`DashboardHomeView.tsx`](../apps/web/src/components/organisms/DashboardHomeView/DashboardHomeView.tsx): 3 rutas de arranque (*Desde cero*, *Ya sé lo básico*, *Preparo entrevista técnica*) visible solo cuando `completedCount === 0` y saltable con persistencia en `localStorage` (`qurio_onboarding_dismissed`).
+  3. **Autogestión de Cuenta y Seguridad (Backend + Frontend):**
+     * [`apps/api/app/modules/account/router.py`](../apps/api/app/modules/account/router.py) registrado en [`apps/api/app/main.py`](../apps/api/app/main.py): endpoint `DELETE /api/v1/account/me` protegido por JWT (`get_required_current_user`) con bloqueo explícito de auto-eliminación para administradores (`HTTP 400`).
+     * [`apps/web/src/lib/api.ts`](../apps/web/src/lib/api.ts): método `api.deleteMyAccount()`.
+     * [`apps/web/src/components/molecules/AccountSecurityCard/AccountSecurityCard.tsx`](../apps/web/src/components/molecules/AccountSecurityCard/AccountSecurityCard.tsx) conectado en [`UserProfileView.tsx`](../apps/web/src/components/organisms/UserProfileView/UserProfileView.tsx) y [`App.tsx`](../apps/web/src/App.tsx): cambio de contraseña con validación inline (mínimo 8 caracteres), cierre de sesión y auto-eliminación con *hold-to-confirm* (`1500ms`) y protección de cuentas admin.
+  4. **Limpieza de Sesión Local al Cerrar Sesión (`signOut` / `SIGNED_OUT`):**
+     * [`apps/web/src/lib/persistence.ts`](../apps/web/src/lib/persistence.ts): `clearUserSessionStorage()` elimina `qurio_query_history`, `qurio_playground_tabs_v1`, `qurio_draft_sql_*`, intentos locales, perfil local y `qurio_onboarding_dismissed` preservando preferencias de UI (`qurio_theme`, `qurio_playground_results_pct`).
+     * [`apps/web/src/hooks/useAuth.tsx`](../apps/web/src/hooks/useAuth.tsx) y [`apps/web/src/App.tsx`](../apps/web/src/App.tsx): invocación en `signOut()` y `SIGNED_OUT`, y `key={user?.id || 'guest'}` en `<SqlPlaygroundView />` para reiniciar el estado en memoria inmediatamente.
+  5. **Corrección de Foco en Modales (`useFocusTrap`) y Pruebas:**
+     * Estabilización de `onClose` con `useRef` en [`apps/web/src/hooks/useFocusTrap.ts`](../apps/web/src/hooks/useFocusTrap.ts) para evitar pérdida de foco al escribir en inputs (`AuthModal`, etc.).
+     * [`apps/api/tests/test_account.py`](../apps/api/tests/test_account.py): 3 pruebas (401 invitado, 400 admin, 200 estudiante vía Supabase Admin API mock).
+     * [`apps/web/src/tests/phase26Ux.test.tsx`](../apps/web/src/tests/phase26Ux.test.tsx): 7 pruebas (`OnboardingCard`, `AccountSecurityCard`, `useFocusTrap` + regresión de input y `clearUserSessionStorage`).
+* **Verificación Ejecutada:**
+  * **Backend (`test_account`, `test_auth`, `test_security`, `test_evaluator`):** **58/58 aprobadas** (`0.64s`).
+  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **14 archivos / 102 pruebas aprobadas**, build limpio (**2,322 módulos**, `6.73s`).

@@ -64,6 +64,8 @@ class DiffResult(BaseModel):
     actual_row_count: int
     sample_expected_rows: List[List[Any]] = []
     sample_actual_rows: List[List[Any]] = []
+    diagnostic_code: Optional[str] = None
+    diagnostic_hint: Optional[str] = None
 
 
 class EvaluationResponse(BaseModel):

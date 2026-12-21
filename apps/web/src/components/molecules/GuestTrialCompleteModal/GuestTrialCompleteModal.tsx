@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { X, CheckCircle2, Zap, ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
 import { Button, Badge } from '@/components/atoms';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { cn } from '@/lib/utils';
 
 export interface GuestTrialCompleteModalProps {
@@ -26,6 +27,9 @@ export const GuestTrialCompleteModal: React.FC<GuestTrialCompleteModalProps> = (
   earnedXp = 100,
   className,
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, dialogRef, onClose);
+
   if (!isOpen) return null;
 
   const hasCompletedTrial = solvedCount >= totalTrialCount;
@@ -42,6 +46,8 @@ export const GuestTrialCompleteModal: React.FC<GuestTrialCompleteModalProps> = (
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={cn(
           'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-border-subtle shadow-glow-emerald flex flex-col gap-5 overflow-hidden qurio-modal-enter',
           className
