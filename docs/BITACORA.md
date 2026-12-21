@@ -6,15 +6,15 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Fase 24 — Hardening de Seguridad y CI (`security/phase-24-hardening-and-ci`) — Completada (pendiente de merge a `main` y migración `09` en Supabase)**  
+* **Fase Actual:** **Fase 24 — Hardening de Seguridad y CI (`security/phase-24-hardening-and-ci`) — Completada (pendiente de push/merge a `main`)**  
 * **Próxima Fase:** **Fase 25 — Resiliencia de UI y Experiencia en Workspace** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
 * **Rama Git Activa:** `security/phase-24-hardening-and-ci`  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
-  * API FastAPI (`apps/api`): **Verificado en vivo** — Suite de seguridad, auth, evaluador y constancias **56/56 aprobadas**; `test_admin.py` **17/17 aprobadas**; `test_interviews.py` **4/4 aprobadas** (en aislado); `test_schema_consistency.py` **5/5 aprobadas** (80 retos deterministas). En `test_integration.py` persisten 6 aserciones de copy desfasadas previas a esta rama.
+  * API FastAPI (`apps/api`): **100% Verificado en vivo** — Suite completa `pytest apps/api/tests -v` (**122/122 aprobadas, 0 fallidas, 0 errores**).
   * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **89 pruebas en Vitest** (`12` archivos, `89/89 passed`), y build de producción `dist/` limpio (**2,317 módulos, 0 errores TypeScript**).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
-  * Supabase Cloud: Migraciones `07_avatar_storage.sql` y `08_technical_interviews.sql` aplicadas; **pendiente aplicar** `database/supabase/09_operational_security_persistence.sql`.
+  * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql` y `09_operational_security_persistence.sql` aplicadas y confirmadas.
 
 ---
 
@@ -2090,7 +2090,7 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   3. **Blindaje del Analizador AST y Sandbox:**
      * [`apps/api/app/modules/runner/security.py`](../apps/api/app/modules/runner/security.py): ampliación de `DANGEROUS_FUNCTIONS` y `SENSITIVE_TABLES` (PostgreSQL 16), límite `MAX_GENERATE_SERIES_SPAN = 10_000` y `strip_sql_comments()` consciente de literales entre comillas simples.
   4. **Persistencia de Estado Operativo y Auditoría de Seguridad:**
-     * [`database/supabase/09_operational_security_persistence.sql`](../database/supabase/09_operational_security_persistence.sql): migración idempotente para `public.system_operational_state` y `public.security_audit_logs` con RLS y `REVOKE ALL FROM anon, authenticated`. *(Pendiente de aplicar en Supabase Cloud).*
+     * [`database/supabase/09_operational_security_persistence.sql`](../database/supabase/09_operational_security_persistence.sql): migración idempotente para `public.system_operational_state` y `public.security_audit_logs` con RLS y `REVOKE ALL FROM anon, authenticated`. *(Aplicada en Supabase Cloud).*
      * [`apps/api/app/core/system_state.py`](../apps/api/app/core/system_state.py): métodos `load_from_supabase()` y `persist_to_supabase()` con fallback gracioso.
      * [`apps/api/app/modules/admin/service.py`](../apps/api/app/modules/admin/service.py): persistencia al actualizar killswitches y lectura combinada de logs de seguridad desde Supabase + buffer en memoria.
      * Persistido asíncrono fire-and-forget en `record_security_violation()` cuando hay credenciales y event loop activo.
@@ -2102,7 +2102,5 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
      * [`test_auth.py`](../apps/api/tests/test_auth.py): rechazo de `HS256` por defecto y anti-spoofing de `X-Forwarded-For`.
      * [`test_admin.py`](../apps/api/tests/test_admin.py): fallback gracioso de `system_state.load_from_supabase()` / `persist_to_supabase()`.
 * **Verificación Ejecutada:**
-  * **Backend unitario (`test_security`, `test_auth`, `test_evaluator`, `test_certificates`):** **56/56 aprobadas** (0.36s).
-  * **Backend en vivo (`qurio-postgres-sandbox` activo):** **114 aprobadas**, `test_admin.py` **17/17**, `test_schema_consistency.py` **5/5**, y `test_interviews.py` **4/4** (en ejecución aislada).
-  * **Nota de deuda preexistente detectada:** 6 aserciones en `test_integration.py` fallan por textos humanizados previos en `main` (ej. `"acreditados"` vs `"sumados"`, `"contingencia"` vs `"no está disponible"`, capitalización del título del reto 6); y `test_interviews.py` falla al ejecutarse en la misma sesión pytest después de `test_integration.py` porque `TestClient` cierra el pool compartido entre loops distintos.
+  * **Backend completo en vivo (`qurio-postgres-sandbox` activo):** **122/122 aprobadas, 0 fallidas, 0 errores** (`77.07s`) tras alinear las 6 aserciones de copy humanizado en [`test_integration.py`](../apps/api/tests/test_integration.py) y evitar el cierre cross-loop del pool en [`test_interviews.py`](../apps/api/tests/test_interviews.py).
   * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **12 archivos / 89 pruebas aprobadas**, build limpio (**2,317 módulos**, 7.46s).

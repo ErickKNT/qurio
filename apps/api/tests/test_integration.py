@@ -72,7 +72,7 @@ async def test_list_and_get_exercises(client: AsyncClient):
     detail_resp = await client.get("/api/v1/exercises/e0000000-0000-0000-0000-000000000006")
     assert detail_resp.status_code == 200
     item = detail_resp.json()
-    assert item["title"] == "Clientes sin Compras Registradas (LEFT JOIN & IS NULL)"
+    assert item["title"] == "Clientes sin compras registradas (LEFT JOIN & IS NULL)"
     assert len(item["hints"]) >= 2
 
 
@@ -120,7 +120,7 @@ async def test_submit_exercise_success_authenticated(client: AsyncClient, monkey
         data = response.json()
         assert data["status"] == "PASSED"
         assert data["xp_awarded"] == 30
-        assert "acreditados" in data["message"].lower() or "éxito" in data["message"].lower()
+        assert "+30 xp" in data["message"].lower() and "superado" in data["message"].lower()
         assert data["diff"] is None
     finally:
         app.dependency_overrides.clear()
@@ -350,7 +350,7 @@ async def test_contingency_mode_when_rpc_unavailable_awards_zero_xp_and_informs_
         data = response.json()
         assert data["status"] == "PASSED"
         assert data["xp_awarded"] == 0, "En modo contingencia NUNCA se debe adjudicar XP no certificado"
-        assert "contingencia" in data["message"].lower()
+        assert "no está disponible" in data["message"].lower() and "registro de xp" in data["message"].lower()
     finally:
         app.dependency_overrides.clear()
 
@@ -399,7 +399,7 @@ async def test_contingency_mode_preserves_practice_and_allows_subsequent_reward_
         data2 = res2.json()
         assert data2["status"] == "PASSED"
         assert data2["xp_awarded"] == 35, "Al restaurar la RPC debe otorgarse el XP legítimo no acreditado previamente"
-        assert "35 xp acreditados" in data2["message"].lower()
+        assert "+35 xp" in data2["message"].lower() and "superado" in data2["message"].lower()
     finally:
         app.dependency_overrides.clear()
 
@@ -469,8 +469,8 @@ async def test_contingency_mode_with_realistic_pgrst202_postgrest_error(client: 
         data = response.json()
         assert data["status"] == "PASSED"
         assert data["xp_awarded"] == 0, "No se debe conceder XP cuando PostgREST reporta PGRST202"
-        assert "contingencia" in data["message"].lower()
-        assert "no está disponible temporalmente" in data["message"].lower()
+        assert "no está disponible" in data["message"].lower()
+        assert "registro de xp" in data["message"].lower()
     finally:
         app.dependency_overrides.clear()
 
@@ -531,7 +531,7 @@ async def test_submit_exercise_awards_zero_xp_when_solution_viewed(client: Async
         data = response.json()
         assert data["status"] == "PASSED"
         assert data["xp_awarded"] == 0
-        assert "0 XP acreditados por haber consultado la solución" in data["message"]
+        assert "0 XP" in data["message"] and "solución oficial" in data["message"].lower()
     finally:
         app.dependency_overrides.clear()
 

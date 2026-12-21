@@ -21,15 +21,15 @@ def _clean_store():
 def auth_client():
     fake_user = AuthenticatedUser(id="00000000-0000-0000-0000-000000000123", email="candidato@qurio.dev")
     app.dependency_overrides[get_required_current_user] = lambda: fake_user
-    with TestClient(app) as client:
-        yield client
+    client = TestClient(app)
+    yield client
     app.dependency_overrides.clear()
 
 
 def test_interviews_require_auth():
-    with TestClient(app) as client:
-        resp = client.get("/api/v1/interviews/templates")
-        assert resp.status_code == 401
+    client = TestClient(app)
+    resp = client.get("/api/v1/interviews/templates")
+    assert resp.status_code == 401
 
 
 def test_all_9_interview_solutions_pass_read_only_security():
