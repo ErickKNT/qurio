@@ -2174,9 +2174,12 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
      * [`apps/api/app/modules/account/router.py`](../apps/api/app/modules/account/router.py) registrado en [`apps/api/app/main.py`](../apps/api/app/main.py): endpoint `DELETE /api/v1/account/me` protegido por JWT (`get_required_current_user`) con bloqueo explícito de auto-eliminación para administradores (`HTTP 400`).
      * [`apps/web/src/lib/api.ts`](../apps/web/src/lib/api.ts): método `api.deleteMyAccount()`.
      * [`apps/web/src/components/molecules/AccountSecurityCard/AccountSecurityCard.tsx`](../apps/web/src/components/molecules/AccountSecurityCard/AccountSecurityCard.tsx) conectado en [`UserProfileView.tsx`](../apps/web/src/components/organisms/UserProfileView/UserProfileView.tsx) y [`App.tsx`](../apps/web/src/App.tsx): cambio de contraseña con validación inline (mínimo 8 caracteres), cierre de sesión y auto-eliminación con *hold-to-confirm* (`1500ms`) y protección de cuentas admin.
-  4. **Pruebas Nuevas:**
+  4. **Limpieza de Sesión Local al Cerrar Sesión (`signOut` / `SIGNED_OUT`):**
+     * [`apps/web/src/lib/persistence.ts`](../apps/web/src/lib/persistence.ts): `clearUserSessionStorage()` elimina `qurio_query_history`, `qurio_playground_tabs_v1`, `qurio_draft_sql_*`, intentos locales, perfil local y `qurio_onboarding_dismissed` preservando preferencias de UI (`qurio_theme`, `qurio_playground_results_pct`).
+     * [`apps/web/src/hooks/useAuth.tsx`](../apps/web/src/hooks/useAuth.tsx) y [`apps/web/src/App.tsx`](../apps/web/src/App.tsx): invocación en `signOut()` y `SIGNED_OUT`, y `key={user?.id || 'guest'}` en `<SqlPlaygroundView />` para reiniciar el estado en memoria inmediatamente.
+  5. **Pruebas Nuevas:**
      * [`apps/api/tests/test_account.py`](../apps/api/tests/test_account.py): 3 pruebas (401 invitado, 400 admin, 200 estudiante vía Supabase Admin API mock).
-     * [`apps/web/src/tests/phase26Ux.test.tsx`](../apps/web/src/tests/phase26Ux.test.tsx): 5 pruebas (`OnboardingCard`, `AccountSecurityCard` y `useFocusTrap`).
+     * [`apps/web/src/tests/phase26Ux.test.tsx`](../apps/web/src/tests/phase26Ux.test.tsx): 6 pruebas (`OnboardingCard`, `AccountSecurityCard`, `useFocusTrap` y `clearUserSessionStorage`).
 * **Verificación Ejecutada:**
   * **Backend (`test_account`, `test_auth`, `test_security`, `test_evaluator`):** **58/58 aprobadas** (`0.64s`).
-  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **14 archivos / 100 pruebas aprobadas**, build limpio (**2,322 módulos**, `6.40s`).
+  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **14 archivos / 101 pruebas aprobadas**, build limpio (**2,322 módulos**, `6.38s`).

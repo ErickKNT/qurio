@@ -6,6 +6,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { OnboardingCard } from '@/components/molecules/OnboardingCard/OnboardingCard';
 import { AccountSecurityCard } from '@/components/molecules/AccountSecurityCard/AccountSecurityCard';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import {
+  persistence,
+  DRAFT_SQL_PREFIX,
+  PLAYGROUND_HISTORY_STORAGE_KEY,
+  PLAYGROUND_TABS_STORAGE_KEY,
+  ONBOARDING_DISMISSED_STORAGE_KEY,
+} from '@/lib/persistence';
 
 afterEach(() => {
   cleanup();
@@ -168,5 +175,23 @@ describe('useFocusTrap', () => {
     await waitFor(() => {
       expect(trigger).toHaveFocus();
     });
+  });
+});
+
+describe('clearUserSessionStorage', () => {
+  it('elimina historial y pestañas del Playground, borradores y perfil local pero preserva el tema', () => {
+    localStorage.setItem(PLAYGROUND_HISTORY_STORAGE_KEY, JSON.stringify([{ id: '1', query: 'SELECT 1;' }]));
+    localStorage.setItem(PLAYGROUND_TABS_STORAGE_KEY, JSON.stringify([{ id: 'tab-1', title: 'Q1', query: 'SELECT 1;' }]));
+    localStorage.setItem(`${DRAFT_SQL_PREFIX}ex-1`, 'SELECT * FROM productos;');
+    localStorage.setItem(ONBOARDING_DISMISSED_STORAGE_KEY, '1');
+    localStorage.setItem('qurio_theme', 'dark');
+
+    persistence.clearUserSessionStorage();
+
+    expect(localStorage.getItem(PLAYGROUND_HISTORY_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(PLAYGROUND_TABS_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(`${DRAFT_SQL_PREFIX}ex-1`)).toBeNull();
+    expect(localStorage.getItem(ONBOARDING_DISMISSED_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem('qurio_theme')).toBe('dark');
   });
 });

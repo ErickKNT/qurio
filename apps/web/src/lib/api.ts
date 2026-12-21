@@ -42,7 +42,7 @@ export class ApiError extends Error {
   }
 }
 
-const LOCAL_STORAGE_HISTORY_KEY = 'qurio_query_history';
+export const LOCAL_STORAGE_HISTORY_KEY = 'qurio_query_history';
 
 /**
  * Obtiene los encabezados HTTP para la API, adjuntando el JWT de Supabase si hay sesión activa.

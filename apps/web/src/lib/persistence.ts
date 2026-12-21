@@ -6,6 +6,9 @@ export const GUEST_PROGRESS_STORAGE_KEY = 'qurio_guest_progress_v1';
 export const LOCAL_PROFILE_STORAGE_KEY = 'qurio_user_profile';
 export const ATTEMPTS_STORAGE_KEY = 'qurio_local_attempts';
 export const DRAFT_SQL_PREFIX = 'qurio_draft_sql_';
+export const PLAYGROUND_HISTORY_STORAGE_KEY = 'qurio_query_history';
+export const PLAYGROUND_TABS_STORAGE_KEY = 'qurio_playground_tabs_v1';
+export const ONBOARDING_DISMISSED_STORAGE_KEY = 'qurio_onboarding_dismissed';
 
 let isSyncInProgress = false;
 
@@ -453,6 +456,34 @@ export const persistence = {
       localStorage.removeItem(LOCAL_PROFILE_STORAGE_KEY);
     } catch (e) {
       console.warn('Error al limpiar perfil local:', e);
+    }
+  },
+
+  /**
+   * Limpia todo el estado local ligado a la sesión del usuario (perfil, intentos,
+   * historial y pestañas del Playground, borradores de ejercicios y bandera de onboarding),
+   * preservando preferencias de UI no sensibles como el tema y tamaño de paneles.
+   */
+  clearUserSessionStorage(): void {
+    try {
+      localStorage.removeItem(LOCAL_PROFILE_STORAGE_KEY);
+      localStorage.removeItem(ATTEMPTS_STORAGE_KEY);
+      localStorage.removeItem(PLAYGROUND_HISTORY_STORAGE_KEY);
+      localStorage.removeItem(PLAYGROUND_TABS_STORAGE_KEY);
+      localStorage.removeItem(ONBOARDING_DISMISSED_STORAGE_KEY);
+
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(DRAFT_SQL_PREFIX)) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) {
+        localStorage.removeItem(key);
+      }
+    } catch (e) {
+      console.warn('Error al limpiar datos locales de sesión:', e);
     }
   },
 

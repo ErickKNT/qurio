@@ -469,7 +469,11 @@ export const App: React.FC = () => {
           {/* VISTA B: SQL PLAYGROUND LIBRE */}
           {currentPath === 'playground' && (
             <React.Suspense fallback={<ViewLoadingFallback />}>
-              <SqlPlaygroundView tables={tables} initialQuery={playgroundInitialQuery} />
+              <SqlPlaygroundView
+                key={user?.id || 'guest'}
+                tables={tables}
+                initialQuery={playgroundInitialQuery}
+              />
             </React.Suspense>
           )}
 
@@ -533,7 +537,10 @@ export const App: React.FC = () => {
                 onUpdateProfile={updateProfile}
                 userEmail={user?.email}
                 onUpdatePassword={updatePassword}
-                onSignOut={signOut}
+                onSignOut={async () => {
+                  setPlaygroundInitialQuery(undefined);
+                  await signOut();
+                }}
                 onDeleteAccount={async () => {
                   try {
                     await api.deleteMyAccount();
