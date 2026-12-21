@@ -228,6 +228,7 @@ export interface InterviewTemplateSummary {
   duration_minutes: number;
   duration_seconds: number;
   challenge_count: number;
+  pool_size?: number;
   skills: string[];
 }
 
@@ -247,6 +248,9 @@ export interface InterviewChallengePublic {
   feedback_note?: string | null;
   reference_solution?: string | null;
   explanation?: string | null;
+  quality_notes?: string[];
+  recommended_track_slug?: string | null;
+  recommended_module_label?: string | null;
 }
 
 export interface InterviewSessionSummary {

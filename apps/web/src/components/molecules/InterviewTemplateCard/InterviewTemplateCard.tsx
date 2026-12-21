@@ -31,6 +31,9 @@ export const InterviewTemplateCard: React.FC<InterviewTemplateCardProps> = ({
           <span className="inline-flex items-center gap-1.5 text-xs font-mono text-content-muted">
             <Clock className="w-3.5 h-3.5 text-cyan-accent" />
             {template.duration_minutes} min • {template.challenge_count} retos
+            {template.pool_size && template.pool_size > template.challenge_count
+              ? ` (banco de ${template.pool_size})`
+              : ''}
           </span>
         </div>
 

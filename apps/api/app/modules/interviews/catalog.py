@@ -15,6 +15,8 @@ class InterviewChallengeDefinition:
     check_order: bool
     solution_query: str
     explanation: str
+    recommended_track_slug: str = "relational-sql"
+    recommended_module_label: str = "Uniones y Relaciones SQL"
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,7 @@ class InterviewTemplateDefinition:
     duration_minutes: int
     skills: List[str]
     challenges: List[InterviewChallengeDefinition]
+    session_challenge_count: int = 3
 
 
 INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
@@ -66,6 +69,8 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "Se cruza `cuentas` con `suscripciones` filtrando `segmento = 'enterprise'`, `estado = 'activa'` "
                     "y `account_manager IS NULL` (nunca `= NULL` por lógica trivalente)."
                 ),
+                recommended_track_slug="sql-foundations",
+                recommended_module_label="Filtrado WHERE y NULL",
             ),
             InterviewChallengeDefinition(
                 id="int-jr-02",
@@ -94,6 +99,8 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "El filtro `estado_cobro = 'pagada'` va en `WHERE` antes de agrupar, mientras que la condición "
                     "sobre el agregado (`SUM(f.monto) > 2000`) va en `HAVING`."
                 ),
+                recommended_track_slug="sql-foundations",
+                recommended_module_label="Agregación y HAVING",
             ),
             InterviewChallengeDefinition(
                 id="int-jr-03",
@@ -122,6 +129,91 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "La condición `t.prioridad = 'critica'` debe ir en el `ON` del `LEFT JOIN` para no descartar "
                     "cuentas que solo tienen tickets de prioridad baja o media antes de verificar `t.ticket_id IS NULL`."
                 ),
+                recommended_track_slug="relational-sql",
+                recommended_module_label="LEFT JOIN y Detección de Ausencias",
+            ),
+            InterviewChallengeDefinition(
+                id="int-jr-04",
+                order=4,
+                title="Planes con mayor volumen de asientos activos",
+                skill_tag="INNER JOIN + GROUP BY",
+                expected_columns=["plan_id", "nombre_plan", "total_asientos"],
+                check_order=True,
+                prompt=(
+                    "El equipo de producto quiere medir la demanda real por nivel de plan. Muestra `plan_id`, "
+                    "`nombre_plan` y `total_asientos` (suma de `asientos_contratados`) considerando únicamente "
+                    "suscripciones con `estado = 'activa'`. Ordena por `total_asientos` descendente y desempata "
+                    "por `plan_id` ascendente."
+                ),
+                solution_query=(
+                    "SELECT p.plan_id, p.nombre_plan, SUM(s.asientos_contratados) AS total_asientos\n"
+                    "FROM planes p\n"
+                    "INNER JOIN suscripciones s ON s.plan_id = p.plan_id\n"
+                    "WHERE s.estado = 'activa'\n"
+                    "GROUP BY p.plan_id, p.nombre_plan\n"
+                    "ORDER BY total_asientos DESC, p.plan_id ASC;"
+                ),
+                explanation=(
+                    "Se filtran suscripciones activas antes de agrupar por `plan_id` y `nombre_plan`, sumando "
+                    "los asientos contratados con desempate determinista por `plan_id`."
+                ),
+                recommended_track_slug="relational-sql",
+                recommended_module_label="INNER JOIN y Agregación",
+            ),
+            InterviewChallengeDefinition(
+                id="int-jr-05",
+                order=5,
+                title="Tickets de soporte aún sin resolver por prioridad",
+                skill_tag="IS NULL + GROUP BY",
+                expected_columns=["prioridad", "tickets_abiertos"],
+                check_order=True,
+                prompt=(
+                    "Soporte necesita priorizar su cola actual. Cuenta cuántos tickets aún no tienen fecha de "
+                    "resolución (`resuelto_en IS NULL`) agrupados por `prioridad`, mostrando las columnas "
+                    "`prioridad` y `tickets_abiertos`. Ordena por `tickets_abiertos` descendente y desempata "
+                    "por `prioridad` ascendente."
+                ),
+                solution_query=(
+                    "SELECT prioridad, COUNT(*) AS tickets_abiertos\n"
+                    "FROM tickets_soporte\n"
+                    "WHERE resuelto_en IS NULL\n"
+                    "GROUP BY prioridad\n"
+                    "ORDER BY tickets_abiertos DESC, prioridad ASC;"
+                ),
+                explanation=(
+                    "Filtrar `resuelto_en IS NULL` con `WHERE` antes de `GROUP BY` identifica los tickets "
+                    "pendientes sin depender de la etiqueta de estado."
+                ),
+                recommended_track_slug="sql-foundations",
+                recommended_module_label="Filtrado WHERE y Agregación",
+            ),
+            InterviewChallengeDefinition(
+                id="int-jr-06",
+                order=6,
+                title="Cuentas activas sin eventos de uso registrados",
+                skill_tag="LEFT JOIN Anti-Join",
+                expected_columns=["cuenta_id", "nombre_empresa", "segmento"],
+                check_order=True,
+                prompt=(
+                    "Para prevenir cancelaciones tempranas, identifica cuentas con suscripción `'activa'` que "
+                    "no tengan ningún registro en `eventos_uso`. Muestra `cuenta_id`, `nombre_empresa` y "
+                    "`segmento`, ordenados por `cuenta_id` ascendente."
+                ),
+                solution_query=(
+                    "SELECT c.cuenta_id, c.nombre_empresa, c.segmento\n"
+                    "FROM cuentas c\n"
+                    "INNER JOIN suscripciones s ON s.cuenta_id = c.cuenta_id\n"
+                    "LEFT JOIN eventos_uso e ON e.cuenta_id = c.cuenta_id\n"
+                    "WHERE s.estado = 'activa'\n"
+                    "  AND e.evento_id IS NULL\n"
+                    "ORDER BY c.cuenta_id ASC;"
+                ),
+                explanation=(
+                    "El patrón anti-join (`LEFT JOIN` + `WHERE e.evento_id IS NULL`) detecta cuentas activas "
+                    "sin ninguna actividad registrada en el producto."
+                ),
+                recommended_track_slug="relational-sql",
+                recommended_module_label="LEFT JOIN y Detección de Ausencias",
             ),
         ],
     ),
@@ -173,6 +265,8 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "El orden de las ramas `CASE WHEN` evalúa primero el sobreuso estricto (`> limite_asientos`) y "
                     "luego el umbral de alerta (`>= limite_asientos * 0.85`)."
                 ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="Expresiones Condicionales (CASE)",
             ),
             InterviewChallengeDefinition(
                 id="int-mid-02",
@@ -204,6 +298,8 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "`COUNT(*) FILTER (WHERE ...)` junto con `100.0 / NULLIF(COUNT(*), 0)` evita división entera y "
                     "posibles divisiones por cero, mientras `ROUND(..., 2)` asegura precisión de 2 decimales."
                 ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="Agregación Condicional y ROUND",
             ),
             InterviewChallengeDefinition(
                 id="int-mid-03",
@@ -249,6 +345,107 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "Primero se agrega el monto pagado por cuenta en una CTE, luego se calcula `DENSE_RANK()` "
                     "particionado por `segmento` y finalmente se filtra `ranking <= 2` en la consulta externa."
                 ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="CTEs y Funciones de Ventana",
+            ),
+            InterviewChallengeDefinition(
+                id="int-mid-04",
+                order=4,
+                title="Tiempo promedio de resolución de tickets por prioridad",
+                skill_tag="Fechas + EXTRACT + ROUND",
+                expected_columns=["prioridad", "promedio_horas"],
+                check_order=True,
+                prompt=(
+                    "Calcula el tiempo promedio en horas que toma resolver tickets con `estado = 'resuelto'` "
+                    "y `resuelto_en IS NOT NULL`, agrupados por `prioridad`. Redondea `promedio_horas` a 2 "
+                    "decimales con `ROUND`. Ordena por `promedio_horas` ascendente y desempata por `prioridad` ascendente."
+                ),
+                solution_query=(
+                    "SELECT\n"
+                    "    prioridad,\n"
+                    "    ROUND(AVG(EXTRACT(EPOCH FROM (resuelto_en - creado_en)) / 3600.0)::numeric, 2) AS promedio_horas\n"
+                    "FROM tickets_soporte\n"
+                    "WHERE estado = 'resuelto'\n"
+                    "  AND resuelto_en IS NOT NULL\n"
+                    "GROUP BY prioridad\n"
+                    "ORDER BY promedio_horas ASC, prioridad ASC;"
+                ),
+                explanation=(
+                    "`EXTRACT(EPOCH FROM (resuelto_en - creado_en)) / 3600.0` convierte el intervalo a horas "
+                    "numéricas para promediar con precisión y redondear con `ROUND(..., 2)`."
+                ),
+                recommended_track_slug="sql-foundations",
+                recommended_module_label="Agregación y Funciones Numéricas",
+            ),
+            InterviewChallengeDefinition(
+                id="int-mid-05",
+                order=5,
+                title="Resumen de cobranza pagada vs fallida por plan",
+                skill_tag="Agregación Condicional + JOIN",
+                expected_columns=["plan_id", "nombre_plan", "monto_pagado", "facturas_fallidas"],
+                check_order=True,
+                prompt=(
+                    "Finanzas desea comparar ingresos efectivos frente a cobros fallidos por plan. "
+                    "Muestra `plan_id`, `nombre_plan`, `monto_pagado` (suma de `monto` de facturas `'pagada'`, "
+                    "o `0` si no hay) y `facturas_fallidas` (cantidad de facturas `'fallida'`). "
+                    "Ordena por `monto_pagado` descendente y desempata por `plan_id` ascendente."
+                ),
+                solution_query=(
+                    "SELECT\n"
+                    "    p.plan_id,\n"
+                    "    p.nombre_plan,\n"
+                    "    COALESCE(SUM(CASE WHEN f.estado_cobro = 'pagada' THEN f.monto ELSE 0 END), 0) AS monto_pagado,\n"
+                    "    COUNT(*) FILTER (WHERE f.estado_cobro = 'fallida') AS facturas_fallidas\n"
+                    "FROM planes p\n"
+                    "INNER JOIN suscripciones s ON s.plan_id = p.plan_id\n"
+                    "INNER JOIN facturas_saas f ON f.suscripcion_id = s.suscripcion_id\n"
+                    "GROUP BY p.plan_id, p.nombre_plan\n"
+                    "ORDER BY monto_pagado DESC, p.plan_id ASC;"
+                ),
+                explanation=(
+                    "La agregación condicional permite calcular simultáneamente el monto cobrado y el conteo "
+                    "de fallos por plan en una sola pasada sobre `facturas_saas`."
+                ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="Expresiones CASE y Agregación Condicional",
+            ),
+            InterviewChallengeDefinition(
+                id="int-mid-06",
+                order=6,
+                title="Último evento registrado por cuenta",
+                skill_tag="CTE + ROW_NUMBER()",
+                expected_columns=["cuenta_id", "nombre_empresa", "tipo_evento", "fecha_evento"],
+                check_order=True,
+                prompt=(
+                    "Para cada cuenta con al menos un evento en `eventos_uso`, obtén su evento más reciente "
+                    "usando `ROW_NUMBER()` particionado por `cuenta_id` y ordenado por `fecha_evento DESC, evento_id DESC`. "
+                    "Muestra `cuenta_id`, `nombre_empresa`, `tipo_evento` y `fecha_evento`, ordenados por `cuenta_id` ascendente."
+                ),
+                solution_query=(
+                    "WITH eventos_rankeados AS (\n"
+                    "    SELECT\n"
+                    "        e.cuenta_id,\n"
+                    "        c.nombre_empresa,\n"
+                    "        e.tipo_evento,\n"
+                    "        e.fecha_evento,\n"
+                    "        ROW_NUMBER() OVER (\n"
+                    "            PARTITION BY e.cuenta_id\n"
+                    "            ORDER BY e.fecha_evento DESC, e.evento_id DESC\n"
+                    "        ) AS rn\n"
+                    "    FROM eventos_uso e\n"
+                    "    INNER JOIN cuentas c ON c.cuenta_id = e.cuenta_id\n"
+                    ")\n"
+                    "SELECT cuenta_id, nombre_empresa, tipo_evento, fecha_evento\n"
+                    "FROM eventos_rankeados\n"
+                    "WHERE rn = 1\n"
+                    "ORDER BY cuenta_id ASC;"
+                ),
+                explanation=(
+                    "`ROW_NUMBER()` con desempate único por `evento_id DESC` garantiza exactamente una fila "
+                    "por cuenta sin duplicados ante marcas de tiempo iguales."
+                ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="CTEs y Funciones de Ventana",
             ),
         ],
     ),
@@ -301,6 +498,8 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "Se agrega el MRR por mes en una CTE, se proyecta el mes previo con `LAG(mrr) OVER (ORDER BY periodo_mes)` "
                     "y se calcula el cambio porcentual protegido con `NULLIF(mrr_anterior, 0)`."
                 ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="Funciones de Ventana (LAG / LEAD)",
             ),
             InterviewChallengeDefinition(
                 id="int-sr-02",
@@ -328,6 +527,8 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "`DATE_TRUNC('month', fecha_evento)::date` normaliza las marcas de tiempo al primer día del mes "
                     "para agrupar limpiamente y distinguir cuentas, usuarios únicos y volumen bruto de eventos."
                 ),
+                recommended_track_slug="sql-foundations",
+                recommended_module_label="Agregación con COUNT(DISTINCT)",
             ),
             InterviewChallengeDefinition(
                 id="int-sr-03",
@@ -383,6 +584,123 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "Pre-agregar cada tabla de hechos en su propia CTE antes de hacer `LEFT JOIN` contra `cuentas` "
                     "evita el producto cartesiano (fan-out) que inflaría los conteos."
                 ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="CTEs y Consultas Multi-Etapa",
+            ),
+            InterviewChallengeDefinition(
+                id="int-sr-04",
+                order=4,
+                title="Ingresos acumulados por mes y segmento",
+                skill_tag="CTE + Running Total",
+                expected_columns=["segmento", "periodo_mes", "mrr_mes", "ingreso_acumulado"],
+                check_order=True,
+                prompt=(
+                    "Agrupa el ingreso `'pagada'` mensual (`mrr_mes`) por `segmento` y `periodo_mes`. "
+                    "Después calcula `ingreso_acumulado` (suma acumulada cronológica particionada por `segmento`) "
+                    "usando una función de ventana `SUM(...) OVER (...)`. Ordena por `segmento` ascendente y `periodo_mes` ascendente."
+                ),
+                solution_query=(
+                    "WITH ingresos_seg AS (\n"
+                    "    SELECT c.segmento, f.periodo_mes, SUM(f.monto) AS mrr_mes\n"
+                    "    FROM cuentas c\n"
+                    "    INNER JOIN suscripciones s ON s.cuenta_id = c.cuenta_id\n"
+                    "    INNER JOIN facturas_saas f ON f.suscripcion_id = s.suscripcion_id\n"
+                    "    WHERE f.estado_cobro = 'pagada'\n"
+                    "    GROUP BY c.segmento, f.periodo_mes\n"
+                    ")\n"
+                    "SELECT\n"
+                    "    segmento,\n"
+                    "    periodo_mes,\n"
+                    "    mrr_mes,\n"
+                    "    SUM(mrr_mes) OVER (PARTITION BY segmento ORDER BY periodo_mes ASC) AS ingreso_acumulado\n"
+                    "FROM ingresos_seg\n"
+                    "ORDER BY segmento ASC, periodo_mes ASC;"
+                ),
+                explanation=(
+                    "Separar la agregación mensual en una CTE antes del `SUM() OVER (PARTITION BY segmento ORDER BY periodo_mes)` "
+                    "mantiene el cálculo acumulado limpio y sin mezclar granularidades."
+                ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="Funciones de Ventana Acumuladas",
+            ),
+            InterviewChallengeDefinition(
+                id="int-sr-05",
+                order=5,
+                title="Participación porcentual de ingresos por industria",
+                skill_tag="CTE + Window Total",
+                expected_columns=["industria", "total_industria", "participacion_pct"],
+                check_order=True,
+                prompt=(
+                    "Calcula el ingreso total `'pagada'` por `industria` (`total_industria`) y su participación "
+                    "porcentual sobre el total global (`participacion_pct`), redondeada a 2 decimales con `ROUND`. "
+                    "Ordena por `participacion_pct` descendente y desempata por `industria` ascendente."
+                ),
+                solution_query=(
+                    "WITH por_industria AS (\n"
+                    "    SELECT c.industria, SUM(f.monto) AS total_industria\n"
+                    "    FROM cuentas c\n"
+                    "    INNER JOIN suscripciones s ON s.cuenta_id = c.cuenta_id\n"
+                    "    INNER JOIN facturas_saas f ON f.suscripcion_id = s.suscripcion_id\n"
+                    "    WHERE f.estado_cobro = 'pagada'\n"
+                    "    GROUP BY c.industria\n"
+                    ")\n"
+                    "SELECT\n"
+                    "    industria,\n"
+                    "    total_industria,\n"
+                    "    ROUND(100.0 * total_industria / NULLIF(SUM(total_industria) OVER (), 0), 2) AS participacion_pct\n"
+                    "FROM por_industria\n"
+                    "ORDER BY participacion_pct DESC, industria ASC;"
+                ),
+                explanation=(
+                    "`SUM(total_industria) OVER ()` obtiene el gran total sin colapsar las filas por industria, "
+                    "y `NULLIF(..., 0)` previene división entre cero."
+                ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="CTEs y Funciones de Ventana",
+            ),
+            InterviewChallengeDefinition(
+                id="int-sr-06",
+                order=6,
+                title="Retención de actividad entre enero y abril 2025",
+                skill_tag="Multi-CTE Cohorte",
+                expected_columns=["cuenta_id", "nombre_empresa", "eventos_enero", "eventos_abril", "estado_retencion"],
+                check_order=True,
+                prompt=(
+                    "Toma como cohorte las cuentas que tuvieron al menos 1 evento en enero de 2025. "
+                    "Muestra `cuenta_id`, `nombre_empresa`, `eventos_enero`, `eventos_abril` (0 si no tuvo en abril) "
+                    "y `estado_retencion` (`'Retenida'` si `eventos_abril > 0`, `'Sin actividad'` en caso contrario). "
+                    "Ordena por `cuenta_id` ascendente."
+                ),
+                solution_query=(
+                    "WITH ene AS (\n"
+                    "    SELECT cuenta_id, COUNT(*) AS eventos_enero\n"
+                    "    FROM eventos_uso\n"
+                    "    WHERE fecha_evento >= '2025-01-01' AND fecha_evento < '2025-02-01'\n"
+                    "    GROUP BY cuenta_id\n"
+                    "),\n"
+                    "abr AS (\n"
+                    "    SELECT cuenta_id, COUNT(*) AS eventos_abril\n"
+                    "    FROM eventos_uso\n"
+                    "    WHERE fecha_evento >= '2025-04-01' AND fecha_evento < '2025-05-01'\n"
+                    "    GROUP BY cuenta_id\n"
+                    ")\n"
+                    "SELECT\n"
+                    "    c.cuenta_id,\n"
+                    "    c.nombre_empresa,\n"
+                    "    e.eventos_enero,\n"
+                    "    COALESCE(a.eventos_abril, 0) AS eventos_abril,\n"
+                    "    CASE WHEN COALESCE(a.eventos_abril, 0) > 0 THEN 'Retenida' ELSE 'Sin actividad' END AS estado_retencion\n"
+                    "FROM ene e\n"
+                    "INNER JOIN cuentas c ON c.cuenta_id = e.cuenta_id\n"
+                    "LEFT JOIN abr a ON a.cuenta_id = e.cuenta_id\n"
+                    "ORDER BY c.cuenta_id ASC;"
+                ),
+                explanation=(
+                    "Pre-agregar enero y abril en CTEs independientes evita fan-out y permite clasificar "
+                    "con precisión qué cuentas de la cohorte inicial siguen activas."
+                ),
+                recommended_track_slug="advanced-queries",
+                recommended_module_label="CTEs y Análisis de Cohortes",
             ),
         ],
     ),
@@ -403,7 +721,8 @@ def get_template_summaries() -> List[InterviewTemplateSummary]:
             description=t.description,
             duration_minutes=t.duration_minutes,
             duration_seconds=t.duration_minutes * 60,
-            challenge_count=len(t.challenges),
+            challenge_count=t.session_challenge_count,
+            pool_size=len(t.challenges),
             skills=list(t.skills),
         )
         for t in INTERVIEW_TEMPLATES
