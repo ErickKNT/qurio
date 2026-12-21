@@ -6,13 +6,13 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Fase 26 — Onboarding Ligero, Autogestión de Cuenta y Accesibilidad (`feat/phase-26-onboarding-account-a11y`) — Completada (pendiente de push/merge a `main`)**  
-* **Próxima Fase:** **Fase 27 — Entrevistas Técnicas v2 / Profundización de Producto** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
-* **Rama Git Activa:** `feat/phase-26-onboarding-account-a11y` (creada sobre `fix/pedagogical-audit-remediation`)  
+* **Fase Actual:** **Fases 24–26 y Remediación Pedagógica fusionadas en `main`**  
+* **Próxima Fase:** **Fase 27 (Pendiente) — Entrevistas Técnicas v2 / Profundización de Producto** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
+* **Rama Git Activa:** `main` (con `security/phase-24-hardening-and-ci`, `feat/phase-25-ui-resilience-and-workspace-ux`, `fix/pedagogical-audit-remediation` y `feat/phase-26-onboarding-account-a11y` fusionadas y sincronizadas)  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
-  * API FastAPI (`apps/api`): **100% Verificado** — En Fase 26 suites `test_account.py`, `test_auth.py`, `test_security.py` y `test_evaluator.py` **58/58 aprobadas** (`0.64s`).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **100 pruebas en Vitest** (`14` archivos, `100/100 passed`), y build de producción `dist/` limpio (**2,322 módulos, 0 errores TypeScript**).
+  * API FastAPI (`apps/api`): **100% Verificado** — Suite completa `pytest apps/api/tests -v` **122/122 aprobadas** (Fase 24); en Fase 26 `test_account.py`, `test_auth.py`, `test_security.py` y `test_evaluator.py` **58/58 aprobadas** (`0.64s`).
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **102 pruebas en Vitest** (`14` archivos, `102/102 passed`), y build de producción `dist/` limpio (**2,322 módulos, 0 errores TypeScript**).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
   * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql` y `09_operational_security_persistence.sql` aplicadas y confirmadas.
 
@@ -47,9 +47,9 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 | **21** | **Entrevistas Técnicas SQL (v1)** | ✅ Concluida | `feat/technical-interviews-v1` | Esquema `interview_saas` (6 tablas), 3 simulacros (*Junior*/*Mid*/*Senior*), 9 retos, reloj en servidor y reporte post-mortem. |
 | **22** | **Pulido de Movimiento UI & Skeleton Loaders** | ✅ Concluida | `feat/ui-motion-polish` / `feat/skeleton-loaders` | Tokens de easing, `@starting-style`, *hold-to-confirm* (`1500ms`), átomo `Skeleton` y loaders estructurales en vistas/modales. |
 | **23** | **Saneamiento Técnico, E2E y Sincronización** | ✅ Concluida | `fix/tech-debt-e2e-and-sync` | Actualización de `pilot_e2e_suite.mjs` (**19/19**), validación en vivo de `interview_saas` en Docker, actualización de `BITACORA.md` y Graphify. |
-| **24** | **Hardening de Seguridad y CI** | ✅ Lista en Rama | `security/phase-24-hardening-and-ci` | Anti-spoofing `X-Forwarded-For`, cleanup periódico de rate limit, `ALLOW_HS256_TOKENS=False`, CORS/HSTS/docs restringidos, AST hardening (`generate_series`, catálogos PG16, `strip_sql_comments`), persistencia SQL `09_operational_security_persistence.sql`, `typecheck` y CI en GitHub Actions. |
-| **25** | **Resiliencia de UI y Experiencia en Workspace** | ✅ Lista en Rama | `feat/phase-25-ui-resilience-and-workspace-ux` | `ErrorBoundary` global tematizado, botón `Reintentar consulta` en errores SQL, diagnóstico pedagógico determinista (`diagnostic_code`/`diagnostic_hint`), tablas comparativas lado a lado en `DataGridResults` y exportación CSV (RFC 4180) / JSON en Playground. |
-| **26** | **Onboarding, Autogestión de Cuenta y Accesibilidad** | ✅ Lista en Rama | `feat/phase-26-onboarding-account-a11y` | Contraste WCAG AA dual (`--color-content-muted`), `useFocusTrap` en 6 modales, `OnboardingCard` saltable en inicio, `DELETE /api/v1/account/me` y `AccountSecurityCard` (cambio de contraseña, cierre de sesión y auto-eliminación *hold-to-confirm* `1500ms`). |
+| **24** | **Hardening de Seguridad y CI** | ✅ Concluida | `main` (vía `security/phase-24-hardening-and-ci`) | Anti-spoofing `X-Forwarded-For`, cleanup periódico de rate limit, `ALLOW_HS256_TOKENS=False`, CORS/HSTS/docs restringidos, AST hardening (`generate_series`, catálogos PG16, `strip_sql_comments`), persistencia SQL `09_operational_security_persistence.sql`, `typecheck` y CI en GitHub Actions. |
+| **25** | **Resiliencia de UI y Experiencia en Workspace** | ✅ Concluida | `main` (vía `feat/phase-25-ui-resilience-and-workspace-ux`) | `ErrorBoundary` global tematizado, botón `Reintentar consulta` en errores SQL, diagnóstico pedagógico determinista (`diagnostic_code`/`diagnostic_hint`), tablas comparativas lado a lado en `DataGridResults` y exportación CSV (RFC 4180) / JSON en Playground. |
+| **26** | **Onboarding, Autogestión de Cuenta y Accesibilidad** | ✅ Concluida | `main` (vía `feat/phase-26-onboarding-account-a11y`) | Contraste WCAG AA dual (`--color-content-muted`), `useFocusTrap` en 6 modales (con `onCloseRef` estable), `OnboardingCard` saltable en inicio, `DELETE /api/v1/account/me`, `AccountSecurityCard` y limpieza de historial/pestañas del Playground al cerrar sesión. |
 
 ---
 
@@ -2177,9 +2177,10 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   4. **Limpieza de Sesión Local al Cerrar Sesión (`signOut` / `SIGNED_OUT`):**
      * [`apps/web/src/lib/persistence.ts`](../apps/web/src/lib/persistence.ts): `clearUserSessionStorage()` elimina `qurio_query_history`, `qurio_playground_tabs_v1`, `qurio_draft_sql_*`, intentos locales, perfil local y `qurio_onboarding_dismissed` preservando preferencias de UI (`qurio_theme`, `qurio_playground_results_pct`).
      * [`apps/web/src/hooks/useAuth.tsx`](../apps/web/src/hooks/useAuth.tsx) y [`apps/web/src/App.tsx`](../apps/web/src/App.tsx): invocación en `signOut()` y `SIGNED_OUT`, y `key={user?.id || 'guest'}` en `<SqlPlaygroundView />` para reiniciar el estado en memoria inmediatamente.
-  5. **Pruebas Nuevas:**
+  5. **Corrección de Foco en Modales (`useFocusTrap`) y Pruebas:**
+     * Estabilización de `onClose` con `useRef` en [`apps/web/src/hooks/useFocusTrap.ts`](../apps/web/src/hooks/useFocusTrap.ts) para evitar pérdida de foco al escribir en inputs (`AuthModal`, etc.).
      * [`apps/api/tests/test_account.py`](../apps/api/tests/test_account.py): 3 pruebas (401 invitado, 400 admin, 200 estudiante vía Supabase Admin API mock).
-     * [`apps/web/src/tests/phase26Ux.test.tsx`](../apps/web/src/tests/phase26Ux.test.tsx): 6 pruebas (`OnboardingCard`, `AccountSecurityCard`, `useFocusTrap` y `clearUserSessionStorage`).
+     * [`apps/web/src/tests/phase26Ux.test.tsx`](../apps/web/src/tests/phase26Ux.test.tsx): 7 pruebas (`OnboardingCard`, `AccountSecurityCard`, `useFocusTrap` + regresión de input y `clearUserSessionStorage`).
 * **Verificación Ejecutada:**
   * **Backend (`test_account`, `test_auth`, `test_security`, `test_evaluator`):** **58/58 aprobadas** (`0.64s`).
-  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **14 archivos / 101 pruebas aprobadas**, build limpio (**2,322 módulos**, `6.38s`).
+  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **14 archivos / 102 pruebas aprobadas**, build limpio (**2,322 módulos**, `6.73s`).
