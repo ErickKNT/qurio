@@ -96,14 +96,29 @@ concurrency_semaphore = asyncio.Semaphore(settings.MAX_CONCURRENT_QUERIES)
 
 
 def get_client_ip(request: Request) -> str:
-    """Extrae la IP real del cliente considerando cabeceras de proxy (X-Forwarded-For)."""
+    """
+    Extrae la IP real del cliente evitando spoofing de X-Forwarded-For.
+    Solo confía en X-Forwarded-For cuando la conexión directa (peer_ip)
+    proviene de un proxy listado en TRUSTED_PROXIES, recorriendo la cadena
+    de derecha a izquierda hasta la primera IP no confiable.
+    """
+    peer_ip = request.client.host if (request.client and request.client.host) else "127.0.0.1"
+    trusted = settings.TRUSTED_PROXIES
+    is_trusted_proxy = "*" in trusted or peer_ip in trusted
+
+    if not is_trusted_proxy:
+        return peer_ip
+
     forwarded = request.headers.get("X-Forwarded-For")
     if forwarded:
-        # Tomar la primera IP de la lista
-        return forwarded.split(",")[0].strip()
-    if request.client and request.client.host:
-        return request.client.host
-    return "127.0.0.1"
+        ips = [ip.strip() for ip in forwarded.split(",") if ip.strip()]
+        if ips:
+            for ip in reversed(ips):
+                if ip not in trusted:
+                    return ip
+            return ips[0]
+
+    return peer_ip
 
 
 async def check_rate_limit(request: Request, user: AuthenticatedUser):

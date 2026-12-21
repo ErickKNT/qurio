@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (FastAPI + Pytest)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres-sandbox:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ecommerce_sandbox
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_sandbox_master_pass
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d ecommerce_sandbox"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      SANDBOX_DB_HOST: 127.0.0.1
+      SANDBOX_DB_PORT: 5433
+      SANDBOX_DB_NAME: ecommerce_sandbox
+      SANDBOX_DB_USER: readonly_student
+      SANDBOX_DB_PASSWORD: student_safe_pass
+      PYTHONPATH: apps/api
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize PostgreSQL Sandbox schemas
+        env:
+          PGPASSWORD: postgres_sandbox_master_pass
+        run: |
+          psql -h 127.0.0.1 -p 5433 -U postgres -d ecommerce_sandbox -v ON_ERROR_STOP=1 -f database/sandbox/init.sql
+          psql -h 127.0.0.1 -p 5433 -U postgres -d ecommerce_sandbox -v ON_ERROR_STOP=1 -f database/sandbox/ecommerce_seed.sql
+          psql -h 127.0.0.1 -p 5433 -U postgres -d ecommerce_sandbox -v ON_ERROR_STOP=1 -f database/sandbox/interview_saas_seed.sql
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: apps/api/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r apps/api/requirements.txt
+
+      - name: Run pytest suite
+        run: >-
+          pytest apps/api/tests/test_security.py
+          apps/api/tests/test_auth.py
+          apps/api/tests/test_evaluator.py
+          apps/api/tests/test_admin.py
+          apps/api/tests/test_schema_consistency.py
+          apps/api/tests/test_integration.py
+          apps/api/tests/test_interviews.py
+          -v
+
+  frontend:
+    name: Frontend (React + TypeScript + Vitest)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest suite
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Audit dependencies (informational)
+        continue-on-error: true
+        run: npm audit --audit-level=high

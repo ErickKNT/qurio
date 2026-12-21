@@ -6,15 +6,15 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Saneamiento Técnico, E2E y Sincronización Documental (`fix/tech-debt-e2e-and-sync`) — Completada**  
-* **Próxima Fase:** **Entrevistas Técnicas v2 / Monetización (Qurio Plus) según Roadmap**  
-* **Rama Git Activa:** `main` (con `fix/tech-debt-e2e-and-sync` fusionada y sincronizada)  
+* **Fase Actual:** **Fase 24 — Hardening de Seguridad y CI (`security/phase-24-hardening-and-ci`) — Completada (pendiente de merge a `main` y migración `09` en Supabase)**  
+* **Próxima Fase:** **Fase 25 — Resiliencia de UI y Experiencia en Workspace** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
+* **Rama Git Activa:** `security/phase-24-hardening-and-ci`  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
-  * API FastAPI (`apps/api`): **Verificado en vivo** — `test_interviews.py` (**4/4 pruebas aprobadas**, 0 omitidas, incluyendo aislamiento y 9 soluciones en `interview_saas`) y `test_schema_consistency.py` (**5/5 pruebas aprobadas**, 80 retos deterministas).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — Build de producción `dist/` limpio (**2,317 módulos, 0 errores TypeScript**), más suite de **89 pruebas automatizadas en Vitest** (`12` archivos, `89/89 passed`).
-  * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless.
-  * Supabase Cloud: Migraciones `07_avatar_storage.sql` y `08_technical_interviews.sql` aplicadas y confirmadas en producción.
+  * API FastAPI (`apps/api`): **Verificado en vivo** — Suite de seguridad, auth, evaluador y constancias **56/56 aprobadas**; `test_admin.py` **17/17 aprobadas**; `test_interviews.py` **4/4 aprobadas** (en aislado); `test_schema_consistency.py` **5/5 aprobadas** (80 retos deterministas). En `test_integration.py` persisten 6 aserciones de copy desfasadas previas a esta rama.
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **89 pruebas en Vitest** (`12` archivos, `89/89 passed`), y build de producción `dist/` limpio (**2,317 módulos, 0 errores TypeScript**).
+  * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
+  * Supabase Cloud: Migraciones `07_avatar_storage.sql` y `08_technical_interviews.sql` aplicadas; **pendiente aplicar** `database/supabase/09_operational_security_persistence.sql`.
 
 ---
 
@@ -47,6 +47,7 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 | **21** | **Entrevistas Técnicas SQL (v1)** | ✅ Concluida | `feat/technical-interviews-v1` | Esquema `interview_saas` (6 tablas), 3 simulacros (*Junior*/*Mid*/*Senior*), 9 retos, reloj en servidor y reporte post-mortem. |
 | **22** | **Pulido de Movimiento UI & Skeleton Loaders** | ✅ Concluida | `feat/ui-motion-polish` / `feat/skeleton-loaders` | Tokens de easing, `@starting-style`, *hold-to-confirm* (`1500ms`), átomo `Skeleton` y loaders estructurales en vistas/modales. |
 | **23** | **Saneamiento Técnico, E2E y Sincronización** | ✅ Concluida | `fix/tech-debt-e2e-and-sync` | Actualización de `pilot_e2e_suite.mjs` (**19/19**), validación en vivo de `interview_saas` en Docker, actualización de `BITACORA.md` y Graphify. |
+| **24** | **Hardening de Seguridad y CI** | ✅ Lista en Rama | `security/phase-24-hardening-and-ci` | Anti-spoofing `X-Forwarded-For`, cleanup periódico de rate limit, `ALLOW_HS256_TOKENS=False`, CORS/HSTS/docs restringidos, AST hardening (`generate_series`, catálogos PG16, `strip_sql_comments`), persistencia SQL `09_operational_security_persistence.sql`, `typecheck` y CI en GitHub Actions. |
 
 ---
 
@@ -2065,3 +2066,43 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   * **Vitest (`npm.cmd --prefix apps/web test -- --run`):** **12 archivos / 89 pruebas aprobadas**.
   * **Build (`npm.cmd --prefix apps/web run build`):** **2,317 módulos**, 0 errores TypeScript.
   * **Auditoría Playwright `390×844`:** `overflow: 0` (`scrollWidth === 390`, `headerRight === 390`) en `/`, `/tracks`, `/exercises/...`, `/playground`, `/interviews`, `/reference`, `/achievements` y `/profile`.
+
+---
+
+### Entrada 74: Fase 1 de Pulido — Hardening de Seguridad Real y CI (`security/phase-24-hardening-and-ci`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `security/phase-24-hardening-and-ci`
+* **Hoja de Ruta Acordada:**
+  1. **Fase 1 (actual):** Hardening de Seguridad y CI.
+  2. **Fase 2:** Resiliencia de UI (`ErrorBoundary`) y Experiencia en el Workspace (diagnóstico pedagógico semántico, diff lado a lado, exportación CSV/JSON).
+  3. **Fase 3:** Onboarding ligero, Autogestión de cuenta y Auditoría de accesibilidad/contraste dual.
+  4. **Fase 4:** Profundización de Producto (Entrevistas Técnicas v2 / `EXPLAIN ANALYZE`).
+  5. **Fase 5 (final):** Landing pública/SEO, analítica de embudo y monetización/pagos (Stripe).
+* **Entregables Implementados:**
+  1. **Configuración, Auth JWT y Cabeceras HTTP:**
+     * [`apps/api/app/core/config.py`](../apps/api/app/core/config.py): añadidos `TRUSTED_PROXIES`, `RATE_LIMIT_CLEANUP_INTERVAL_SECONDS` y `ALLOW_HS256_TOKENS=False`.
+     * [`apps/api/app/core/auth.py`](../apps/api/app/core/auth.py): bloqueado `HS256` por defecto salvo habilitación explícita (`ALLOW_HS256_TOKENS=True`).
+     * [`apps/api/app/main.py`](../apps/api/app/main.py): `/docs`, `/redoc` y `/openapi.json` desactivados cuando `DEBUG=False`; CORS restringido a métodos y cabeceras explícitos; cabecera HSTS bajo HTTPS; carga inicial de `system_state` y tarea periódica de limpieza en `rate_limiter`.
+     * [`apps/web/vercel.json`](../apps/web/vercel.json): cabeceras de seguridad HTTP (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`).
+  2. **Anti-Spoofing en Rate Limiting:**
+     * [`apps/api/app/core/rate_limit.py`](../apps/api/app/core/rate_limit.py): `get_client_ip()` ignora `X-Forwarded-For` si el peer no está en `TRUSTED_PROXIES` y recorre la cadena de derecha a izquierda cuando sí es confiable.
+  3. **Blindaje del Analizador AST y Sandbox:**
+     * [`apps/api/app/modules/runner/security.py`](../apps/api/app/modules/runner/security.py): ampliación de `DANGEROUS_FUNCTIONS` y `SENSITIVE_TABLES` (PostgreSQL 16), límite `MAX_GENERATE_SERIES_SPAN = 10_000` y `strip_sql_comments()` consciente de literales entre comillas simples.
+  4. **Persistencia de Estado Operativo y Auditoría de Seguridad:**
+     * [`database/supabase/09_operational_security_persistence.sql`](../database/supabase/09_operational_security_persistence.sql): migración idempotente para `public.system_operational_state` y `public.security_audit_logs` con RLS y `REVOKE ALL FROM anon, authenticated`. *(Pendiente de aplicar en Supabase Cloud).*
+     * [`apps/api/app/core/system_state.py`](../apps/api/app/core/system_state.py): métodos `load_from_supabase()` y `persist_to_supabase()` con fallback gracioso.
+     * [`apps/api/app/modules/admin/service.py`](../apps/api/app/modules/admin/service.py): persistencia al actualizar killswitches y lectura combinada de logs de seguridad desde Supabase + buffer en memoria.
+     * Persistido asíncrono fire-and-forget en `record_security_violation()` cuando hay credenciales y event loop activo.
+  5. **CI y Frontend:**
+     * [`.github/workflows/ci.yml`](../.github/workflows/ci.yml): jobs automáticos de `backend` (con servicio `postgres:16-alpine` inicializado con los 3 SQL de sandbox) y `frontend` (`typecheck`, `test`, `build`, `npm audit`).
+     * [`apps/web/package.json`](../apps/web/package.json): reemplazo del script roto `lint` por `typecheck` (`tsc --noEmit`).
+  6. **Pruebas Nuevas:**
+     * [`test_security.py`](../apps/api/tests/test_security.py): funciones/catálogos PG16 ampliados, límite de `generate_series` y preservación de literales en `strip_sql_comments`.
+     * [`test_auth.py`](../apps/api/tests/test_auth.py): rechazo de `HS256` por defecto y anti-spoofing de `X-Forwarded-For`.
+     * [`test_admin.py`](../apps/api/tests/test_admin.py): fallback gracioso de `system_state.load_from_supabase()` / `persist_to_supabase()`.
+* **Verificación Ejecutada:**
+  * **Backend unitario (`test_security`, `test_auth`, `test_evaluator`, `test_certificates`):** **56/56 aprobadas** (0.36s).
+  * **Backend en vivo (`qurio-postgres-sandbox` activo):** **114 aprobadas**, `test_admin.py` **17/17**, `test_schema_consistency.py` **5/5**, y `test_interviews.py` **4/4** (en ejecución aislada).
+  * **Nota de deuda preexistente detectada:** 6 aserciones en `test_integration.py` fallan por textos humanizados previos en `main` (ej. `"acreditados"` vs `"sumados"`, `"contingencia"` vs `"no está disponible"`, capitalización del título del reto 6); y `test_interviews.py` falla al ejecutarse en la misma sesión pytest después de `test_integration.py` porque `TestClient` cierra el pool compartido entre loops distintos.
+  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **12 archivos / 89 pruebas aprobadas**, build limpio (**2,317 módulos**, 7.46s).

@@ -553,7 +553,50 @@ class AdminService:
         )
 
     async def get_security_audit_log(self, limit: int = 100) -> SecurityAuditResponse:
-        raw_logs = get_security_audit_logs(limit=limit)
+        bounded = max(1, min(limit, 500))
+        memory_logs = get_security_audit_logs(limit=bounded)
+        raw_logs = memory_logs
+
+        if settings.SUPABASE_SERVICE_ROLE_KEY and settings.SUPABASE_URL:
+            fetched = await self._fetch_supabase_table(
+                "security_audit_logs",
+                params={
+                    "select": "created_at,client_ip,user_id,rule_violated,submitted_sql_snippet,blocked_node",
+                    "order": "created_at.desc",
+                    "limit": str(bounded),
+                },
+            )
+            if fetched is not None:
+                db_rows, _ = fetched
+                db_entries = [
+                    {
+                        "timestamp": str(row.get("created_at") or ""),
+                        "client_ip": str(row.get("client_ip") or "unknown"),
+                        "user_id": str(row.get("user_id") or "guest"),
+                        "rule_violated": str(row.get("rule_violated") or "UNKNOWN"),
+                        "submitted_sql_snippet": str(row.get("submitted_sql_snippet") or ""),
+                        "blocked_node": str(row.get("blocked_node") or ""),
+                    }
+                    for row in db_rows
+                ]
+                seen = {
+                    (e["timestamp"], e["user_id"], e["rule_violated"], e["blocked_node"])
+                    for e in db_entries
+                }
+                merged = list(db_entries)
+                for mem_entry in memory_logs:
+                    key = (
+                        mem_entry["timestamp"],
+                        mem_entry["user_id"],
+                        mem_entry["rule_violated"],
+                        mem_entry["blocked_node"],
+                    )
+                    if key not in seen:
+                        merged.append(mem_entry)
+                        seen.add(key)
+                merged.sort(key=lambda item: item["timestamp"], reverse=True)
+                raw_logs = merged[:bounded]
+
         buckets = await rate_limiter.get_bucket_snapshots()
         return SecurityAuditResponse(
             audit_logs=[SecurityAuditEntry(**entry) for entry in raw_logs],
@@ -588,6 +631,7 @@ class AdminService:
                 updated_by=admin_id,
             )
 
+        await system_state.persist_to_supabase()
         snap = system_state.snapshot()
         return KillswitchesResponse(**snap)
 

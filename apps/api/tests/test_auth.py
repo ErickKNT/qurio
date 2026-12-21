@@ -129,3 +129,42 @@ async def test_malformed_header_raises_401():
         await get_optional_current_user("Basic dXNlcjpwYXNz")
     assert exc_info.value.status_code == 401
     assert "Bearer" in exc_info.value.detail
+
+
+def test_hs256_rejected_by_default_even_with_secret(monkeypatch):
+    """Con ALLOW_HS256_TOKENS=False, HS256 debe rechazarse aunque exista SUPABASE_JWT_SECRET."""
+    monkeypatch.setattr(settings, "SUPABASE_JWT_SECRET", "super-secret-for-test")
+    monkeypatch.setattr(settings, "ALLOW_HS256_TOKENS", False)
+    token = jwt.encode(
+        {
+            "sub": "usr-hs256-test",
+            "aud": settings.SUPABASE_JWT_AUDIENCE,
+            "iss": settings.SUPABASE_JWT_ISSUER,
+            "exp": int(time.time()) + 3600,
+        },
+        "super-secret-for-test",
+        algorithm="HS256",
+    )
+    with pytest.raises(HTTPException) as exc_info:
+        decode_jwt_token(token)
+    assert exc_info.value.status_code == 401
+
+
+def test_get_client_ip_prevents_xff_spoofing(monkeypatch):
+    """Ignora X-Forwarded-For cuando el peer no es proxy confiable y recorre de derecha a izquierda si sí lo es."""
+    from types import SimpleNamespace
+    from app.core.rate_limit import get_client_ip
+
+    monkeypatch.setattr(settings, "TRUSTED_PROXIES", ["127.0.0.1", "10.0.0.1"])
+
+    untrusted_req = SimpleNamespace(
+        client=SimpleNamespace(host="203.0.113.50"),
+        headers={"X-Forwarded-For": "198.51.100.99"},
+    )
+    assert get_client_ip(untrusted_req) == "203.0.113.50"
+
+    trusted_req = SimpleNamespace(
+        client=SimpleNamespace(host="127.0.0.1"),
+        headers={"X-Forwarded-For": "198.51.100.7, 203.0.113.10, 10.0.0.1"},
+    )
+    assert get_client_ip(trusted_req) == "203.0.113.10"
