@@ -162,6 +162,7 @@ export const App: React.FC = () => {
     guestSyncCount,
     clearPasswordRecovery,
     signOut,
+    updatePassword,
     updateProfile,
     refreshProfile,
   } = useAuth();
@@ -530,6 +531,30 @@ export const App: React.FC = () => {
                 onSelectTrack={(trackSlug) => navigate('tracks', { trackSlug })}
                 onNavigateAchievements={() => navigate('achievements')}
                 onUpdateProfile={updateProfile}
+                userEmail={user?.email}
+                onUpdatePassword={updatePassword}
+                onSignOut={signOut}
+                onDeleteAccount={async () => {
+                  try {
+                    await api.deleteMyAccount();
+                    try {
+                      window.localStorage.removeItem('qurio_onboarding_dismissed');
+                    } catch {
+                      // Ignorar si localStorage no está disponible
+                    }
+                    await signOut();
+                    navigate('dashboard');
+                    return { success: true };
+                  } catch (err: unknown) {
+                    return {
+                      success: false,
+                      error:
+                        err instanceof Error
+                          ? err.message
+                          : 'No se pudo eliminar tu cuenta.',
+                    };
+                  }
+                }}
                 isCloudAuth={isCloudAuth}
                 providerAvatarUrl={providerAvatarUrl}
                 isAdmin={isAdmin}

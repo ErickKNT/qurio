@@ -11,7 +11,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { Button, Badge, KbdShortcut, RadioTab } from '@/components/atoms';
-import { MetricTile, PedagogyPillarsCard } from '@/components/molecules';
+import { MetricTile, OnboardingCard, PedagogyPillarsCard } from '@/components/molecules';
 import { formatSqlProse } from '@/lib/format';
 import { ActiveLearningData } from '@/hooks/useCurriculumState';
 import {
@@ -68,6 +68,22 @@ export const DashboardHomeView: React.FC<DashboardHomeViewProps> = ({
   onOpenMethodology,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'components'>('overview');
+  const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('qurio_onboarding_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismissOnboarding = () => {
+    setOnboardingDismissed(true);
+    try {
+      window.localStorage.setItem('qurio_onboarding_dismissed', '1');
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  };
 
   return (
     <div className="flex flex-col gap-8 pb-12">
@@ -247,6 +263,21 @@ export const DashboardHomeView: React.FC<DashboardHomeViewProps> = ({
           </div>
         )}
       </section>
+
+      {/* Onboarding ligero para usuarios nuevos o invitados */}
+      {completedCount === 0 && !onboardingDismissed && (
+        <OnboardingCard
+          isAuthenticated={isAuthenticated}
+          onStartFromZero={() => {
+            if (recommendedExercise?.id) {
+              onStartExerciseById(recommendedExercise.id);
+            }
+          }}
+          onExploreIntermediate={() => onNavigate('tracks')}
+          onStartInterviews={() => onNavigate('interviews')}
+          onDismiss={handleDismissOnboarding}
+        />
+      )}
 
       {/* Bento Grid de Métricas */}
       <section className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">

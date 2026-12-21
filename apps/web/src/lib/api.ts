@@ -337,6 +337,30 @@ export const api = {
   },
 
   /**
+   * Elimina permanentemente la cuenta del usuario autenticado.
+   */
+  async deleteMyAccount(): Promise<{ deleted: boolean; user_id: string; message: string }> {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/account/me`, {
+      method: 'DELETE',
+      headers,
+    });
+    if (!res.ok) {
+      let detail = 'No se pudo eliminar tu cuenta. Intenta de nuevo.';
+      try {
+        const body = await res.json();
+        if (body?.detail && typeof body.detail === 'string') {
+          detail = body.detail;
+        }
+      } catch {
+        // Usar mensaje por defecto
+      }
+      throw new ApiError(detail, res.status);
+    }
+    return await res.json();
+  },
+
+  /**
    * Consulta pública de verificación de constancia por código.
    */
   async verifyCertificate(verificationCode: string): Promise<CertificateRecord> {

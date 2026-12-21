@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Save, User, FileText } from 'lucide-react';
 import { UserProfile } from '@/types';
 import { Button } from '@/components/atoms';
 import { AvatarUploader } from '@/components/molecules/AvatarUploader/AvatarUploader';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { processAvatarImage, resolveFallbackAvatarUrl } from '@/lib/avatar';
 import { persistence } from '@/lib/persistence';
 
@@ -29,6 +30,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [markedForRemoval, setMarkedForRemoval] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(isOpen, dialogRef, saving ? undefined : onClose);
 
   useEffect(() => {
     if (isOpen && profile) {
@@ -39,15 +43,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       setErrorMsg(null);
     }
   }, [isOpen, profile]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
 
   if (!isOpen || !profile) return null;
 
@@ -123,7 +118,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-surface border border-border-subtle shadow-2xl overflow-hidden qurio-modal-enter">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-lg rounded-2xl bg-surface border border-border-subtle shadow-2xl overflow-hidden qurio-modal-enter"
+      >
         <div className="px-6 py-4 bg-surface-dim border-b border-border-subtle flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <User className="w-4 h-4 text-cyan-accent" />

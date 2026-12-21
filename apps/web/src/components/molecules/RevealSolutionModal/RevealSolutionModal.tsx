@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { X, Unlock, AlertTriangle } from 'lucide-react';
 import { Button, Badge } from '@/components/atoms';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { cn } from '@/lib/utils';
 
 export interface RevealSolutionModalProps {
@@ -22,6 +23,9 @@ export const RevealSolutionModal: React.FC<RevealSolutionModalProps> = ({
   isLoading = false,
   className,
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, dialogRef, isLoading ? undefined : onClose);
+
   if (!isOpen) return null;
 
   return (
@@ -35,6 +39,8 @@ export const RevealSolutionModal: React.FC<RevealSolutionModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={cn(
           'relative w-full max-w-md p-6 sm:p-7 rounded-2xl bg-surface-card border border-amber-streak/40 shadow-glow-amber flex flex-col gap-5 overflow-hidden qurio-modal-enter',
           className

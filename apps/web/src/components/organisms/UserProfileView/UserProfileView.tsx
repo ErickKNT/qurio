@@ -35,6 +35,7 @@ import { MetricTile } from '@/components/molecules/MetricTile/MetricTile';
 import { EditProfileModal } from '@/components/molecules/EditProfileModal/EditProfileModal';
 import { ProfileBadgesShowcase } from '@/components/molecules/ProfileBadgesShowcase/ProfileBadgesShowcase';
 import { ProfilePrecisionCard } from '@/components/molecules/ProfilePrecisionCard/ProfilePrecisionCard';
+import { AccountSecurityCard } from '@/components/molecules/AccountSecurityCard/AccountSecurityCard';
 import {
   QueryHistoryModal,
   QueryHistoryRow,
@@ -63,6 +64,10 @@ export interface UserProfileViewProps {
   onSelectTrack?: (trackSlug: string) => void;
   onNavigateAchievements?: () => void;
   onUpdateProfile?: (updates: Partial<UserProfile>) => Promise<{ success?: boolean; error?: string } | void>;
+  userEmail?: string | null;
+  onUpdatePassword?: (newPassword: string) => Promise<{ success: boolean; error?: string }>;
+  onSignOut?: () => Promise<void> | void;
+  onDeleteAccount?: () => Promise<{ success: boolean; error?: string }>;
   isCloudAuth?: boolean;
   providerAvatarUrl?: string | null;
   isAdmin?: boolean;
@@ -92,6 +97,10 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   onSelectTrack,
   onNavigateAchievements,
   onUpdateProfile,
+  userEmail,
+  onUpdatePassword,
+  onSignOut,
+  onDeleteAccount,
   isCloudAuth = false,
   providerAvatarUrl = null,
   isAdmin = false,
@@ -1051,6 +1060,18 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           </section>
         </div>
       </div>
+
+      {/* Cuenta y Seguridad (Contraseña, Sesión y Zona de Peligro) */}
+      {(isCloudAuth || profile) && (
+        <AccountSecurityCard
+          email={userEmail}
+          isCloudAuth={isCloudAuth}
+          isAdmin={isAdmin}
+          onUpdatePassword={onUpdatePassword}
+          onSignOut={onSignOut}
+          onDeleteAccount={onDeleteAccount}
+        />
+      )}
 
       {/* Modales */}
       <CertificateModal

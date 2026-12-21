@@ -18,3 +18,5 @@ export * from './ProfileBadgesShowcase/ProfileBadgesShowcase';
 export * from './ProfilePrecisionCard/ProfilePrecisionCard';
 export * from './QueryHistoryModal/QueryHistoryModal';
 export * from './AvatarUploader/AvatarUploader';
+export * from './OnboardingCard/OnboardingCard';
+export * from './AccountSecurityCard/AccountSecurityCard';
