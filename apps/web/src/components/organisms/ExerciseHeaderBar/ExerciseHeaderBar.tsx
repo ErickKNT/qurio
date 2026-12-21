@@ -6,6 +6,7 @@ import {
   Moon,
   UserPlus,
   LogOut,
+  Compass,
 } from 'lucide-react';
 import { Button, Select, UserAvatar } from '@/components/atoms';
 import { StreakPill } from '@/components/molecules';
@@ -25,6 +26,7 @@ export interface ExerciseHeaderBarProps {
   onNavigateTracks: () => void;
   onOpenAuth: (mode?: AuthMode) => void;
   onSignOut: () => void;
+  onStartTour?: () => void;
 }
 
 export const ExerciseHeaderBar: React.FC<ExerciseHeaderBarProps> = ({
@@ -40,6 +42,7 @@ export const ExerciseHeaderBar: React.FC<ExerciseHeaderBarProps> = ({
   onNavigateTracks,
   onOpenAuth,
   onSignOut,
+  onStartTour,
 }) => {
   return (
     <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full min-w-0">
@@ -92,6 +95,19 @@ export const ExerciseHeaderBar: React.FC<ExerciseHeaderBarProps> = ({
             isActive={(profile?.current_streak_days ?? 0) > 0}
             className="hidden sm:inline-flex py-1 px-2.5 text-xs"
           />
+        )}
+
+        {onStartTour && (
+          <button
+            type="button"
+            onClick={onStartTour}
+            className="inline-flex items-center gap-1 p-1.5 sm:px-2 sm:py-1 rounded-lg text-xs font-mono text-content-muted hover:text-primary hover:bg-surface-card transition-colors shrink-0"
+            title="Ver recorrido del editor SQL"
+            aria-label="Ver recorrido del editor SQL"
+          >
+            <Compass className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline">Recorrido</span>
+          </button>
         )}
 
         <button

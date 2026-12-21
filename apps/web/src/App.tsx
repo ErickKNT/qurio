@@ -12,6 +12,7 @@ import {
   DataGridResults,
   DashboardHomeView,
   ExerciseHeaderBar,
+  ProductTourOverlay,
 } from '@/components/organisms';
 import type { CertificateData } from '@/components/organisms/CertificateModal/CertificateModal';
 import { useAuth } from '@/hooks/useAuth';
@@ -19,8 +20,10 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAppRouter, useDocumentTitle } from '@/hooks/useAppRouter';
 import { useCurriculumState, GUEST_TRIAL_EXERCISE_IDS } from '@/hooks/useCurriculumState';
 import { useExerciseWorkspace } from '@/hooks/useExerciseWorkspace';
+import { useProductTour } from '@/hooks/useProductTour';
 import { api } from '@/lib/api';
 import type { ModuleGuide } from '@/lib/moduleGuides';
+import type { TourLayer } from '@/lib/productTour';
 import { CertificateRecord, Track, AppPath } from '@/types';
 
 // Lazy loading de vistas secundarias y estación de trabajo para optimización y code splitting del bundle
@@ -312,6 +315,57 @@ export const App: React.FC = () => {
     [exercises, handleSelectExercise]
   );
 
+  // Recorrido guiado interactivo en 2 capas (disponible para todos los usuarios, opt-in)
+  const productTour = useProductTour({ enabled: true });
+  const pendingTourLayerRef = useRef<TourLayer | null>(null);
+
+  useEffect(() => {
+    const pending = pendingTourLayerRef.current;
+    if (!pending) return;
+    if (
+      (pending === 'dashboard' && currentPath === 'dashboard') ||
+      (pending === 'workspace' && currentPath === 'exercise')
+    ) {
+      pendingTourLayerRef.current = null;
+      const frame = window.requestAnimationFrame(() => {
+        productTour.startTour(pending);
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+  }, [currentPath, productTour]);
+
+  const handleStartDashboardTour = useCallback(() => {
+    if (currentPath === 'dashboard') {
+      productTour.startTour('dashboard');
+      return;
+    }
+    pendingTourLayerRef.current = 'dashboard';
+    navigate('dashboard');
+  }, [currentPath, productTour, navigate]);
+
+  const handleStartWorkspaceTour = useCallback(() => {
+    if (currentPath === 'exercise') {
+      productTour.startTour('workspace');
+      return;
+    }
+    pendingTourLayerRef.current = 'workspace';
+    if (recommendedExercise?.id) {
+      handleStartExerciseById(recommendedExercise.id);
+    } else {
+      handleSelectExercise(0, false);
+    }
+  }, [currentPath, productTour, recommendedExercise, handleStartExerciseById, handleSelectExercise]);
+
+  const handleContinueTourToWorkspace = useCallback(() => {
+    productTour.completeTour();
+    pendingTourLayerRef.current = 'workspace';
+    if (recommendedExercise?.id) {
+      handleStartExerciseById(recommendedExercise.id);
+    } else {
+      handleSelectExercise(0, false);
+    }
+  }, [productTour, recommendedExercise, handleStartExerciseById, handleSelectExercise]);
+
   // Emitir constancia desde Rutas sin contaminar resultError del IDE (H07)
   const handleIssueTrackCertificate = useCallback(
     async (track: Track, qaPreview: boolean) => {
@@ -357,6 +411,7 @@ export const App: React.FC = () => {
               onNavigateTracks={() => navigate('tracks')}
               onOpenAuth={handleOpenAuthModal}
               onSignOut={signOut}
+              onStartTour={handleStartWorkspaceTour}
             />
           }
           sidebarContent={
@@ -445,6 +500,7 @@ export const App: React.FC = () => {
           isFullBleed={isInterviewActive}
           onOpenSearch={() => setCommandPaletteOpen(true)}
           onOpenAuth={handleOpenAuthModal}
+          onStartTour={handleStartDashboardTour}
         >
           {/* VISTA A: RUTAS DE APRENDIZAJE */}
           {currentPath === 'tracks' && (
@@ -631,6 +687,7 @@ export const App: React.FC = () => {
               onNavigate={(path) => navigate(path)}
               onOpenAuth={handleOpenAuthModal}
               onOpenMethodology={() => setMethodologyModalOpen(true)}
+              onStartTour={handleStartDashboardTour}
             />
           )}
         </DashboardLayout>
@@ -723,6 +780,18 @@ export const App: React.FC = () => {
       <MethodologyModal
         isOpen={methodologyModalOpen}
         onClose={() => setMethodologyModalOpen(false)}
+      />
+
+      <ProductTourOverlay
+        isOpen={productTour.isOpen}
+        layer={productTour.activeLayer}
+        step={productTour.currentStep}
+        stepIndex={productTour.stepIndex}
+        totalSteps={productTour.totalSteps}
+        onNext={productTour.nextStep}
+        onPrev={productTour.prevStep}
+        onSkip={productTour.skipTour}
+        onContinueToWorkspace={handleContinueTourToWorkspace}
       />
     </>
   );

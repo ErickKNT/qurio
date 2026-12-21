@@ -77,6 +77,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
       <div className="flex-1 flex overflow-hidden">
         {/* Desktop Split Model: Left 30% Consigna & Schema */}
         <aside
+          data-tour="workspace-spec"
           className={cn(
             'w-full lg:w-[32%] xl:w-[28%] border-r border-border-subtle bg-surface-dim flex flex-col overflow-y-auto shrink-0',
             mobileTab !== 'consigna' && 'hidden lg:flex'
@@ -97,6 +98,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         >
           {/* Editor Area (Top) */}
           <div
+            data-tour="workspace-editor"
             className={cn(
               'flex-1 min-h-[140px] flex flex-col overflow-hidden',
               mobileTab === 'resultados' && 'hidden lg:flex'
@@ -114,6 +116,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
           {/* Results Grid Area (Bottom) */}
           <div
+            data-tour="workspace-results"
             className={cn(
               'flex-1 lg:flex-none lg:h-[var(--results-split)] min-h-[180px] bg-surface flex flex-col overflow-hidden transition-[height] duration-150 ease-out',
               isDraggingSplit && 'transition-none',

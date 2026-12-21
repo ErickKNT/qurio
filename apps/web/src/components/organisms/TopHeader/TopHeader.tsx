@@ -11,6 +11,7 @@ import {
   Zap,
   Menu,
   Search,
+  Compass,
 } from 'lucide-react';
 import { KbdShortcut } from '@/components/atoms/KbdShortcut/KbdShortcut';
 import { Button } from '@/components/atoms/Button/Button';
@@ -27,6 +28,7 @@ export interface TopHeaderProps {
   onOpenPlayground?: () => void;
   onOpenSearch?: () => void;
   onOpenAuth?: (mode?: AuthMode) => void;
+  onStartTour?: () => void;
   className?: string;
 }
 
@@ -37,6 +39,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenPlayground,
   onOpenSearch,
   onOpenAuth,
+  onStartTour,
   className,
 }) => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -107,6 +110,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         <div className="hidden lg:block w-72">
           <button
             type="button"
+            data-tour="global-search"
             onClick={onOpenSearch}
             className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-surface-card/70 hover:bg-surface-card border border-border-subtle hover:border-primary/40 text-xs text-content-muted transition-colors"
             title="Abrir búsqueda rápida (⌘K)"
@@ -131,6 +135,19 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             aria-label="Abrir búsqueda rápida"
           >
             <Search className="w-4 h-4" />
+          </button>
+        )}
+        {onStartTour && (
+          <button
+            type="button"
+            data-tour="tour-help-trigger"
+            onClick={onStartTour}
+            className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-mono text-content-muted hover:text-primary hover:bg-surface-card/60 border border-transparent hover:border-primary/25 transition-colors"
+            title="Ver recorrido de la plataforma"
+            aria-label="Ver recorrido de la plataforma"
+          >
+            <Compass className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Recorrido</span>
           </button>
         )}
         {/* Theme Toggle Button */}
