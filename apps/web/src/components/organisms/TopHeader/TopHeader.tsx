@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Bell,
   Terminal,
   Sun,
   Moon,
@@ -124,7 +123,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
       )}
 
-      {/* Right: Mobile Search + Theme + Notifications & Auth */}
+      {/* Right: Mobile Search + Theme & Auth */}
       <div className="flex items-center gap-2 sm:gap-3">
         {onOpenSearch && (
           <button
@@ -164,17 +163,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <Moon className="w-4 h-4 text-primary drop-shadow-[0_0_8px_rgba(99,102,241,0.4)]" />
           )}
         </button>
-
-        {/* Notification Bell (solo usuarios autenticados) */}
-        {isAuthenticated && (
-          <button
-            className="relative p-1.5 rounded-lg text-content-muted hover:text-content-primary hover:bg-surface-card/60 transition-colors"
-            title="Notificaciones"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-cyan-accent" />
-          </button>
-        )}
 
         {/* GESTIÓN DE SESIÓN: INVITADO VS AUTENTICADO */}
         {!isAuthenticated ? (
