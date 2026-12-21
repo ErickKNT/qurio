@@ -17,8 +17,8 @@
   <img src="https://img.shields.io/badge/TypeScript-5.7+-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38BDF8?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS 3.4" />
   <img src="https://img.shields.io/badge/Docker-Sandbox-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Sandbox" />
-  <img src="https://img.shields.io/badge/Backend_Pytest-116%20Tests-3B82F6?style=for-the-badge" alt="Backend Pytest 116 Tests" />
-  <img src="https://img.shields.io/badge/Frontend_Vitest-89%2F89%20Passing-22C55E?style=for-the-badge" alt="Frontend Vitest 89/89 Passing" />
+  <img src="https://img.shields.io/badge/Backend_Pytest-126%20Tests-3B82F6?style=for-the-badge" alt="Backend Pytest 126 Tests" />
+  <img src="https://img.shields.io/badge/Frontend_Vitest-109%2F109%20Passing-22C55E?style=for-the-badge" alt="Frontend Vitest 109/109 Passing" />
   <img src="https://img.shields.io/badge/E2E_Playwright-19%2F19%20Passing-10B981?style=for-the-badge" alt="E2E Playwright 19/19 Passing" />
   <img src="https://img.shields.io/badge/Plan_de_Estudios-80%20Retos%20%2F%20240%20Pistas-6366F1?style=for-the-badge" alt="80 Retos SQL" />
   <img src="https://img.shields.io/badge/Security-Hardened%20(RLS%20%2B%20CLS%20%2B%20RPC)-059669?style=for-the-badge" alt="Security Hardened" />
@@ -82,7 +82,7 @@ La referencia rápida de PostgreSQL 16 (`/reference`) cubre 30 términos buscabl
 
 ### Visor tabular DataGrid redimensionable
 
-La tabla de resultados numera las filas, muestra tipos inferidos (`VARCHAR`, `INT4`, `DECIMAL`, `TIMESTAMPTZ`, `BOOL`) y marca los valores `NULL` con chips propios. El divisor horizontal entre el editor y los resultados se arrastra entre `28%` y `78%` (guardado en `localStorage`) con un botón para expandir o restaurar al `76%`. Cuando hay diferencias con la salida esperada o un bloqueo de seguridad, `DiffResult` y la consola inferior muestran el detalle exacto.
+La tabla de resultados numera las filas, muestra tipos inferidos (`VARCHAR`, `INT4`, `DECIMAL`, `TIMESTAMPTZ`, `BOOL`) y marca los valores `NULL` con chips propios. El divisor horizontal entre el editor y los resultados se arrastra entre `28%` y `78%` (guardado en `localStorage`) con un botón para expandir o restaurar al `76%`. En modo Playground con resultados, permite exportar directamente a **CSV (RFC 4180)** y **JSON**; ante errores de ejecución ofrece el botón `Reintentar consulta` sin perder el SQL en edición. Cuando hay diferencias con la salida esperada, la pestaña **Comparativa Semántica** muestra un diagnóstico pedagógico determinista (`diagnostic_code`/`diagnostic_hint`) y tablas de muestra lado a lado resaltando filas discrepantes.
 
 ### Mapa curricular, guías y 80 retos
 
@@ -99,11 +99,11 @@ El sistema otorga 14 medallas por hitos (`20`, `40`, `80` retos), racha (`3`, `7
 
 ### Simulador de entrevistas técnicas SQL (`/interviews`)
 
-El simulador cronometrado evalúa consultas SQL bajo presión en un esquema SaaS B2B aislado (`interview_saas`, con 6 tablas: `cuentas`, `planes`, `suscripciones`, `facturas_saas`, `eventos_uso` y `tickets_soporte` en solo lectura para `readonly_student`).
+El simulador cronometrado (v2) evalúa consultas SQL bajo presión en un esquema SaaS B2B aislado (`interview_saas`, con 6 tablas: `cuentas`, `planes`, `suscripciones`, `facturas_saas`, `eventos_uso` y `tickets_soporte` en solo lectura para `readonly_student`).
 
-- **3 niveles por seniority:** *Junior* (`30m`), *Mid* (`40m`) y *Senior* (`45m`), con 9 retos exclusivos.
+- **3 niveles por seniority y rotación inteligente:** *Junior* (`30m`), *Mid* (`40m`) y *Senior* (`45m`), con **18 retos exclusivos** (banco rotativo de 6 por nivel que sortea 3 evitando repetir los de la sesión inmediata anterior, persistido con `database/supabase/10_interview_v2_rotation.sql`).
 - **Modo examen:** reloj validado en servidor, sin pistas ni solución durante la sesión, bloqueo de `⌘K` y botón *hold-to-confirm* de `1500 ms` para finalizar anticipadamente.
-- **Cierre y post-mortem:** auto-cierre al aprobar los 3 retos y reporte final con calificación, tiempo invertido, intentos fallidos y solución de referencia, persistido en `database/supabase/08_technical_interviews.sql` con RLS.
+- **Cierre, calidad AST y post-mortem:** auto-cierre al aprobar los 3 retos y reporte final con calificación, tiempo invertido, intentos fallidos, rúbrica de calidad AST (`quality.py`: detección de `SELECT *`, `NOT IN (SELECT ...)` y `DISTINCT + GROUP BY`), solución de referencia y enlaces `Repasar: ...` directos al currículum, persistido en `database/supabase/08_technical_interviews.sql` con RLS.
 - **Viewport y móvil:** `InterviewSessionWorkspace` contiene `DataGridResults` dentro del viewport (`100dvh` y `min-h-0`) y en pantallas móviles divide la vista en pestañas apiladas (`Consigna`, `Editor SQL`, `Resultados`) con salto automático a `Resultados` al ejecutar o enviar.
 
 ### Constancias en PDF, QR y verificación pública
@@ -130,7 +130,7 @@ El acceso funciona con correo y contraseña o con OAuth de GitHub mediante Supab
 
 La imagen de perfil se sube con recorte y conversión a WebP de `256×256` en `<canvas>` hacia el bucket `avatars` de Supabase Storage (`database/supabase/07_avatar_storage.sql`, sin SVG y con RLS por `auth.uid()`), mediante `UserAvatar` y `AvatarUploader` con restauración al avatar del proveedor OAuth.
 
-Los temas claro y oscuro usan tokens en `:root` y `.dark` con script anti-FOUC. La interfaz incorpora movimiento CSS compuesto (`@starting-style` + `prefers-reduced-motion: reduce`), *skeleton loaders* (`Skeleton`) en cargas asíncronas reales, seguimiento automático de la ruta activa y primer módulo incompleto, página 404 con código `SQLSTATE 42P01`, favicon SVG propio y `apps/web/vercel.json` con rewrites SPA para despliegue en Vercel. Los layouts están auditados en `390×844` (iPhone 13 / iOS Safari) con alturas `100dvh` y `overflow: 0` en todas las vistas, incluido el modo Admin. El perfil muestra XP calculado en servidor, racha diaria, mapa de calor de 52 semanas, tarjeta de precisión (`ProfilePrecisionCard`), edición de perfil sin saltos de layout (`EditProfileModal`) e historial paginado (`QueryHistoryModal`).
+Los temas claro y oscuro usan tokens en `:root` y `.dark` calibrados para contraste **WCAG AA** (`--color-content-muted`) con script anti-FOUC. La interfaz incorpora `ErrorBoundary` global, `OnboardingCard` saltable en inicio para usuarios nuevos/invitados, `useFocusTrap` en modales (`Tab`/`Shift+Tab`, `Escape` y retorno de foco), `AccountSecurityCard` (cambio de contraseña inline, cierre de sesión con limpieza automática de historial/pestañas/borradores del Playground y auto-eliminación con *hold-to-confirm* vía `DELETE /api/v1/account/me`), movimiento CSS compuesto (`@starting-style` + `prefers-reduced-motion: reduce`), *skeleton loaders* (`Skeleton`) en cargas asíncronas reales, página 404 con código `SQLSTATE 42P01`, favicon SVG propio y `apps/web/vercel.json` con rewrites SPA y cabeceras HTTP de seguridad para despliegue en Vercel. Los layouts están auditados en `390×844` (iPhone 13 / iOS Safari) con alturas `100dvh` y `overflow: 0` en todas las vistas, incluido el modo Admin. El perfil muestra XP calculado en servidor, racha diaria, mapa de calor de 52 semanas, tarjeta de precisión (`ProfilePrecisionCard`), edición de perfil sin saltos de layout (`EditProfileModal`) e historial paginado (`QueryHistoryModal`).
 
 ---
 
@@ -222,18 +222,23 @@ Qurio/
 ├── .agents/
 │   ├── rules/                  # Reglas permanentes del repositorio (sql-pedagogy.md, critical-sparring.md, human-writing.md)
 │   └── skills/                 # Habilidades del repositorio
+├── .github/
+│   └── workflows/
+│       └── ci.yml              # CI automático (backend + postgres:16-alpine, frontend typecheck/test/build)
 ├── apps/
 │   ├── api/                    # Backend FastAPI (Python 3.12)
 │   │   ├── app/
-│   │   │   ├── core/           # Config, Auth ES256/JWKS, Rate Limit, System State, Supabase
+│   │   │   ├── core/           # Config, Auth ES256/JWKS, Rate Limit anti-spoofing, System State persistente, Supabase
 │   │   │   ├── modules/
+│   │   │   │   ├── account/    # Autogestión de cuenta (DELETE /account/me)
 │   │   │   │   ├── admin/      # API /admin/* (Live Ops, Usuarios, Analítica, Forense, Killswitches)
 │   │   │   │   ├── certificates/ # Constancias PDF/QR ReportLab, SHA-256, LinkedIn y /verify
 │   │   │   │   ├── curriculum/ # Catálogo de 80 ejercicios, 240 pistas y fallback
-│   │   │   │   ├── interviews/ # Simulador de entrevistas técnicas SQL (/interviews/*)
-│   │   │   │   └── runner/     # Pool asyncpg, Sandbox pg_temp, Evaluador semántico + AST y Seguridad contextual
-│   │   │   └── main.py         # Punto de entrada FastAPI y cabeceras HTTP
-│   │   ├── tests/              # Suite de 116 pruebas automáticas (Pytest + Asyncio)
+│   │   │   │   ├── interviews/ # Entrevistas técnicas v2 (18 retos, rotación, quality.py AST)
+│   │   │   │   └── runner/     # Pool asyncpg, Sandbox pg_temp, Evaluador semántico + diagnóstico y Seguridad AST
+│   │   │   └── main.py         # Punto de entrada FastAPI, CORS restringido, HSTS y docs solo en DEBUG
+│   │   ├── tests/              # Suite de 126 pruebas automáticas (Pytest + Asyncio)
+│   │   │   ├── test_account.py # Auto-eliminación de cuenta y protección admin
 │   │   │   ├── test_admin.py
 │   │   │   ├── test_auth.py
 │   │   │   ├── test_certificates.py # Emisión QA, PDF %PDF-, QR SVG, LinkedIn y bypass Admin
@@ -256,19 +261,21 @@ Qurio/
 │       │   │   │               # Select, Skeleton, SplitResizeHandle, UserAvatar
 │       │   │   ├── molecules/  # SearchInput, FormField, MetricTile, PedagogyPillarsCard,
 │       │   │   │               # MethodologyModal, SqlTransformDiagram, AuthModal, AvatarUploader,
-│       │   │   │               # GuestTrialCompleteModal, InterviewTemplateCard, InterviewTimerBadge,
-│       │   │   │               # ModuleCompletedModal, RevealSolutionModal, EditProfileModal,
-│       │   │   │               # ProfilePrecisionCard, ProfileBadgesShowcase, QueryHistoryModal, etc.
-│       │   │   ├── organisms/  # MonacoEditorPanel, DataGridResults, ExerciseSpecPanel, DashboardHomeView,
-│       │   │   │               # ExerciseHeaderBar, DesignSystemShowcase, LearningRoadmapMap,
-│       │   │   │               # ErDiagramModal, ModuleGuideModal, SqlReferenceView, CommandPaletteModal,
-│       │   │   │               # InterviewsView, InterviewSessionWorkspace, CertificateModal (+ CertificateShowcase),
-│       │   │   │               # CertificateVerifyView, TracksView, SqlPlaygroundView, UserProfileView,
-│       │   │   │               # NotFoundView, AdminDashboardView, SidebarNav, TopHeader
+│       │   │   │               # OnboardingCard, AccountSecurityCard, GuestTrialCompleteModal,
+│       │   │   │               # InterviewTemplateCard, InterviewTimerBadge, ModuleCompletedModal,
+│       │   │   │               # RevealSolutionModal, EditProfileModal, ProfilePrecisionCard,
+│       │   │   │               # ProfileBadgesShowcase, QueryHistoryModal, etc.
+│       │   │   ├── organisms/  # ErrorBoundary, MonacoEditorPanel, DataGridResults, ExerciseSpecPanel,
+│       │   │   │               # DashboardHomeView, ExerciseHeaderBar, DesignSystemShowcase,
+│       │   │   │               # LearningRoadmapMap, ErDiagramModal, ModuleGuideModal, SqlReferenceView,
+│       │   │   │               # CommandPaletteModal, InterviewsView, InterviewSessionWorkspace,
+│       │   │   │               # CertificateModal (+ CertificateShowcase), CertificateVerifyView,
+│       │   │   │               # TracksView, SqlPlaygroundView, UserProfileView, NotFoundView,
+│       │   │   │               # AdminDashboardView, SidebarNav, TopHeader
 │       │   │   └── templates/  # DashboardLayout, WorkspaceLayout
-│       │   ├── hooks/          # useAuth, useTheme, useAppRouter, useCurriculumState, useExerciseWorkspace, useInterviewSession
-│       │   ├── lib/            # api, adminApi, interviewApi, avatar, persistence, progress, schemaGraph, moduleGuides, sqlReference, format, routing
-│       │   ├── tests/          # 12 archivos Vitest / 89 pruebas (src/tests/ y src/lib/__tests__/)
+│       │   ├── hooks/          # useAuth, useTheme, useFocusTrap, useAppRouter, useCurriculumState, useExerciseWorkspace, useInterviewSession
+│       │   ├── lib/            # api, adminApi, interviewApi, avatar, exportResults, persistence, progress, schemaGraph, moduleGuides, sqlReference, format, routing
+│       │   ├── tests/          # 15 archivos Vitest / 109 pruebas (src/tests/ y src/lib/__tests__/)
 │       │   ├── types/          # Definiciones estrictas TypeScript
 │       │   ├── App.tsx         # Orquestador modular de plantillas, rutas y modales globales
 │       │   └── index.css
@@ -287,6 +294,8 @@ Qurio/
 │       ├── 06_humanize_curriculum_copy.sql
 │       ├── 07_avatar_storage.sql # Bucket avatars (sin SVG) y políticas RLS
 │       ├── 08_technical_interviews.sql # Tablas interview_sessions e interview_submissions con RLS
+│       ├── 09_operational_security_persistence.sql # Estado operativo y logs de auditoría AST (solo service_role)
+│       ├── 10_interview_v2_rotation.sql # Columna challenge_ids JSONB para rotación de entrevistas v2
 │       ├── rollback_security_hardening.sql
 │       └── diagnose_privileges.sql
 │
@@ -351,14 +360,14 @@ Ninguna consulta del usuario toca la base de producción ni tiene salida de red 
 - **Rol `readonly_student` y esquema `pg_temp`:** solo tiene `GRANT SELECT ON ALL TABLES IN SCHEMA public` y `GRANT CONNECT, TEMP ON DATABASE ecommerce_sandbox`, con `REVOKE CREATE ON SCHEMA public FROM PUBLIC`.
 - **Modos de ejecución:** las consultas DQL (`read_only`) corren con `SET TRANSACTION READ ONLY`. Las prácticas DML y DDL (`dml` / `ddl`) clonan las 10 tablas en `pg_temp` por transacción (`SET LOCAL transaction_read_only = off`, `lock_timeout = '500ms'`), verifican el resultado y hacen `ROLLBACK`, dejando `public.*` intacto.
 - **Límites de recursos:** `statement_timeout = 2000ms`, `work_mem = 16MB` y tope automático de 1,000 filas devueltas.
-- **Filtro AST y regex (`security.py`):** valida según el `ExecutionMode` (`read_only`, `dml`, `ddl`) y bloquea sentencias múltiples (`;`), `COPY`, `GRANT`, `REVOKE`, `CREATE FUNCTION`, `CREATE EXTENSION`, `CREATE ROLE` y funciones peligrosas (`pg_sleep`, `pg_terminate_backend`, `dblink`, `pg_read_file`).
+- **Filtro AST y regex (`security.py`):** valida según el `ExecutionMode` (`read_only`, `dml`, `ddl`) y bloquea sentencias múltiples (`;`), `COPY`, `GRANT`, `REVOKE`, `CREATE FUNCTION`, `CREATE EXTENSION`, `CREATE ROLE`, catálogos internos sensibles PG16 (`pg_stat_activity`, `pg_settings`, `pg_config`, etc.), funciones peligrosas (`pg_sleep`, `pg_terminate_backend`, `dblink`, `pg_read_file`, `current_setting`, `query_to_xml`, `pg_advisory_lock`) y rangos extremos en `generate_series()` (`MAX_GENERATE_SERIES_SPAN = 10_000`), con `strip_sql_comments()` consciente de literales de cadena.
 
 ### 2. Backend y Supabase Cloud (Hardening v5.0+)
 
-- **JWT (`auth.py`):** validación asimétrica ES256 (ECDSA P-256) con JWKS de Supabase, comprobando `aud`, `iss` y `exp`.
+- **JWT (`auth.py`):** validación asimétrica ES256 (ECDSA P-256) con JWKS de Supabase, comprobando `aud`, `iss` y `exp`; tokens simétricos `HS256` bloqueados por defecto (`ALLOW_HS256_TOKENS=False`).
 - **RPC atómica (`public.record_verified_attempt`):** `SECURITY DEFINER` con `SET search_path = ''`, acceso exclusivo para `service_role`, bloqueo `SELECT ... FOR UPDATE` y cálculo de XP en servidor.
-- **RLS, CLS e integridad:** los clientes no pueden mutar `exercise_attempts` directamente ni editar `xp` o `level` en `user_profiles`. `user_certificates` aplica RLS por `auth.uid()` y el índice `idx_single_awarded_passed_attempt` evita acreditar el mismo reto dos veces.
-- **Rate limiting y cabeceras HTTP:** Token Bucket (`120/min` autenticados, `20/min` invitados) y cabeceras `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`.
+- **RLS, CLS e integridad:** los clientes no pueden mutar `exercise_attempts` directamente ni editar `xp` o `level` en `user_profiles`. `user_certificates` aplica RLS por `auth.uid()` y el índice `idx_single_awarded_passed_attempt` evita acreditar el mismo reto dos veces. Killswitches y logs de auditoría AST se persisten en `09_operational_security_persistence.sql` con acceso exclusivo de `service_role`.
+- **Rate limiting y cabeceras HTTP:** Token Bucket (`120/min` autenticados, `20/min` invitados) con validación `TRUSTED_PROXIES` anti-spoofing de `X-Forwarded-For` y limpieza periódica en segundo plano; CORS restringido a métodos/cabeceras explícitos, `/docs` y `/redoc` solo con `DEBUG=True`, HSTS bajo HTTPS y cabeceras de endurecimiento en `apps/web/vercel.json`.
 
 ---
 

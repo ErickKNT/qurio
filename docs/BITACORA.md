@@ -6,15 +6,15 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Fase 27 — Entrevistas Técnicas SQL v2 (`feat/phase-27-technical-interviews-v2`) — Completada en rama (pendiente de migración `10` y merge a `main`)**  
+* **Fase Actual:** **Fase 27 — Entrevistas Técnicas SQL v2 fusionada en `main`**  
 * **Próxima Fase:** **Fase 5 (Final) — Landing Pública/SEO, Analítica de Embudo y Monetización (Stripe)** (opcional antes: módulo `EXPLAIN ANALYZE` con dataset grande)  
-* **Rama Git Activa:** `feat/phase-27-technical-interviews-v2` (creada desde `main`)  
+* **Rama Git Activa:** `main` (con `feat/phase-27-technical-interviews-v2` fusionada y sincronizada)  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
   * API FastAPI (`apps/api`): **100% Verificado en vivo** — `test_interviews.py`, `test_security.py` y `test_evaluator.py` **52/52 aprobadas** (`4.65s`, incluyendo las 18 soluciones en `interview_saas`).
   * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **109 pruebas en Vitest** (`15` archivos, `109/109 passed`), y build de producción `dist/` limpio (**2,325 módulos, 0 errores TypeScript**).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
-  * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql` y `09_operational_security_persistence.sql` aplicadas; **pendiente aplicar** `database/supabase/10_interview_v2_rotation.sql`.
+  * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql`, `09_operational_security_persistence.sql` y `10_interview_v2_rotation.sql` aplicadas y confirmadas.
 
 ---
 
@@ -50,7 +50,7 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 | **24** | **Hardening de Seguridad y CI** | ✅ Concluida | `main` (vía `security/phase-24-hardening-and-ci`) | Anti-spoofing `X-Forwarded-For`, cleanup periódico de rate limit, `ALLOW_HS256_TOKENS=False`, CORS/HSTS/docs restringidos, AST hardening (`generate_series`, catálogos PG16, `strip_sql_comments`), persistencia SQL `09_operational_security_persistence.sql`, `typecheck` y CI en GitHub Actions. |
 | **25** | **Resiliencia de UI y Experiencia en Workspace** | ✅ Concluida | `main` (vía `feat/phase-25-ui-resilience-and-workspace-ux`) | `ErrorBoundary` global tematizado, botón `Reintentar consulta` en errores SQL, diagnóstico pedagógico determinista (`diagnostic_code`/`diagnostic_hint`), tablas comparativas lado a lado en `DataGridResults` y exportación CSV (RFC 4180) / JSON en Playground. |
 | **26** | **Onboarding, Autogestión de Cuenta y Accesibilidad** | ✅ Concluida | `main` (vía `feat/phase-26-onboarding-account-a11y`) | Contraste WCAG AA dual (`--color-content-muted`), `useFocusTrap` en 6 modales (con `onCloseRef` estable), `OnboardingCard` saltable en inicio, `DELETE /api/v1/account/me`, `AccountSecurityCard` y limpieza de historial/pestañas del Playground al cerrar sesión. |
-| **27** | **Entrevistas Técnicas SQL v2** | ✅ Lista en Rama | `feat/phase-27-technical-interviews-v2` | Banco ampliado a 18 retos (6 por nivel), rotación inteligente sin repetición inmediata (`10_interview_v2_rotation.sql`), rúbrica AST (`quality.py`) y post-mortem conectado al currículum (`Repasar: ...`). |
+| **27** | **Entrevistas Técnicas SQL v2** | ✅ Concluida | `main` (vía `feat/phase-27-technical-interviews-v2`) | Banco ampliado a 18 retos (6 por nivel), rotación inteligente sin repetición inmediata (`10_interview_v2_rotation.sql`), rúbrica AST (`quality.py`) y post-mortem conectado al currículum (`Repasar: ...`). |
 
 ---
 
