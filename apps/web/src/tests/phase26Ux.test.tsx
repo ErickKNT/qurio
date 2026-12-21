@@ -176,6 +176,34 @@ describe('useFocusTrap', () => {
       expect(trigger).toHaveFocus();
     });
   });
+
+  it('mantiene el foco en el input al escribir aunque onClose cambie de referencia en cada render', () => {
+    const FormDialog: React.FC = () => {
+      const [text, setText] = React.useState('');
+      const ref = useRef<HTMLDivElement>(null);
+      useFocusTrap(true, ref, () => {});
+      return (
+        <div ref={ref} role="dialog" aria-modal="true" tabIndex={-1}>
+          <button type="button" aria-label="Cerrar">X</button>
+          <input
+            aria-label="Correo"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </div>
+      );
+    };
+
+    render(<FormDialog />);
+    const input = screen.getByLabelText('Correo');
+    input.focus();
+    expect(input).toHaveFocus();
+
+    fireEvent.change(input, { target: { value: 'a' } });
+    fireEvent.change(input, { target: { value: 'ab' } });
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('ab');
+  });
 });
 
 describe('clearUserSessionStorage', () => {
