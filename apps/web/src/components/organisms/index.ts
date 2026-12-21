@@ -20,3 +20,4 @@ export * from './CertificateVerifyView/CertificateVerifyView';
 export * from './DashboardHomeView/DashboardHomeView';
 export * from './DesignSystemShowcase/DesignSystemShowcase';
 export * from './ExerciseHeaderBar/ExerciseHeaderBar';
+export * from './ErrorBoundary/ErrorBoundary';

@@ -600,6 +600,7 @@ export const SqlPlaygroundView: React.FC<SqlPlaygroundViewProps> = ({
               rows={executionResult?.rows || []}
               error={executionResult?.error}
               isPlayground={true}
+              onRetry={() => void handleExecute()}
               isExpanded={isResultsExpanded}
               onToggleExpand={() => setIsResultsExpanded((prev) => !prev)}
               className="h-full"

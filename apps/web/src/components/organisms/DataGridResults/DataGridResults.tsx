@@ -14,10 +14,14 @@ import {
   Lock,
   Maximize2,
   Minimize2,
+  Download,
+  RefreshCw,
+  Lightbulb,
 } from 'lucide-react';
 import { ColumnInfo, DiffResult } from '@/types';
 import { Badge } from '@/components/atoms/Badge/Badge';
 import { Button } from '@/components/atoms/Button/Button';
+import { exportResultsAsCsv, exportResultsAsJson } from '@/lib/exportResults';
 import { formatSqlProse } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -37,6 +41,7 @@ export interface DataGridResultsProps {
   failedAttemptsCount?: number;
   isSolutionRevealed?: boolean;
   onOpenRevealModal?: () => void;
+  onRetry?: () => void;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   className?: string;
@@ -58,6 +63,7 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
   failedAttemptsCount = 0,
   isSolutionRevealed = false,
   onOpenRevealModal,
+  onRetry,
   isExpanded = false,
   onToggleExpand,
   className,
@@ -155,6 +161,41 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
             <Badge variant="error" size="sm" dot>
               ERROR DE EJECUCIÓN
             </Badge>
+          )}
+
+          {isPlayground && status === 'SUCCESS' && rows.length > 0 && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  exportResultsAsCsv(
+                    normalizedColumns.map((c) => c.name),
+                    rows
+                  )
+                }
+                title="Exportar resultados a CSV"
+                aria-label="Exportar resultados a CSV"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border-subtle/70 bg-surface-card/60 text-content-muted hover:text-content-primary hover:border-cyan-accent/50 transition-colors"
+              >
+                <Download className="w-3 h-3" />
+                <span>CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  exportResultsAsJson(
+                    normalizedColumns.map((c) => c.name),
+                    rows
+                  )
+                }
+                title="Exportar resultados a JSON"
+                aria-label="Exportar resultados a JSON"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border-subtle/70 bg-surface-card/60 text-content-muted hover:text-content-primary hover:border-cyan-accent/50 transition-colors"
+              >
+                <Download className="w-3 h-3" />
+                <span>JSON</span>
+              </button>
+            </div>
           )}
 
           {onToggleExpand && (
@@ -275,9 +316,22 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
             <pre className="text-xs text-error/90 bg-canvas/70 p-3 rounded-lg border border-border-subtle whitespace-pre-wrap break-words leading-relaxed">
               {error || 'Error desconocido al procesar la sentencia en el motor SQL.'}
             </pre>
-            <span className="text-[11px] text-content-muted">
-              💡 Revisa la sintaxis de las palabras reservadas, comas y nombres exactos de las columnas en el esquema.
-            </span>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-[11px] text-content-muted">
+                💡 Revisa la sintaxis de las palabras reservadas, comas y nombres exactos de las columnas en el esquema.
+              </span>
+              {onRetry && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onRetry}
+                  leftIcon={<RefreshCw className="w-3 h-3" />}
+                  className="shrink-0"
+                >
+                  Reintentar consulta
+                </Button>
+              )}
+            </div>
 
             {/* Asistente pedagógico tras intentos fallidos */}
             {!isPlayground && !isSolutionRevealed && (
@@ -328,6 +382,20 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
               </p>
             )}
 
+            {diff.diagnostic_hint && (
+              <div className="p-3 rounded-lg bg-cyan-accent/10 border border-cyan-accent/30 flex items-start gap-2.5">
+                <Lightbulb className="w-4 h-4 text-cyan-accent shrink-0 mt-0.5" />
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[10px] uppercase tracking-wider font-mono font-bold text-cyan-accent">
+                    Diagnóstico sugerido
+                  </span>
+                  <p className="text-xs font-sans text-content-primary leading-relaxed">
+                    {formatSqlProse(diff.diagnostic_hint)}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Asistente pedagógico tras discrepancias reiteradas */}
             {!isPlayground && !isSolutionRevealed && failedAttemptsCount >= 2 && onOpenRevealModal && (
               <div className="p-2.5 rounded-lg bg-amber-streak/10 border border-amber-streak/30 flex items-center justify-between gap-3 text-xs">
@@ -362,6 +430,92 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
                 <div className="text-[10px] text-content-muted mt-2">Tus filas devueltas: {diff.actual_row_count}</div>
               </div>
             </div>
+
+            {(diff.sample_expected_rows.length > 0 || diff.sample_actual_rows.length > 0) && (
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 mt-1">
+                <div className="rounded-lg bg-canvas border border-emerald/25 overflow-hidden">
+                  <div className="px-3 py-1.5 bg-emerald/10 border-b border-emerald/20 text-[10px] font-mono uppercase tracking-wider text-emerald font-semibold">
+                    Resultado esperado (muestra)
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse font-mono text-[11px]">
+                      <thead className="bg-surface border-b border-border-subtle/60">
+                        <tr>
+                          {diff.expected_columns.map((col, idx) => (
+                            <th key={idx} className="py-1.5 px-2.5 text-content-secondary font-semibold whitespace-nowrap">
+                              {col}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border-subtle/30">
+                        {diff.sample_expected_rows.length === 0 ? (
+                          <tr>
+                            <td colSpan={Math.max(1, diff.expected_columns.length)} className="py-3 px-2.5 text-content-muted italic text-center">
+                              (sin filas)
+                            </td>
+                          </tr>
+                        ) : (
+                          diff.sample_expected_rows.map((row, rIdx) => (
+                            <tr key={rIdx}>
+                              {row.map((cell, cIdx) => (
+                                <td key={cIdx} className="py-1.5 px-2.5 text-content-primary whitespace-nowrap">
+                                  {cell === null ? <span className="italic text-content-muted">NULL</span> : String(cell)}
+                                </td>
+                              ))}
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="rounded-lg bg-canvas border border-amber-streak/25 overflow-hidden">
+                  <div className="px-3 py-1.5 bg-amber-streak/10 border-b border-amber-streak/20 text-[10px] font-mono uppercase tracking-wider text-amber-streak font-semibold">
+                    Tu resultado (muestra)
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse font-mono text-[11px]">
+                      <thead className="bg-surface border-b border-border-subtle/60">
+                        <tr>
+                          {diff.actual_columns.map((col, idx) => (
+                            <th key={idx} className="py-1.5 px-2.5 text-content-secondary font-semibold whitespace-nowrap">
+                              {col}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border-subtle/30">
+                        {diff.sample_actual_rows.length === 0 ? (
+                          <tr>
+                            <td colSpan={Math.max(1, diff.actual_columns.length)} className="py-3 px-2.5 text-content-muted italic text-center">
+                              (sin filas)
+                            </td>
+                          </tr>
+                        ) : (
+                          diff.sample_actual_rows.map((row, rIdx) => {
+                            const expectedRow = diff.sample_expected_rows[rIdx];
+                            const differs =
+                              expectedRow !== undefined &&
+                              JSON.stringify(row) !== JSON.stringify(expectedRow);
+                            return (
+                              <tr key={rIdx} className={cn(differs && 'bg-amber-streak/10')}>
+                                {row.map((cell, cIdx) => (
+                                  <td key={cIdx} className="py-1.5 px-2.5 text-content-primary whitespace-nowrap">
+                                    {cell === null ? <span className="italic text-content-muted">NULL</span> : String(cell)}
+                                  </td>
+                                ))}
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="flex justify-end mt-2">
               <Button

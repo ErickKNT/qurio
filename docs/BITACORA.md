@@ -6,13 +6,13 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Fase 24 — Hardening de Seguridad y CI (`security/phase-24-hardening-and-ci`) — Completada (pendiente de push/merge a `main`)**  
-* **Próxima Fase:** **Fase 25 — Resiliencia de UI y Experiencia en Workspace** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
-* **Rama Git Activa:** `security/phase-24-hardening-and-ci`  
+* **Fase Actual:** **Fase 25 — Resiliencia de UI y Experiencia en Workspace (`feat/phase-25-ui-resilience-and-workspace-ux`) — Completada (pendiente de push/merge a `main`)**  
+* **Próxima Fase:** **Fase 26 — Onboarding, Autogestión de Cuenta y Accesibilidad** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
+* **Rama Git Activa:** `feat/phase-25-ui-resilience-and-workspace-ux` (creada sobre `security/phase-24-hardening-and-ci`)  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
-  * API FastAPI (`apps/api`): **100% Verificado en vivo** — Suite completa `pytest apps/api/tests -v` (**122/122 aprobadas, 0 fallidas, 0 errores**).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **89 pruebas en Vitest** (`12` archivos, `89/89 passed`), y build de producción `dist/` limpio (**2,317 módulos, 0 errores TypeScript**).
+  * API FastAPI (`apps/api`): **100% Verificado** — En Fase 24 suite completa **122/122 aprobadas**; en Fase 25 suites `test_evaluator.py`, `test_security.py` y `test_auth.py` **54/54 aprobadas** (`0.23s`).
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **95 pruebas en Vitest** (`13` archivos, `95/95 passed`), y build de producción `dist/` limpio (**2,319 módulos, 0 errores TypeScript**).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
   * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql` y `09_operational_security_persistence.sql` aplicadas y confirmadas.
 
@@ -48,6 +48,7 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 | **22** | **Pulido de Movimiento UI & Skeleton Loaders** | ✅ Concluida | `feat/ui-motion-polish` / `feat/skeleton-loaders` | Tokens de easing, `@starting-style`, *hold-to-confirm* (`1500ms`), átomo `Skeleton` y loaders estructurales en vistas/modales. |
 | **23** | **Saneamiento Técnico, E2E y Sincronización** | ✅ Concluida | `fix/tech-debt-e2e-and-sync` | Actualización de `pilot_e2e_suite.mjs` (**19/19**), validación en vivo de `interview_saas` en Docker, actualización de `BITACORA.md` y Graphify. |
 | **24** | **Hardening de Seguridad y CI** | ✅ Lista en Rama | `security/phase-24-hardening-and-ci` | Anti-spoofing `X-Forwarded-For`, cleanup periódico de rate limit, `ALLOW_HS256_TOKENS=False`, CORS/HSTS/docs restringidos, AST hardening (`generate_series`, catálogos PG16, `strip_sql_comments`), persistencia SQL `09_operational_security_persistence.sql`, `typecheck` y CI en GitHub Actions. |
+| **25** | **Resiliencia de UI y Experiencia en Workspace** | ✅ Lista en Rama | `feat/phase-25-ui-resilience-and-workspace-ux` | `ErrorBoundary` global tematizado, botón `Reintentar consulta` en errores SQL, diagnóstico pedagógico determinista (`diagnostic_code`/`diagnostic_hint`), tablas comparativas lado a lado en `DataGridResults` y exportación CSV (RFC 4180) / JSON en Playground. |
 
 ---
 
@@ -2104,3 +2105,26 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Verificación Ejecutada:**
   * **Backend completo en vivo (`qurio-postgres-sandbox` activo):** **122/122 aprobadas, 0 fallidas, 0 errores** (`77.07s`) tras alinear las 6 aserciones de copy humanizado en [`test_integration.py`](../apps/api/tests/test_integration.py) y evitar el cierre cross-loop del pool en [`test_interviews.py`](../apps/api/tests/test_interviews.py).
   * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **12 archivos / 89 pruebas aprobadas**, build limpio (**2,317 módulos**, 7.46s).
+
+---
+
+### Entrada 75: Fase 2 de Pulido — Resiliencia de UI y Experiencia en Workspace (`feat/phase-25-ui-resilience-and-workspace-ux`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/phase-25-ui-resilience-and-workspace-ux` (creada sobre `security/phase-24-hardening-and-ci`)
+* **Entregables Implementados:**
+  1. **Diagnóstico Semántico Pedagógico Determinista:**
+     * [`apps/api/app/modules/runner/schemas.py`](../apps/api/app/modules/runner/schemas.py) y [`apps/web/src/types/index.ts`](../apps/web/src/types/index.ts): campos opcionales retrocompatibles `diagnostic_code` y `diagnostic_hint` en `DiffResult`.
+     * [`apps/api/app/modules/runner/evaluator.py`](../apps/api/app/modules/runner/evaluator.py): `_diagnose_semantic_mismatch()` clasifica causas frecuentes (`COLUMN_ALIAS_MISMATCH`, `DUPLICATE_ROWS`, `MISSING_NULL_JOIN_ROWS`, `MISSING_ROWS`, `EXTRA_ROWS`, `WRONG_ROW_ORDER`, `VALUE_MISMATCH`) sin llamadas a LLMs.
+  2. **Resiliencia de UI (`ErrorBoundary` + Reintento):**
+     * [`apps/web/src/components/organisms/ErrorBoundary/ErrorBoundary.tsx`](../apps/web/src/components/organisms/ErrorBoundary/ErrorBoundary.tsx): límite de error global bajo *Terminal Glow Minimal* con recuperación (`Reintentar` y `Volver al inicio`), conectado en [`apps/web/src/main.tsx`](../apps/web/src/main.tsx).
+     * Botón `Reintentar consulta` en estado `ERROR` de [`DataGridResults.tsx`](../apps/web/src/components/organisms/DataGridResults/DataGridResults.tsx), conectado en [`App.tsx`](../apps/web/src/App.tsx) y [`SqlPlaygroundView.tsx`](../apps/web/src/components/organisms/SqlPlaygroundView/SqlPlaygroundView.tsx).
+  3. **Comparativa Visual Lado a Lado y Exportación CSV/JSON:**
+     * [`apps/web/src/lib/exportResults.ts`](../apps/web/src/lib/exportResults.ts): `buildCsvContent()` (RFC 4180), `buildJsonContent()`, `exportResultsAsCsv()` y `exportResultsAsJson()`.
+     * [`DataGridResults.tsx`](../apps/web/src/components/organisms/DataGridResults/DataGridResults.tsx): botones `CSV` / `JSON` en modo Playground con éxito y filas; bloque *Diagnóstico sugerido* y muestras lado a lado (`Resultado esperado (muestra)` vs `Tu resultado (muestra)`) con resaltado de filas discrepantes.
+  4. **Pruebas Nuevas:**
+     * [`apps/api/tests/test_evaluator.py`](../apps/api/tests/test_evaluator.py): `test_evaluator_diagnostic_codes_and_hints`.
+     * [`apps/web/src/tests/workspaceUx.test.tsx`](../apps/web/src/tests/workspaceUx.test.tsx): 6 pruebas cubriendo `ErrorBoundary`, `exportResults` y `DataGridResults`.
+* **Verificación Ejecutada:**
+  * **Backend (`test_evaluator`, `test_security`, `test_auth`):** **54/54 aprobadas** (`0.23s`).
+  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **13 archivos / 95 pruebas aprobadas**, build limpio (**2,319 módulos**, `7.39s`).

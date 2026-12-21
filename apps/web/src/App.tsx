@@ -406,6 +406,11 @@ export const App: React.FC = () => {
               failedAttemptsCount={failedAttemptsByExercise[activeExercise.id] || 0}
               isSolutionRevealed={Boolean(revealedSolutions[activeExercise.id])}
               onOpenRevealModal={() => setIsRevealModalOpen(true)}
+              onRetry={
+                isTrialResult
+                  ? () => void handleRunExerciseTrial()
+                  : () => void handleExecuteSolution()
+              }
               isExpanded={isResultsExpanded}
               onToggleExpand={() => setIsResultsExpanded((prev) => !prev)}
             />

@@ -114,6 +114,84 @@ def inspect_pedagogical_requirements(
     return True, None
 
 
+def _diagnose_semantic_mismatch(
+    student_result: ExecutionResult,
+    expected_result: ExecutionResult,
+    check_order: bool,
+    enforce_scale: bool,
+    mismatch_stage: str,
+) -> Tuple[Optional[str], Optional[str]]:
+    """
+    Genera un diagnóstico pedagógico determinista a partir del resultado del estudiante
+    y el resultado esperado (sin llamadas externas a LLM).
+    """
+    norm_student = [
+        row_to_comparable_tuple(r, enforce_scale=enforce_scale)
+        for r in student_result.rows
+    ]
+    norm_expected = [
+        row_to_comparable_tuple(r, enforce_scale=enforce_scale)
+        for r in expected_result.rows
+    ]
+
+    if mismatch_stage == "column_names":
+        expected_cols = [c.name for c in expected_result.columns]
+        data_matches = (
+            norm_student == norm_expected
+            if check_order
+            else Counter(norm_student) == Counter(norm_expected)
+        )
+        if data_matches:
+            return (
+                "COLUMN_ALIAS_MISMATCH",
+                f"Los datos coinciden, pero los nombres de columna no. Usa alias AS para proyectar exactamente: {', '.join(expected_cols)}.",
+            )
+        return (
+            "COLUMN_NAME_MISMATCH",
+            "Revisa el orden y los alias AS de las columnas solicitadas en la consigna.",
+        )
+
+    if mismatch_stage == "row_count":
+        student_set = set(norm_student)
+        expected_set = set(norm_expected)
+        if student_result.row_count > expected_result.row_count and student_set == expected_set:
+            return (
+                "DUPLICATE_ROWS",
+                "Tu consulta devuelve filas duplicadas sobre el conjunto correcto. Revisa si necesitas SELECT DISTINCT o ajustar la condición ON de tu JOIN.",
+            )
+        if student_result.row_count < expected_result.row_count:
+            missing_rows = expected_set - student_set
+            if any(None in row for row in missing_rows):
+                return (
+                    "MISSING_NULL_JOIN_ROWS",
+                    "Faltan registros con valores NULL (sin coincidencia en la tabla relacionada). Revisa si usaste INNER JOIN en lugar de LEFT JOIN.",
+                )
+            missing = expected_result.row_count - student_result.row_count
+            return (
+                "MISSING_ROWS",
+                f"Faltan {missing} filas respecto al resultado esperado. Revisa tus filtros WHERE, HAVING o cláusula LIMIT.",
+            )
+        extra = student_result.row_count - expected_result.row_count
+        return (
+            "EXTRA_ROWS",
+            f"Sobran {extra} filas que no cumplen las condiciones del reto. Revisa tus filtros WHERE / HAVING o condiciones de unión.",
+        )
+
+    if mismatch_stage == "order":
+        return (
+            "WRONG_ROW_ORDER",
+            "Las filas y valores coinciden exactamente con la solución, pero el orden es distinto. Revisa tu cláusula ORDER BY (columna y dirección ASC/DESC).",
+        )
+
+    if mismatch_stage == "content":
+        return (
+            "VALUE_MISMATCH",
+            "La cantidad de filas coincide, pero algunos valores difieren. Verifica cálculos, filtros condicionales o condiciones de agregación.",
+        )
+
+    return None, None
+
+
 def evaluate_solution(
     student_result: ExecutionResult,
     expected_result: ExecutionResult,
@@ -166,6 +244,9 @@ def evaluate_solution(
 
     # 3. Validación de nombres de columnas
     if student_col_names != expected_col_names:
+        diag_code, diag_hint = _diagnose_semantic_mismatch(
+            student_result, expected_result, check_order, enforce_scale, "column_names"
+        )
         return EvaluationResponse(
             status=EvaluationStatus.FAILED,
             execution_time_ms=student_result.execution_time_ms,
@@ -180,12 +261,17 @@ def evaluate_solution(
                 actual_row_count=student_result.row_count,
                 sample_expected_rows=expected_result.rows[:5],
                 sample_actual_rows=student_result.rows[:5],
+                diagnostic_code=diag_code,
+                diagnostic_hint=diag_hint,
             ),
             message="Verifica los nombres o alias de las columnas solicitadas en la consigna.",
         )
 
     # 4. Validación de cantidad de registros devueltos
     if student_result.row_count != expected_result.row_count:
+        diag_code, diag_hint = _diagnose_semantic_mismatch(
+            student_result, expected_result, check_order, enforce_scale, "row_count"
+        )
         return EvaluationResponse(
             status=EvaluationStatus.FAILED,
             execution_time_ms=student_result.execution_time_ms,
@@ -200,6 +286,8 @@ def evaluate_solution(
                 actual_row_count=student_result.row_count,
                 sample_expected_rows=expected_result.rows[:5],
                 sample_actual_rows=student_result.rows[:5],
+                diagnostic_code=diag_code,
+                diagnostic_hint=diag_hint,
             ),
             message="El conjunto de datos devuelto tiene una cantidad de filas diferente a la esperada. Revisa los filtros WHERE o las condiciones de unión JOIN.",
         )
@@ -217,6 +305,10 @@ def evaluate_solution(
     if check_order:
         for idx, (s_row, e_row) in enumerate(zip(norm_student_rows, norm_expected_rows)):
             if s_row != e_row:
+                stage = "order" if Counter(norm_student_rows) == Counter(norm_expected_rows) else "content"
+                diag_code, diag_hint = _diagnose_semantic_mismatch(
+                    student_result, expected_result, check_order, enforce_scale, stage
+                )
                 return EvaluationResponse(
                     status=EvaluationStatus.FAILED,
                     execution_time_ms=student_result.execution_time_ms,
@@ -231,6 +323,8 @@ def evaluate_solution(
                         actual_row_count=student_result.row_count,
                         sample_expected_rows=expected_result.rows[:5],
                         sample_actual_rows=student_result.rows[:5],
+                        diagnostic_code=diag_code,
+                        diagnostic_hint=diag_hint,
                     ),
                     message="El orden o los valores de los registros no coinciden con la solución esperada. Verifica tu cláusula ORDER BY.",
                 )
@@ -239,6 +333,9 @@ def evaluate_solution(
         expected_counter = Counter(norm_expected_rows)
 
         if student_counter != expected_counter:
+            diag_code, diag_hint = _diagnose_semantic_mismatch(
+                student_result, expected_result, check_order, enforce_scale, "content"
+            )
             return EvaluationResponse(
                 status=EvaluationStatus.FAILED,
                 execution_time_ms=student_result.execution_time_ms,
@@ -253,6 +350,8 @@ def evaluate_solution(
                     actual_row_count=student_result.row_count,
                     sample_expected_rows=expected_result.rows[:5],
                     sample_actual_rows=student_result.rows[:5],
+                    diagnostic_code=diag_code,
+                    diagnostic_hint=diag_hint,
                 ),
                 message="Algunos registros devueltos no corresponden con el resultado correcto. Revisa tus filtros condicionales.",
             )

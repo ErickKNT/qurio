@@ -294,3 +294,55 @@ def test_evaluator_pedagogical_ast_enforces_dml_and_ddl_root_and_returning():
     assert "UNIQUE" in res_non_unique.diff.reason
 
 
+def test_evaluator_diagnostic_codes_and_hints():
+    """Verifica diagnósticos pedagógicos deterministas para errores frecuentes de SQL."""
+    # 1. Alias de columna distinto pero mismos datos
+    student_alias = make_result(["nombre", "valor"], [["A", 10], ["B", 20]])
+    expected_alias = make_result(["nombre_producto", "precio"], [["A", 10], ["B", 20]])
+    res_alias = evaluate_solution(student_alias, expected_alias)
+    assert res_alias.diff is not None
+    assert res_alias.diff.diagnostic_code == "COLUMN_ALIAS_MISMATCH"
+    assert "AS" in (res_alias.diff.diagnostic_hint or "")
+
+    # 2. Filas duplicadas sobre el conjunto correcto
+    student_dup = make_result(["ciudad"], [["Madrid"], ["Madrid"], ["CDMX"]])
+    expected_dup = make_result(["ciudad"], [["Madrid"], ["CDMX"]])
+    res_dup = evaluate_solution(student_dup, expected_dup)
+    assert res_dup.diff is not None
+    assert res_dup.diff.diagnostic_code == "DUPLICATE_ROWS"
+    assert "DISTINCT" in (res_dup.diff.diagnostic_hint or "")
+
+    # 3. Filas faltantes con valores NULL (INNER JOIN vs LEFT JOIN)
+    student_inner = make_result(["cliente", "pedido_id"], [["Ana", 1]])
+    expected_left = make_result(["cliente", "pedido_id"], [["Ana", 1], ["Luis", None]])
+    res_left = evaluate_solution(student_inner, expected_left)
+    assert res_left.diff is not None
+    assert res_left.diff.diagnostic_code == "MISSING_NULL_JOIN_ROWS"
+    assert "LEFT JOIN" in (res_left.diff.diagnostic_hint or "")
+
+    # 4. Orden incorrecto con mismos datos
+    student_order = make_result(["id"], [[2], [1]])
+    expected_order = make_result(["id"], [[1], [2]])
+    res_order = evaluate_solution(student_order, expected_order, check_order=True)
+    assert res_order.diff is not None
+    assert res_order.diff.diagnostic_code == "WRONG_ROW_ORDER"
+    assert "ORDER BY" in (res_order.diff.diagnostic_hint or "")
+
+    # 5. Filas faltantes / sobrantes genéricas
+    res_missing = evaluate_solution(
+        make_result(["id"], [[1]]),
+        make_result(["id"], [[1], [2], [3]]),
+    )
+    assert res_missing.diff is not None
+    assert res_missing.diff.diagnostic_code == "MISSING_ROWS"
+    assert "2 filas" in (res_missing.diff.diagnostic_hint or "")
+
+    res_extra = evaluate_solution(
+        make_result(["id"], [[1], [2], [3]]),
+        make_result(["id"], [[1], [2]]),
+    )
+    assert res_extra.diff is not None
+    assert res_extra.diff.diagnostic_code == "EXTRA_ROWS"
+    assert "1 filas" in (res_extra.diff.diagnostic_hint or "")
+
+
