@@ -7,6 +7,7 @@ export interface OnboardingCardProps {
   onExploreIntermediate: () => void;
   onStartInterviews: () => void;
   onDismiss: () => void;
+  onStartTour?: () => void;
 }
 
 export const OnboardingCard: React.FC<OnboardingCardProps> = ({
@@ -15,6 +16,7 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
   onExploreIntermediate,
   onStartInterviews,
   onDismiss,
+  onStartTour,
 }) => {
   const paths = [
     {
@@ -62,15 +64,28 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
             ¿Por dónde quieres empezar?
           </h2>
         </div>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Ocultar guía de inicio"
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-content-muted hover:text-content-primary hover:bg-surface-card transition-colors shrink-0"
-        >
-          <span className="hidden sm:inline">Ocultar</span>
-          <X className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onStartTour && (
+            <button
+              type="button"
+              onClick={onStartTour}
+              aria-label="Ver recorrido"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium text-primary bg-primary/10 hover:bg-primary/15 border border-primary/25 transition-colors"
+            >
+              <Compass className="w-3.5 h-3.5 shrink-0" />
+              <span>Ver recorrido</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Ocultar guía de inicio"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-content-muted hover:text-content-primary hover:bg-surface-card transition-colors shrink-0"
+          >
+            <span className="hidden sm:inline">Ocultar</span>
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

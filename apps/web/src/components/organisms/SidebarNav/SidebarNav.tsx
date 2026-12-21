@@ -135,7 +135,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         </div>
 
         {/* Navigation Items */}
-        <nav className="p-2.5 flex flex-col gap-1">
+        <nav data-tour="sidebar-nav" className="p-2.5 flex flex-col gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPath === item.id;

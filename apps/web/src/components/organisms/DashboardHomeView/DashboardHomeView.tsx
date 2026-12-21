@@ -48,6 +48,7 @@ export interface DashboardHomeViewProps {
   onNavigate: (path: AppPath) => void;
   onOpenAuth: () => void;
   onOpenMethodology: () => void;
+  onStartTour?: () => void;
 }
 
 export const DashboardHomeView: React.FC<DashboardHomeViewProps> = ({
@@ -66,6 +67,7 @@ export const DashboardHomeView: React.FC<DashboardHomeViewProps> = ({
   onNavigate,
   onOpenAuth,
   onOpenMethodology,
+  onStartTour,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'components'>('overview');
   const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(() => {
@@ -88,7 +90,10 @@ export const DashboardHomeView: React.FC<DashboardHomeViewProps> = ({
   return (
     <div className="flex flex-col gap-8 pb-12">
       {/* Banner de Bienvenida y Rendimiento del Sandbox */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-surface via-surface to-primary/[0.04] p-6 sm:p-7 border border-border-subtle/80 shadow-md">
+      <section
+        data-tour="dashboard-hero"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-surface via-surface to-primary/[0.04] p-6 sm:p-7 border border-border-subtle/80 shadow-md"
+      >
         <div className="absolute -right-16 -top-20 w-80 h-80 rounded-full bg-primary/[0.07] dark:bg-primary/[0.12] blur-3xl pointer-events-none" />
         <div className="absolute right-72 -bottom-20 w-64 h-64 rounded-full bg-cyan-accent/[0.05] dark:bg-cyan-accent/[0.08] blur-3xl pointer-events-none" />
 
@@ -276,6 +281,7 @@ export const DashboardHomeView: React.FC<DashboardHomeViewProps> = ({
           onExploreIntermediate={() => onNavigate('tracks')}
           onStartInterviews={() => onNavigate('interviews')}
           onDismiss={handleDismissOnboarding}
+          onStartTour={onStartTour}
         />
       )}
 

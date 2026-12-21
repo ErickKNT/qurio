@@ -773,7 +773,7 @@ describe('Qurio UX, ER, Guías y Referencia SQL', () => {
     expect(screen.getByText(/240 pistas progresivas/i)).toBeInTheDocument();
   });
 
-  it('TopHeader en modo invitado oculta la campana y prioriza Crear cuenta sobre Iniciar sesión', () => {
+  it('TopHeader no renderiza botón de notificaciones y en modo invitado prioriza Crear cuenta sobre Iniciar sesión', () => {
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: vi.fn().mockImplementation((query: string) => ({

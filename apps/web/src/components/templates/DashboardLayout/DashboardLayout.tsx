@@ -18,6 +18,7 @@ export interface DashboardLayoutProps {
   isFullBleed?: boolean;
   onOpenSearch?: () => void;
   onOpenAuth?: (mode?: AuthMode) => void;
+  onStartTour?: () => void;
   children: React.ReactNode;
 }
 
@@ -28,6 +29,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   isFullBleed = false,
   onOpenSearch,
   onOpenAuth,
+  onStartTour,
   children,
 }) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -79,6 +81,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             onOpenPlayground={() => onNavigate('playground')}
             onOpenSearch={onOpenSearch}
             onOpenAuth={onOpenAuth}
+            onStartTour={onStartTour}
           />
 
           <main
