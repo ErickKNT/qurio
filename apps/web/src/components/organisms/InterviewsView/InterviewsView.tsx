@@ -8,12 +8,14 @@ export interface InterviewsViewProps {
   isAuthenticated: boolean;
   onOpenAuth: () => void;
   onInterviewActiveChange?: (isActive: boolean) => void;
+  onSelectTrack?: (trackSlug: string) => void;
 }
 
 export const InterviewsView: React.FC<InterviewsViewProps> = ({
   isAuthenticated,
   onOpenAuth,
   onInterviewActiveChange,
+  onSelectTrack,
 }) => {
   const {
     templates,
@@ -85,6 +87,7 @@ export const InterviewsView: React.FC<InterviewsViewProps> = ({
         session={activeSession}
         onBackToLobby={backToLobby}
         onRetryTemplate={startSession}
+        onSelectTrack={onSelectTrack}
       />
     );
   }

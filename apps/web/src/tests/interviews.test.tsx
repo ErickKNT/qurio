@@ -195,4 +195,38 @@ describe('Módulo de Entrevistas Técnicas SQL', () => {
       vi.useRealTimers();
     }
   });
+
+  it('muestra notas de calidad AST y botón de repaso curricular en el post-mortem', () => {
+    const onSelectTrack = vi.fn();
+    render(
+      <InterviewPostMortemView
+        session={{
+          ...MOCK_SESSION_IN_PROGRESS,
+          status: 'completed',
+          score: 0,
+          passed_count: 0,
+          total_challenges: 1,
+          challenges: [
+            {
+              ...MOCK_SESSION_IN_PROGRESS.challenges[0],
+              passed: false,
+              failed_attempts: 1,
+              last_sql: 'SELECT * FROM cuentas;',
+              quality_notes: ['Evita SELECT * en entrevistas: proyecta explícitamente las columnas requeridas.'],
+              recommended_track_slug: 'relational-sql',
+              recommended_module_label: 'LEFT JOIN y Detección de Ausencias',
+            },
+          ],
+        }}
+        onBackToLobby={vi.fn()}
+        onRetryTemplate={vi.fn()}
+        onSelectTrack={onSelectTrack}
+      />
+    );
+
+    expect(screen.getByText(/Calidad de consulta \(AST\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Evita SELECT \*/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Repasar: LEFT JOIN y Detección de Ausencias/i }));
+    expect(onSelectTrack).toHaveBeenCalledWith('relational-sql');
+  });
 });

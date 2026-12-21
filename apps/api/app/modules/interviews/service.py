@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import logging
+import random
 from typing import Dict, List, Optional, Tuple
 import uuid
 
@@ -10,9 +11,11 @@ from app.core.config import settings
 from app.modules.interviews.catalog import (
     CHALLENGES_BY_ID,
     TEMPLATES_BY_ID,
+    InterviewChallengeDefinition,
     InterviewTemplateDefinition,
     get_template_summaries,
 )
+from app.modules.interviews.quality import analyze_sql_quality
 from app.modules.interviews.schemas import (
     InterviewChallengePublic,
     InterviewRunResponse,
@@ -284,19 +287,74 @@ def _row_to_summary(row: dict) -> InterviewSessionSummary:
     )
 
 
+def _resolve_session_challenges(
+    row: dict, tpl: InterviewTemplateDefinition
+) -> List[InterviewChallengeDefinition]:
+    raw_ids = row.get("challenge_ids")
+    if isinstance(raw_ids, list) and raw_ids:
+        by_id = {ch.id: ch for ch in tpl.challenges}
+        resolved = [by_id[cid] for cid in raw_ids if isinstance(cid, str) and cid in by_id]
+        if resolved:
+            return resolved
+    return list(tpl.challenges[: tpl.session_challenge_count])
+
+
+async def _select_rotated_challenge_ids(
+    user_id: str, tpl: InterviewTemplateDefinition
+) -> List[str]:
+    target_count = max(1, min(tpl.session_challenge_count, len(tpl.challenges)))
+    recent_rows = await _sb_get(
+        "interview_sessions",
+        {
+            "user_id": f"eq.{user_id}",
+            "template_id": f"eq.{tpl.id}",
+            "order": "started_at.desc",
+            "limit": "1",
+        },
+    )
+    if recent_rows is None:
+        local_matches = sorted(
+            [
+                r
+                for r in _LOCAL_SESSIONS.values()
+                if r["user_id"] == user_id and r["template_id"] == tpl.id
+            ],
+            key=lambda r: _parse_dt(r["started_at"]),
+            reverse=True,
+        )
+        recent_rows = local_matches[:1]
+
+    recent_ids = set()
+    if recent_rows:
+        last_row = recent_rows[0]
+        last_ids = last_row.get("challenge_ids")
+        if isinstance(last_ids, list) and last_ids:
+            recent_ids = {cid for cid in last_ids if isinstance(cid, str)}
+        else:
+            recent_ids = {ch.id for ch in tpl.challenges[:target_count]}
+
+    unseen = [ch.id for ch in tpl.challenges if ch.id not in recent_ids]
+    seen = [ch.id for ch in tpl.challenges if ch.id in recent_ids]
+    random.shuffle(unseen)
+    random.shuffle(seen)
+    return (unseen + seen)[:target_count]
+
+
 def _build_session_detail(row: dict, subs_map: Dict[str, dict]) -> InterviewSessionDetail:
     summary = _row_to_summary(row)
     tpl = _get_template_or_404(row["template_id"])
+    session_challenges = _resolve_session_challenges(row, tpl)
     is_finished = summary.status in ("completed", "expired")
     started_at = summary.started_at
     total_failed = 0
     challenges: List[InterviewChallengePublic] = []
 
-    for ch in tpl.challenges:
+    for idx, ch in enumerate(session_challenges):
         sub = subs_map.get(ch.id, {})
         passed = bool(sub.get("passed", False))
         failed = int(sub.get("failed_attempts", 0))
         total_failed += failed
+        last_sql = str(sub.get("last_sql", ""))
         seconds_to_pass: Optional[int] = None
         if passed and sub.get("first_passed_at"):
             passed_dt = _parse_dt(sub["first_passed_at"])
@@ -305,7 +363,7 @@ def _build_session_detail(row: dict, subs_map: Dict[str, dict]) -> InterviewSess
         challenges.append(
             InterviewChallengePublic(
                 id=ch.id,
-                order=ch.order,
+                order=idx + 1,
                 title=ch.title,
                 prompt=ch.prompt,
                 skill_tag=ch.skill_tag,
@@ -314,11 +372,14 @@ def _build_session_detail(row: dict, subs_map: Dict[str, dict]) -> InterviewSess
                 passed=passed,
                 attempts_count=int(sub.get("attempts_count", 0)),
                 failed_attempts=failed,
-                last_sql=str(sub.get("last_sql", "")),
+                last_sql=last_sql,
                 seconds_to_pass=seconds_to_pass,
                 feedback_note=_build_challenge_feedback(passed, failed, seconds_to_pass) if is_finished else None,
                 reference_solution=ch.solution_query if is_finished else None,
                 explanation=ch.explanation if is_finished else None,
+                quality_notes=analyze_sql_quality(last_sql, passed) if is_finished else [],
+                recommended_track_slug=ch.recommended_track_slug if is_finished else None,
+                recommended_module_label=ch.recommended_module_label if is_finished else None,
             )
         )
 
@@ -385,6 +446,7 @@ async def start_or_resume_session(user_id: str, template_id: str) -> InterviewSe
     duration_seconds = tpl.duration_minutes * 60
     expires_at = now + timedelta(seconds=duration_seconds)
     session_id = str(uuid.uuid4())
+    selected_ids = await _select_rotated_challenge_ids(user_id, tpl)
     new_row = {
         "id": session_id,
         "user_id": user_id,
@@ -397,10 +459,19 @@ async def start_or_resume_session(user_id: str, template_id: str) -> InterviewSe
         "elapsed_seconds": 0,
         "score": 0,
         "passed_count": 0,
-        "total_challenges": len(tpl.challenges),
+        "total_challenges": len(selected_ids),
+        "challenge_ids": selected_ids,
     }
     inserted = await _sb_insert("interview_sessions", new_row)
+    if inserted is None and _supabase_configured():
+        # Compatibilidad si la migración 10_interview_v2_rotation.sql aún no fue aplicada
+        legacy_row = {k: v for k, v in new_row.items() if k != "challenge_ids"}
+        inserted = await _sb_insert("interview_sessions", legacy_row)
+        if inserted is not None:
+            inserted["challenge_ids"] = selected_ids
     saved = inserted or new_row
+    if not saved.get("challenge_ids"):
+        saved["challenge_ids"] = selected_ids
     _LOCAL_SESSIONS[saved["id"]] = saved
     _LOCAL_SUBMISSIONS[saved["id"]] = {}
     return _build_session_detail(saved, {})
@@ -415,7 +486,8 @@ async def get_session_detail(user_id: str, session_id: str) -> InterviewSessionD
 
 def _assert_challenge_in_session(session_row: dict, challenge_id: str) -> None:
     tpl = _get_template_or_404(session_row["template_id"])
-    if not any(ch.id == challenge_id for ch in tpl.challenges):
+    session_challenges = _resolve_session_challenges(session_row, tpl)
+    if not any(ch.id == challenge_id for ch in session_challenges):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"El reto '{challenge_id}' no pertenece a este simulacro.",

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Clock, Eye, EyeOff, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2, Clock, Eye, EyeOff, RotateCcw, Sparkles, XCircle } from 'lucide-react';
 import { Badge } from '@/components/atoms/Badge/Badge';
 import { Button } from '@/components/atoms/Button/Button';
 import { formatSqlProse } from '@/lib/format';
@@ -9,6 +9,7 @@ export interface InterviewPostMortemViewProps {
   session: InterviewSessionDetail;
   onBackToLobby: () => void;
   onRetryTemplate: (templateId: string) => void;
+  onSelectTrack?: (trackSlug: string) => void;
 }
 
 function formatDuration(seconds: number): string {
@@ -21,6 +22,7 @@ export const InterviewPostMortemView: React.FC<InterviewPostMortemViewProps> = (
   session,
   onBackToLobby,
   onRetryTemplate,
+  onSelectTrack,
 }) => {
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const totalFailed = session.challenges.reduce((acc, ch) => acc + ch.failed_attempts, 0);
@@ -127,6 +129,33 @@ export const InterviewPostMortemView: React.FC<InterviewPostMortemViewProps> = (
                 <pre className="mt-1 overflow-x-auto rounded-lg border border-border-subtle/50 bg-surface-dim p-3 text-xs font-mono text-content-secondary">
                   {ch.last_sql}
                 </pre>
+              </div>
+            )}
+
+            {ch.quality_notes && ch.quality_notes.length > 0 && (
+              <div className="rounded-lg border border-cyan-accent/25 bg-cyan-accent/[0.06] p-3 space-y-1.5">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase text-cyan-accent font-semibold">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Calidad de consulta (AST)</span>
+                </p>
+                <ul className="space-y-1 text-xs text-content-secondary list-disc list-inside">
+                  {ch.quality_notes.map((note, idx) => (
+                    <li key={idx}>{note}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {(!ch.passed || ch.failed_attempts > 0) && ch.recommended_track_slug && onSelectTrack && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onSelectTrack(ch.recommended_track_slug!)}
+                  leftIcon={<BookOpen className="w-3.5 h-3.5 text-primary" />}
+                >
+                  Repasar: {ch.recommended_module_label || ch.skill_tag}
+                </Button>
               </div>
             )}
 

@@ -6,15 +6,15 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Fases 24–26 y Remediación Pedagógica fusionadas en `main`**  
-* **Próxima Fase:** **Fase 27 (Pendiente) — Entrevistas Técnicas v2 / Profundización de Producto** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
-* **Rama Git Activa:** `main` (con `security/phase-24-hardening-and-ci`, `feat/phase-25-ui-resilience-and-workspace-ux`, `fix/pedagogical-audit-remediation` y `feat/phase-26-onboarding-account-a11y` fusionadas y sincronizadas)  
+* **Fase Actual:** **Fase 27 — Entrevistas Técnicas SQL v2 (`feat/phase-27-technical-interviews-v2`) — Completada en rama (pendiente de migración `10` y merge a `main`)**  
+* **Próxima Fase:** **Fase 5 (Final) — Landing Pública/SEO, Analítica de Embudo y Monetización (Stripe)** (opcional antes: módulo `EXPLAIN ANALYZE` con dataset grande)  
+* **Rama Git Activa:** `feat/phase-27-technical-interviews-v2` (creada desde `main`)  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
-  * API FastAPI (`apps/api`): **100% Verificado** — Suite completa `pytest apps/api/tests -v` **122/122 aprobadas** (Fase 24); en Fase 26 `test_account.py`, `test_auth.py`, `test_security.py` y `test_evaluator.py` **58/58 aprobadas** (`0.64s`).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **102 pruebas en Vitest** (`14` archivos, `102/102 passed`), y build de producción `dist/` limpio (**2,322 módulos, 0 errores TypeScript**).
+  * API FastAPI (`apps/api`): **100% Verificado en vivo** — `test_interviews.py`, `test_security.py` y `test_evaluator.py` **52/52 aprobadas** (`4.65s`, incluyendo las 18 soluciones en `interview_saas`).
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **109 pruebas en Vitest** (`15` archivos, `109/109 passed`), y build de producción `dist/` limpio (**2,325 módulos, 0 errores TypeScript**).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
-  * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql` y `09_operational_security_persistence.sql` aplicadas y confirmadas.
+  * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql` y `09_operational_security_persistence.sql` aplicadas; **pendiente aplicar** `database/supabase/10_interview_v2_rotation.sql`.
 
 ---
 
@@ -50,6 +50,7 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 | **24** | **Hardening de Seguridad y CI** | ✅ Concluida | `main` (vía `security/phase-24-hardening-and-ci`) | Anti-spoofing `X-Forwarded-For`, cleanup periódico de rate limit, `ALLOW_HS256_TOKENS=False`, CORS/HSTS/docs restringidos, AST hardening (`generate_series`, catálogos PG16, `strip_sql_comments`), persistencia SQL `09_operational_security_persistence.sql`, `typecheck` y CI en GitHub Actions. |
 | **25** | **Resiliencia de UI y Experiencia en Workspace** | ✅ Concluida | `main` (vía `feat/phase-25-ui-resilience-and-workspace-ux`) | `ErrorBoundary` global tematizado, botón `Reintentar consulta` en errores SQL, diagnóstico pedagógico determinista (`diagnostic_code`/`diagnostic_hint`), tablas comparativas lado a lado en `DataGridResults` y exportación CSV (RFC 4180) / JSON en Playground. |
 | **26** | **Onboarding, Autogestión de Cuenta y Accesibilidad** | ✅ Concluida | `main` (vía `feat/phase-26-onboarding-account-a11y`) | Contraste WCAG AA dual (`--color-content-muted`), `useFocusTrap` en 6 modales (con `onCloseRef` estable), `OnboardingCard` saltable en inicio, `DELETE /api/v1/account/me`, `AccountSecurityCard` y limpieza de historial/pestañas del Playground al cerrar sesión. |
+| **27** | **Entrevistas Técnicas SQL v2** | ✅ Lista en Rama | `feat/phase-27-technical-interviews-v2` | Banco ampliado a 18 retos (6 por nivel), rotación inteligente sin repetición inmediata (`10_interview_v2_rotation.sql`), rúbrica AST (`quality.py`) y post-mortem conectado al currículum (`Repasar: ...`). |
 
 ---
 
@@ -2184,3 +2185,24 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Verificación Ejecutada:**
   * **Backend (`test_account`, `test_auth`, `test_security`, `test_evaluator`):** **58/58 aprobadas** (`0.64s`).
   * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **14 archivos / 102 pruebas aprobadas**, build limpio (**2,322 módulos**, `6.73s`).
+
+---
+
+### Entrada 78: Fase 4 de Pulido — Entrevistas Técnicas SQL v2 (`feat/phase-27-technical-interviews-v2`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/phase-27-technical-interviews-v2` (creada desde `main`)
+* **Entregables Implementados:**
+  1. **Banco Ampliado a 18 Retos Deterministas y Rotación Inteligente:**
+     * [`database/supabase/10_interview_v2_rotation.sql`](../database/supabase/10_interview_v2_rotation.sql): migración idempotente que añade `challenge_ids JSONB` a `public.interview_sessions` (retrocompatible con sesiones v1). *(Pendiente de aplicar en Supabase Cloud).*
+     * [`apps/api/app/modules/interviews/catalog.py`](../apps/api/app/modules/interviews/catalog.py): 9 nuevos retos deterministas (3 por plantilla: `int-jr-04..06`, `int-mid-04..06`, `int-sr-04..06`), totalizando **18 retos** (6 por nivel) con `recommended_track_slug` y `recommended_module_label`.
+     * [`apps/api/app/modules/interviews/service.py`](../apps/api/app/modules/interviews/service.py): rotación por sesión (`_select_rotated_challenge_ids`) que sortea 3 de 6 retos evitando repetir los de la sesión inmediata anterior del mismo nivel, con fallback automático si la migración `10` aún no se ha ejecutado.
+  2. **Rúbrica AST de Calidad de Consulta (`SQLGlot`):**
+     * [`apps/api/app/modules/interviews/quality.py`](../apps/api/app/modules/interviews/quality.py): `analyze_sql_quality()` detecta `SELECT *` (excluyendo `COUNT(*)`), `NOT IN (SELECT ...)` y `SELECT DISTINCT` redundante con `GROUP BY`.
+  3. **Post-Mortem Conectado al Currículum y Lobby:**
+     * [`apps/api/app/modules/interviews/schemas.py`](../apps/api/app/modules/interviews/schemas.py) y [`apps/web/src/types/index.ts`](../apps/web/src/types/index.ts): `pool_size`, `quality_notes`, `recommended_track_slug` y `recommended_module_label`.
+     * [`InterviewTemplateCard.tsx`](../apps/web/src/components/molecules/InterviewTemplateCard/InterviewTemplateCard.tsx): muestra tamaño del banco rotativo (`3 retos (banco de 6)`).
+     * [`InterviewPostMortemView.tsx`](../apps/web/src/components/organisms/InterviewPostMortemView/InterviewPostMortemView.tsx), [`InterviewsView.tsx`](../apps/web/src/components/organisms/InterviewsView/InterviewsView.tsx) y [`App.tsx`](../apps/web/src/App.tsx): bloque *Calidad de consulta (AST)* y botón `Repasar: ...` enlazado a la ruta curricular correspondiente.
+* **Verificación Ejecutada:**
+  * **Backend en vivo (`qurio-postgres-sandbox`):** `test_interviews.py`, `test_security.py` y `test_evaluator.py` — **52/52 aprobadas** (`4.65s`), incluyendo ejecución real de las **18 soluciones** en `interview_saas`, verificación de rotación sin repetición inmediata y rúbrica AST.
+  * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **15 archivos / 109 pruebas aprobadas**, build limpio (**2,325 módulos**, `6.84s`).

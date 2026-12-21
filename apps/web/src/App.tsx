@@ -540,6 +540,7 @@ export const App: React.FC = () => {
                 isAuthenticated={isAuthenticated}
                 onOpenAuth={handleOpenAuthModal}
                 onInterviewActiveChange={setIsInterviewActive}
+                onSelectTrack={(trackSlug) => navigate('tracks', { trackSlug })}
               />
             </React.Suspense>
           )}

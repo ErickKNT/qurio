@@ -16,6 +16,7 @@ class InterviewTemplateSummary(BaseModel):
     duration_minutes: int
     duration_seconds: int
     challenge_count: int
+    pool_size: int = 3
     skills: List[str]
 
 
@@ -35,6 +36,9 @@ class InterviewChallengePublic(BaseModel):
     feedback_note: Optional[str] = None
     reference_solution: Optional[str] = None
     explanation: Optional[str] = None
+    quality_notes: List[str] = Field(default_factory=list)
+    recommended_track_slug: Optional[str] = None
+    recommended_module_label: Optional[str] = None
 
 
 class InterviewSessionSummary(BaseModel):
