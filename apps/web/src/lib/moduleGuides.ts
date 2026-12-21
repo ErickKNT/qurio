@@ -26,7 +26,7 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Columnas y expresiones',
     trackTitle: '1. Fundamentos de SQL',
     summary:
-      'Aprenderás a elegir exactamente qué columnas mostrar con SELECT, renombrar encabezados con AS, calcular expresiones al vuelo (aritmética, ROUND, concatenación ||) y eliminar valores duplicados con DISTINCT.',
+      'En una base de datos relacional la información vive en tablas (como hojas de cálculo: cada fila es un registro y cada columna es un dato). Aquí aprenderás a elegir exactamente qué columnas mostrar con SELECT, renombrar encabezados con AS, calcular expresiones al vuelo (aritmética, ROUND, concatenación ||) y eliminar valores duplicados con DISTINCT.',
     executionOrder: 'FROM (ubica la tabla) → SELECT (calcula expresiones y muestra columnas) → DISTINCT (descarta filas repetidas)',
     transformDiagram: {
       title: 'Selección selectiva y cálculo al vuelo',
@@ -68,10 +68,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     ],
     commonMistakes: [
       'Usar comillas dobles ("texto") para cadenas literales en lugar de comillas simples (\'texto\'). En PostgreSQL, las comillas dobles representan identificadores de columnas o tablas.',
-      'Olvidar que concatenar un valor NULL con || convierte toda la cadena resultante en NULL.',
+      'Olvidar la coma entre dos columnas o el punto y coma `;` al final de la consulta.',
     ],
     productionTip:
-      'Evita SELECT * en consultas de producción: mostrar solo las columnas necesarias reduce tráfico de red, memoria y permite aprovechar índices de cobertura.',
+      'Evita SELECT * en consultas reales: pedir solo las columnas que necesitas mantiene tus consultas claras, reduce datos transferidos y hace que respondan más rápido.',
   },
   {
     moduleId: 'a0000000-0000-0000-0000-000000000002',
@@ -79,7 +79,7 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Filtrado lógico',
     trackTitle: '1. Fundamentos de SQL',
     summary:
-      'Filtrarás registros específicos mediante WHERE combinando operadores de comparación (=, <>, >, <, >=, <=), lógica booleana (AND, OR, NOT), rangos con BETWEEN, listas con IN, patrones con LIKE/ILIKE y detección de nulos con IS NULL.',
+      'Filtrarás registros específicos mediante WHERE combinando operadores de comparación (=, <>, >, <, >=, <=), lógica booleana (AND, OR, NOT), rangos con BETWEEN, listas con IN, patrones con LIKE/ILIKE y detección de valores ausentes con IS NULL (NULL significa dato desconocido o sin cargar, distinto de 0 y de texto vacío \'\').',
     executionOrder: 'FROM → WHERE (evalúa condición fila por fila) → SELECT',
     transformDiagram: {
       title: 'Filtrado de filas por condición booleana',
@@ -174,7 +174,7 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       'Ordenar por una columna con empates sin añadir una clave primaria como desempate secundario.',
     ],
     productionTip:
-      'Para tablas grandes en producción, combina ORDER BY con índices en la columna de ordenamiento; para paginación profunda prefiere keyset pagination (WHERE id > ultimo_id) sobre OFFSET altos.',
+      'Combina siempre LIMIT y OFFSET con un ORDER BY estable (por ejemplo, terminando en un ID único) para que las páginas nunca muestren filas repetidas o desordenadas.',
   },
   {
     moduleId: 'a0000000-0000-0000-0000-000000000004',

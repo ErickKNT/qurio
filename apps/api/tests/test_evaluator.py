@@ -346,3 +346,59 @@ def test_evaluator_diagnostic_codes_and_hints():
     assert "1 filas" in (res_extra.diff.diagnostic_hint or "")
 
 
+def test_evaluator_pedagogical_ast_insert_select_and_drop_if_exists():
+    """Verifica que Capa 2 exija INSERT ... SELECT y DROP ... IF EXISTS cuando la solución oficial los usa."""
+    res_data = make_result(["id", "val"], [[1, 10]])
+
+    # INSERT ... SELECT rechazado si el alumno usa VALUES
+    expected_insert_select = (
+        "INSERT INTO inventario (almacen_id, producto_id, cantidad_disponible) "
+        "SELECT 3, producto_id, 12 FROM productos WHERE categoria_id = 5 AND producto_id <> 15;"
+    )
+    student_values = (
+        "INSERT INTO inventario (almacen_id, producto_id, cantidad_disponible) "
+        "VALUES (3, 13, 12), (3, 14, 12);"
+    )
+    res_ins = evaluate_solution(
+        res_data,
+        res_data,
+        student_sql=student_values,
+        expected_sql=expected_insert_select,
+    )
+    assert res_ins.status == EvaluationStatus.FAILED
+    assert "INSERT INTO ... SELECT" in (res_ins.diff.reason if res_ins.diff else "")
+
+    res_ins_ok = evaluate_solution(
+        res_data,
+        res_data,
+        student_sql=expected_insert_select,
+        expected_sql=expected_insert_select,
+    )
+    assert res_ins_ok.status == EvaluationStatus.PASSED
+
+    # DROP TABLE IF EXISTS rechazado si omite IF EXISTS
+    expected_drop_tbl = "DROP TABLE IF EXISTS auditoria_obsoleta CASCADE;"
+    student_drop_tbl = "DROP TABLE auditoria_obsoleta CASCADE;"
+    res_dt = evaluate_solution(
+        res_data,
+        res_data,
+        student_sql=student_drop_tbl,
+        expected_sql=expected_drop_tbl,
+    )
+    assert res_dt.status == EvaluationStatus.FAILED
+    assert "IF EXISTS" in (res_dt.diff.reason if res_dt.diff else "")
+
+    # DROP INDEX IF EXISTS rechazado si omite IF EXISTS
+    expected_drop_idx = "DROP INDEX IF EXISTS idx_clientes_pais_antiguo;"
+    student_drop_idx = "DROP INDEX idx_clientes_pais_antiguo;"
+    res_di = evaluate_solution(
+        res_data,
+        res_data,
+        student_sql=student_drop_idx,
+        expected_sql=expected_drop_idx,
+    )
+    assert res_di.status == EvaluationStatus.FAILED
+    assert "IF EXISTS" in (res_di.diff.reason if res_di.diff else "")
+
+
+

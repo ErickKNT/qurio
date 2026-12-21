@@ -73,6 +73,22 @@ def inspect_pedagogical_requirements(
                 f"Requisito pedagógico no cumplido: La consigna requiere utilizar una instrucción {label}.",
             )
 
+    # 0b. Comprobación de INSERT INTO ... SELECT cuando la solución oficial lo exige
+    if isinstance(expected_ast, exp.Insert) and expected_ast.find(exp.Select) is not None:
+        if student_ast.find(exp.Select) is None:
+            return (
+                False,
+                "Requisito pedagógico no cumplido: La consigna requiere poblar los datos con INSERT INTO ... SELECT en lugar de valores fijos con VALUES.",
+            )
+
+    # 0c. Comprobación de DROP ... IF EXISTS cuando la solución oficial lo exige
+    if isinstance(expected_ast, exp.Drop) and bool(expected_ast.args.get("exists")):
+        if not bool(student_ast.args.get("exists")):
+            return (
+                False,
+                "Requisito pedagógico no cumplido: La consigna requiere incluir la cláusula IF EXISTS para evitar errores si el objeto no existe.",
+            )
+
     # 1. Comprobación de cláusula RETURNING cuando la solución oficial la exige
     expected_has_returning = expected_ast.find(exp.Returning) is not None
     if expected_has_returning and student_ast.find(exp.Returning) is None:

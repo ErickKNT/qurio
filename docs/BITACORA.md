@@ -6,9 +6,9 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Fase 25 — Resiliencia de UI y Experiencia en Workspace (`feat/phase-25-ui-resilience-and-workspace-ux`) — Completada (pendiente de push/merge a `main`)**  
+* **Fase Actual:** **Remediación de Auditoría Pedagógica y Lógica Integral (`fix/pedagogical-audit-remediation`) — Completada en rama**  
 * **Próxima Fase:** **Fase 26 — Onboarding, Autogestión de Cuenta y Accesibilidad** (ruta acordada: Seguridad & CI → Resiliencia & Workspace UX → Onboarding/Cuenta/a11y → Entrevistas v2 → Pagos al final)  
-* **Rama Git Activa:** `feat/phase-25-ui-resilience-and-workspace-ux` (creada sobre `security/phase-24-hardening-and-ci`)  
+* **Rama Git Activa:** `fix/pedagogical-audit-remediation` (creada sobre `feat/phase-25-ui-resilience-and-workspace-ux`)  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
   * API FastAPI (`apps/api`): **100% Verificado** — En Fase 24 suite completa **122/122 aprobadas**; en Fase 25 suites `test_evaluator.py`, `test_security.py` y `test_auth.py` **54/54 aprobadas** (`0.23s`).
@@ -2128,3 +2128,31 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Verificación Ejecutada:**
   * **Backend (`test_evaluator`, `test_security`, `test_auth`):** **54/54 aprobadas** (`0.23s`).
   * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **13 archivos / 95 pruebas aprobadas**, build limpio (**2,319 módulos**, `7.39s`).
+
+---
+
+### Entrada 76: Remediación Integral de Auditoría Pedagógica y Lógica (`fix/pedagogical-audit-remediation`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `fix/pedagogical-audit-remediation` (creada sobre `feat/phase-25-ui-resilience-and-workspace-ux`)
+* **Entregables Implementados:**
+  1. **Bloque 1 — Integridad de Evaluación y Validación AST/DDL:**
+     * Corrección de falsos positivos críticos en `#7` (`LIKE 'c%'`, 2/15 filas), `#25` (`proveedor_id` con `HAVING COUNT(*) > 2`, 4/5 proveedores) y `#71` (`verification_query` sin `WHERE almacen_id = 2`, verifica las 19 filas de `inventario`).
+     * Endurecimiento de `verification_query` en `#73` (valida PK, `SERIAL`, longitudes/precisiones), `#74` (valida PK, 2 FKs a `productos`/`clientes` y `CHECK` sobre `calificacion` tolerando múltiples `CHECK` equivalentes) y `#75` (valida `is_nullable = 'NO'` y `data_type = 'boolean'`).
+     * Validación AST en [`apps/api/app/modules/runner/evaluator.py`](../apps/api/app/modules/runner/evaluator.py) exigiendo `INSERT INTO ... SELECT` (#67) y `DROP ... IF EXISTS` (#76, #80), con nuevas pruebas en [`test_evaluator.py`](../apps/api/tests/test_evaluator.py).
+  2. **Bloque 2 — Progresión para Principiantes (0 Conocimiento SQL):**
+     * Eliminación de `ORDER BY` prematuro en `#11` y `#13` (`check_order=False`).
+     * Reordenamiento del Módulo 3 (`#14` con `ORDER BY email ASC`, `#15` Multi-Criterio antes de `#16` `LIMIT 5` con desempate) e inversión de la curva del Módulo 7 (3 tablas primero en `#39`/`#40`, 5 tablas después en `#41`/`#42`).
+     * Depuración de jerga avanzada y conceptos adelantados en Ruta 1 y [`moduleGuides.ts`](../apps/web/src/lib/moduleGuides.ts), explicitando tablas origen en los prompts y añadiendo introducción básica en la Guía del Módulo 1.
+     * Reinicio de `selectedTableIndex` al cambiar de ejercicio en [`ExerciseSpecPanel.tsx`](../apps/web/src/components/organisms/ExerciseSpecPanel/ExerciseSpecPanel.tsx) y alineación de penalización de pistas (`-15% / -30% / -45%`) en [`.agents/rules/sql-pedagogy.md`](../.agents/rules/sql-pedagogy.md).
+  3. **Bloque 3 — Corrección Técnica, Teoría y Ambigüedades de Negocio:**
+     * Corrección del alias roto `t_geo` en `#42`, de la afirmación sobre FK vs PK compuesta en `#40`, y reemplazo de LaTeX crudo en `#44` (`A ∩ B`) y `#77` (`` `O(log N)` `` / `` `O(N)` ``).
+     * Precisión en títulos, objetivos, alcances (`#10`, `#32`, `#33`, `#34`, `#35`, `#43`, `#53`, `#55`, `#56`, `#58`, `#63`), `sample_tables` (`#21`, `#25`, `#60`, `#73`, `#76` con `SAMPLE_TABLE_AUDITORIA_OBSOLETA`) y detalles menores en [`catalog.py`](../apps/api/app/modules/interviews/catalog.py) (`int-jr-02`, `int-mid-01`).
+  4. **Bloque 4 — Blindaje Anti-Spoilers, Pistas y Sincronía Triple:**
+     * Reescritura de 5 ejemplos en [`sqlReference.ts`](../apps/web/src/lib/sqlReference.ts) (0 spoilers literales) y renombrado de `reseñas` → `comentarios_clientes`.
+     * Recalibración de Pistas 2 y 3 (y reducción de spoilers en prompts `#38`, `#47`, `#68`, `#71`) en Rutas 2, 3 y 4.
+     * Sincronización completa de [`fallbackCurriculum.ts`](../apps/web/src/lib/fallbackCurriculum.ts) (sin exponer `solution_query`, `verification_query` ni `setup_sql`) y [`database/supabase/02_seed_curriculum.sql`](../database/supabase/02_seed_curriculum.sql) (80 ejercicios y 240 pistas).
+* **Verificación Ejecutada:**
+  * **Backend (`test_schema_consistency`, `test_evaluator`, `test_interviews`):** **26/26 aprobadas** (`5.76s`) contra PostgreSQL 16 sandbox.
+  * **Pruebas negativas de falsos positivos (en vivo):** **11/11 aprobadas** (incluyendo aceptación de doble `CHECK` equivalente en `#74` y 0 spoilers en `sqlReference.ts`).
+  * **Frontend (`vitest` + `tsc && vite build`):** **13 archivos / 95 pruebas aprobadas**, build limpio (**2,319 módulos**, `6.44s`).

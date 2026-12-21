@@ -78,7 +78,7 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "Finanzas solicita el ingreso real por vertical de negocio. Calcula `total_cobrado` "
                     "(suma de `monto`) únicamente de facturas con `estado_cobro = 'pagada'`, agrupando por "
                     "`industria` y `segmento`. Incluye solo los grupos cuyo `total_cobrado` sea estrictamente "
-                    "mayor a `2000`. Ordena por `total_cobrado` descendente y desempata por `industria` ascendente."
+                    "mayor a `2000`. Ordena por `total_cobrado` descendente y desempata por `industria` ascendente y `segmento` ascendente."
                 ),
                 solution_query=(
                     "SELECT c.industria, c.segmento, SUM(f.monto) AS total_cobrado\n"
@@ -88,7 +88,7 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "WHERE f.estado_cobro = 'pagada'\n"
                     "GROUP BY c.industria, c.segmento\n"
                     "HAVING SUM(f.monto) > 2000\n"
-                    "ORDER BY total_cobrado DESC, c.industria ASC;"
+                    "ORDER BY total_cobrado DESC, c.industria ASC, c.segmento ASC;"
                 ),
                 explanation=(
                     "El filtro `estado_cobro = 'pagada'` va en `WHERE` antes de agrupar, mientras que la condición "
@@ -147,7 +147,7 @@ INTERVIEW_TEMPLATES: List[InterviewTemplateDefinition] = [
                     "Para las suscripciones en estado `'activa'`, evalúa su consumo frente al `limite_asientos` del plan. "
                     "Muestra `cuenta_id`, `nombre_empresa`, `nombre_plan`, `asientos_contratados`, `limite_asientos` y "
                     "una columna calculada `estado_capacidad`: `'Sobreuso'` si `asientos_contratados > limite_asientos`, "
-                    "'Alerta' si el uso es mayor o igual al 85% del límite, o `'Normal'` en otro caso. "
+                    "`'Alerta'` si el uso es mayor o igual al 85% del límite, o `'Normal'` en otro caso. "
                     "Incluye únicamente cuentas en `'Sobreuso'` o `'Alerta'`, ordenadas por `cuenta_id` ascendente."
                 ),
                 solution_query=(

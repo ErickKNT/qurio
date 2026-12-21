@@ -132,7 +132,7 @@ export const SQL_REFERENCE_TERMS: SqlReferenceTerm[] = [
     category: 'filtros',
     summary: 'Combina múltiples condiciones booleanas. AND tiene mayor precedencia que OR, por lo que los paréntesis agrupan alternativas.',
     syntax: 'WHERE (condicion_a OR condicion_b) AND condicion_c;',
-    example: 'SELECT producto_id, nombre_producto, precio FROM productos WHERE (categoria_id = 1 OR categoria_id = 2) AND precio < 1000 ORDER BY producto_id ASC;',
+    example: "SELECT pedido_id, estado_pedido, total FROM pedidos WHERE (estado_pedido = 'pendiente' OR estado_pedido = 'procesando') AND total > 200;",
     relatedModuleId: 'a0000000-0000-0000-0000-000000000002',
   },
   {
@@ -141,7 +141,7 @@ export const SQL_REFERENCE_TERMS: SqlReferenceTerm[] = [
     category: 'filtros',
     summary: 'Evalúa ausencia o presencia de valor tanto en tablas individuales como tras un LEFT JOIN. En SQL nunca uses = NULL.',
     syntax: 'WHERE columna IS NULL',
-    example: 'SELECT proveedor_id, nombre_proveedor, pais FROM proveedores WHERE telefono IS NULL;',
+    example: 'SELECT nombre, apellido FROM clientes WHERE ciudad IS NOT NULL;',
     relatedModuleId: 'a0000000-0000-0000-0000-000000000002',
   },
   {
@@ -159,7 +159,7 @@ export const SQL_REFERENCE_TERMS: SqlReferenceTerm[] = [
     category: 'agregacion',
     summary: 'Cuenta únicamente los valores únicos y no nulos dentro de cada grupo, evitando duplicar entidades repetidas.',
     syntax: 'SELECT grupo, COUNT(*), COUNT(DISTINCT entidad_id) FROM tabla GROUP BY grupo;',
-    example: 'SELECT estado_pedido, COUNT(*) AS total_pedidos, COUNT(DISTINCT cliente_id) AS clientes_unicos FROM pedidos GROUP BY estado_pedido;',
+    example: 'SELECT pais, COUNT(*) AS total_clientes, COUNT(DISTINCT ciudad) AS ciudades_unicas FROM clientes GROUP BY pais;',
     relatedModuleId: 'a0000000-0000-0000-0000-000000000004',
   },
   {
@@ -222,7 +222,7 @@ export const SQL_REFERENCE_TERMS: SqlReferenceTerm[] = [
     category: 'uniones',
     summary: 'CROSS JOIN genera el producto cartesiano de dos tablas sin condición ON; SELF JOIN cruza una tabla consigo misma usando dos alias.',
     syntax: 'FROM tabla_a CROSS JOIN tabla_b; -- o FROM tabla t1 INNER JOIN tabla t2 ON t1.grupo = t2.grupo AND t1.id < t2.id;',
-    example: 'SELECT a.nombre_almacen, c.nombre_categoria FROM almacenes a CROSS JOIN categorias c ORDER BY a.nombre_almacen ASC, c.nombre_categoria ASC;',
+    example: 'SELECT t.nombre_turno, d.nombre_dia FROM turnos t CROSS JOIN dias d;',
     relatedModuleId: 'b0000000-0000-0000-0000-000000000008',
   },
   {
@@ -267,7 +267,7 @@ export const SQL_REFERENCE_TERMS: SqlReferenceTerm[] = [
     category: 'modelado',
     summary: 'Crea, modifica o elimina tablas con sus columnas, tipos de datos y restricciones (PRIMARY KEY, FOREIGN KEY, CHECK, NOT NULL).',
     syntax: 'CREATE TABLE nombre (id SERIAL PRIMARY KEY, col VARCHAR(50) NOT NULL);',
-    example: 'CREATE TABLE reseñas (id SERIAL PRIMARY KEY, producto_id INT REFERENCES productos(producto_id), puntaje INT CHECK (puntaje BETWEEN 1 AND 5));',
+    example: 'CREATE TABLE comentarios_clientes (id SERIAL PRIMARY KEY, cliente_id INT REFERENCES clientes(cliente_id), puntaje INT CHECK (puntaje BETWEEN 1 AND 5));',
     relatedModuleId: 'd0000000-0000-0000-0000-000000000015',
   },
   {
@@ -285,7 +285,7 @@ export const SQL_REFERENCE_TERMS: SqlReferenceTerm[] = [
     category: 'modelado',
     summary: 'Inserta una fila o, si colisiona una clave primaria o única, actualiza la fila existente usando el registro virtual EXCLUDED (o la ignora con DO NOTHING).',
     syntax: 'INSERT INTO tabla (pk1, pk2, valor) VALUES (1, 2, 10) ON CONFLICT (pk1, pk2) DO UPDATE SET valor = tabla.valor + EXCLUDED.valor;',
-    example: 'INSERT INTO inventario (almacen_id, producto_id, cantidad_disponible) VALUES (3, 15, 20) ON CONFLICT (almacen_id, producto_id) DO UPDATE SET cantidad_disponible = inventario.cantidad_disponible + EXCLUDED.cantidad_disponible RETURNING almacen_id, producto_id, cantidad_disponible;',
+    example: 'INSERT INTO saldos (cuenta_id, moneda, monto) VALUES (7, \'USD\', 100) ON CONFLICT (cuenta_id, moneda) DO UPDATE SET monto = saldos.monto + EXCLUDED.monto;',
     relatedModuleId: 'd0000000-0000-0000-0000-000000000013',
   },
   {
