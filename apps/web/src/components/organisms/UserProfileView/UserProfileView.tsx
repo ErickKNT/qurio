@@ -7,7 +7,6 @@ import {
   Calendar,
   ChevronRight,
   UserCheck,
-  Check,
   Play,
   Lock,
   ShieldAlert,
@@ -19,6 +18,7 @@ import {
   Route as RouteIcon,
   Download,
   Eye,
+  ExternalLink,
   GraduationCap,
   History,
 } from 'lucide-react';
@@ -29,6 +29,7 @@ import {
   Achievement,
   AttemptStats,
   CertificateRecord,
+  ProfileSharingSettings,
 } from '@/types';
 import { Badge, Button, UserAvatar } from '@/components/atoms';
 import { MetricTile } from '@/components/molecules/MetricTile/MetricTile';
@@ -36,7 +37,7 @@ import { EditProfileModal } from '@/components/molecules/EditProfileModal/EditPr
 import { ProfileBadgesShowcase } from '@/components/molecules/ProfileBadgesShowcase/ProfileBadgesShowcase';
 import { ProfilePrecisionCard } from '@/components/molecules/ProfilePrecisionCard/ProfilePrecisionCard';
 import { AccountSecurityCard } from '@/components/molecules/AccountSecurityCard/AccountSecurityCard';
-import { PublicProfileShareCard } from '@/components/molecules/PublicProfileShareCard/PublicProfileShareCard';
+import { PublicProfileShareModal } from '@/components/molecules/PublicProfileShareModal/PublicProfileShareModal';
 import {
   QueryHistoryModal,
   QueryHistoryRow,
@@ -115,13 +116,15 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   const [issuingId, setIssuingId] = useState<string | null>(null);
   const [certError, setCertError] = useState<string | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [copiedProfileSummary, setCopiedProfileSummary] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [publicSharing, setPublicSharing] = useState<ProfileSharingSettings | null>(null);
   const [historyFilter, setHistoryFilter] = useState<'all' | 'SUCCESS'>('all');
   const [isFullHistoryOpen, setIsFullHistoryOpen] = useState(false);
 
   useEffect(() => {
     if (!isCloudAuth) {
       setIssuedCertificates([]);
+      setPublicSharing(null);
       return;
     }
     let active = true;
@@ -130,6 +133,14 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       .then((list) => {
         if (active && Array.isArray(list)) {
           setIssuedCertificates(list);
+        }
+      })
+      .catch(() => {});
+    api
+      .getMyProfileSharing()
+      .then((settings) => {
+        if (active && settings) {
+          setPublicSharing(settings);
         }
       })
       .catch(() => {});
@@ -176,16 +187,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   const handleOpenInPlayground = (query: string, e: React.MouseEvent) => {
     e.stopPropagation();
     onOpenPlayground?.(query);
-  };
-
-  const handleShareProfile = () => {
-    const primaryCert = issuedCertificates[0];
-    const shareText = primaryCert
-      ? primaryCert.verify_url
-      : `${profile?.full_name || profile?.username || 'Estudiante Qurio'} · Nivel ${currentLevel} (${currentXp} XP) • ${completedCount}/${totalExercises} retos SQL completados en Qurio (${typeof window !== 'undefined' ? window.location.origin : ''})`;
-    navigator.clipboard?.writeText(shareText);
-    setCopiedProfileSummary(true);
-    setTimeout(() => setCopiedProfileSummary(false), 2200);
   };
 
   const currentXp = profile?.total_xp ?? 0;
@@ -484,29 +485,34 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 </button>
               )}
 
-              <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsShareModalOpen(true)}
+                title="Compartir enlace público de perfil"
+                aria-label="Compartir perfil público"
+                className="inline-flex items-center justify-center p-2 rounded-lg bg-primary hover:bg-primary-hover text-white transition-colors shadow-sm"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
+
+              {isCloudAuth && publicSharing?.is_public_profile && publicSharing.public_slug && onOpenPublicProfile && (
                 <button
                   type="button"
-                  onClick={handleShareProfile}
-                  title="Copiar enlace o resumen de perfil"
-                  aria-label="Compartir perfil"
-                  className="inline-flex items-center justify-center p-2 rounded-lg bg-primary hover:bg-primary-hover text-white transition-colors shadow-sm"
+                  onClick={() => onOpenPublicProfile(publicSharing.public_slug!)}
+                  title="Ver mi perfil público"
+                  aria-label="Ver mi perfil público"
+                  className="inline-flex items-center justify-center p-2 rounded-lg bg-surface-card hover:bg-surface border border-emerald/40 text-emerald transition-colors"
                 >
-                  {copiedProfileSummary ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                  <ExternalLink className="w-4 h-4" />
                 </button>
-                {copiedProfileSummary && (
-                  <div className="absolute -top-9 right-0 px-2.5 py-1 bg-surface-card border border-border-subtle text-emerald font-mono text-[10px] rounded shadow-lg whitespace-nowrap">
-                    ✓ Copiado al portapapeles
-                  </div>
-                )}
-              </div>
+              )}
 
-              {onOpenAuth && (
+              {!isCloudAuth && onOpenAuth && (
                 <button
                   type="button"
                   onClick={onOpenAuth}
-                  title={isCloudAuth ? 'Gestionar Cuenta / Sesión' : 'Iniciar Sesión en Supabase'}
-                  aria-label={isCloudAuth ? 'Gestionar Cuenta / Sesión' : 'Iniciar Sesión en Supabase'}
+                  title="Iniciar Sesión en Supabase"
+                  aria-label="Iniciar Sesión en Supabase"
                   className="inline-flex items-center justify-center p-2 rounded-lg bg-surface-card hover:bg-surface border border-border-subtle text-content-primary transition-colors"
                 >
                   <UserCheck className="w-4 h-4 text-primary-light" />
@@ -1064,14 +1070,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Enlace Público de Perfil (Opt-In) */}
-      {isCloudAuth && (
-        <PublicProfileShareCard
-          isCloudAuth={isCloudAuth}
-          onOpenPublicProfile={onOpenPublicProfile}
-        />
-      )}
-
       {/* Cuenta y Seguridad (Contraseña, Sesión y Zona de Peligro) */}
       {(isCloudAuth || profile) && (
         <AccountSecurityCard
@@ -1085,6 +1083,15 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       )}
 
       {/* Modales */}
+      <PublicProfileShareModal
+        isOpen={isShareModalOpen}
+        isCloudAuth={isCloudAuth}
+        onClose={() => setIsShareModalOpen(false)}
+        onOpenPublicProfile={onOpenPublicProfile}
+        onSettingsChange={setPublicSharing}
+        onOpenAuth={onOpenAuth}
+      />
+
       <CertificateModal
         certificate={selectedCertificate}
         isOpen={Boolean(selectedCertificate)}

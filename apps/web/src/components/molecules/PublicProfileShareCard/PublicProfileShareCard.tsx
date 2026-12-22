@@ -9,13 +9,26 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Button, Skeleton } from '@/components/atoms';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
+import { ProfileSharingSettings } from '@/types';
 import { cn } from '@/lib/utils';
 
 export interface PublicProfileShareCardProps {
   isCloudAuth?: boolean;
   onOpenPublicProfile?: (slug: string) => void;
+  onSettingsChange?: (settings: ProfileSharingSettings) => void;
+  variant?: 'card' | 'modal-content';
   className?: string;
+}
+
+function formatSharingError(err: unknown, fallback: string): string {
+  if (
+    (err instanceof ApiError && err.status === 404) ||
+    (err instanceof Error && err.message.trim().toLowerCase() === 'not found')
+  ) {
+    return 'El servicio de perfiles públicos aún se está actualizando en el servidor. Recarga en unos segundos.';
+  }
+  return err instanceof Error ? err.message : fallback;
 }
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/;
@@ -35,6 +48,8 @@ function validateLocalSlug(raw: string): string | null {
 export const PublicProfileShareCard: React.FC<PublicProfileShareCardProps> = ({
   isCloudAuth = false,
   onOpenPublicProfile,
+  onSettingsChange,
+  variant = 'card',
   className,
 }) => {
   const [isLoading, setIsLoading] = useState(true);
@@ -67,13 +82,15 @@ export const PublicProfileShareCard: React.FC<PublicProfileShareCardProps> = ({
         setSavedSlug(settings.public_slug);
         setSlugInput(settings.public_slug || settings.suggested_slug || '');
         setPublicUrl(settings.public_url);
+        onSettingsChange?.(settings);
       })
       .catch((err: unknown) => {
         if (!active) return;
         setError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudo cargar tu configuración de enlace público.'
+          formatSharingError(
+            err,
+            'No se pudo cargar tu configuración de enlace público.'
+          )
         );
       })
       .finally(() => {
@@ -121,6 +138,7 @@ export const PublicProfileShareCard: React.FC<PublicProfileShareCardProps> = ({
       setSavedSlug(updated.public_slug);
       setSlugInput(updated.public_slug || updated.suggested_slug || '');
       setPublicUrl(updated.public_url);
+      onSettingsChange?.(updated);
       setSuccessMsg(
         updated.is_public_profile
           ? 'Tu enlace público está activo y listo para compartir.'
@@ -128,9 +146,10 @@ export const PublicProfileShareCard: React.FC<PublicProfileShareCardProps> = ({
       );
     } catch (err: unknown) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudieron guardar los cambios de privacidad.'
+        formatSharingError(
+          err,
+          'No se pudieron guardar los cambios de privacidad.'
+        )
       );
     } finally {
       setIsSaving(false);
@@ -151,7 +170,9 @@ export const PublicProfileShareCard: React.FC<PublicProfileShareCardProps> = ({
   return (
     <section
       className={cn(
-        'rounded-2xl border border-border-subtle/70 bg-surface/80 p-5 sm:p-6 flex flex-col gap-4',
+        variant === 'card'
+          ? 'rounded-2xl border border-border-subtle/70 bg-surface/80 p-5 sm:p-6 flex flex-col gap-4'
+          : 'flex flex-col gap-4',
         className
       )}
     >
