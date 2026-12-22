@@ -14,6 +14,10 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   * API FastAPI (`apps/api`): **100% Verificado en vivo** — `test_interviews.py`, `test_security.py` y `test_evaluator.py` **52/52 aprobadas** (`4.65s`, incluyendo las 18 soluciones en `interview_saas`).
   * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **109 pruebas en Vitest** (`15` archivos, `109/109 passed`), y build de producción `dist/` limpio (**2,325 módulos, 0 errores TypeScript**).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
+  * **Despliegue en Vivo (Producción / Piloto):**
+    * Frontend (`apps/web`): `https://qurio-kohl.vercel.app` (Vercel).
+    * API (`apps/api`): `https://qurio-api-production.up.railway.app` (Railway `US East`, conectado a Supabase y Sandbox).
+    * Sandbox SQL (`database/sandbox`): servicio privado en Railway `US East` (`*.railway.internal:5432`, sin exposición pública).
   * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql`, `09_operational_security_persistence.sql` y `10_interview_v2_rotation.sql` aplicadas y confirmadas.
 
 ---
@@ -2224,3 +2228,22 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
      * [`docs/DEPLOY_RAILWAY_VERCEL.md`](../docs/DEPLOY_RAILWAY_VERCEL.md): guía paso a paso para Railway (`postgres-sandbox` privado + `qurio-api` público), Vercel (`apps/web`), URLs de autenticación en Supabase y `Usage Limit`.
 * **Verificación Ejecutada:**
   * `apps/api/.venv/Scripts/python.exe -m pytest apps/api/tests/test_schema_consistency.py apps/api/tests/test_security.py apps/api/tests/test_evaluator.py`: **51/52 aprobadas** (`test_security.py` 30/30, `test_evaluator.py` 17/17, `test_schema_consistency.py` 4/5; el test en vivo `test_curriculum_pedagogical_rubric_and_sandbox_determinism` no pudo conectar porque Docker Desktop no estaba iniciado en este entorno).
+
+---
+
+### Entrada 80: Puesta en Marcha en Vivo (Vercel + Railway + Supabase) y Flujo Operativo de Despliegue
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama Git:** `main`
+* **Infraestructura Desplegada y Verificada:**
+  1. **Railway (`US East` — Trial Workspace con \$5 USD de crédito):**
+     * **Sandbox SQL (`database/sandbox`):** servicio privado (`Unexposed service`, sin dominio público ni TCP proxy), inicializado con `01_init.sql`, `02_ecommerce_seed.sql`, `03_interview_saas_seed.sql` y `04_override_student_password.sh`, escuchando en puerto `5432` vía red privada (`*.railway.internal`).
+     * **API FastAPI (`apps/api`):** desplegada en `https://qurio-api-production.up.railway.app` con `Builder = Dockerfile`, healthcheck en `/api/v1/health`, `DEBUG = false`, `TRUSTED_PROXIES = ["*"]` y `CORS_ORIGINS = ["https://qurio-kohl.vercel.app"]` (sin barra diagonal final).
+     * **Verificación en vivo:** `GET https://qurio-api-production.up.railway.app/api/v1/health` respondió `{"status": "healthy", "sandbox_database": "connected", "error": null}`.
+  2. **Vercel (`apps/web`):**
+     * Desplegado en `https://qurio-kohl.vercel.app` con `VITE_API_BASE_URL = https://qurio-api-production.up.railway.app/api/v1`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
+     * **Verificación E2E manual en producción:** ejecución de consultas SQL desde el frontend hacia el sandbox vía Railway confirmada operando correctamente tras alinear `CORS_ORIGINS` y redesplegar.
+* **Flujo Operativo Establecido para Futuros Cambios:**
+  1. Trabajar cambios en rama `feat/...` o `fix/...`, validar localmente (`pytest` + `typecheck` + `vitest` + `build`).
+  2. Fusionar a `main` y hacer `git push origin main` para disparar auto-despliegue en Vercel y Railway (recomendado configurar *Watch Paths* `/apps/api/**` y `/database/sandbox/**` en Railway para evitar rebuilds innecesarios cuando solo cambia el frontend).
+  3. **Pasos manuales fuera de `git push`:** nuevas migraciones `database/supabase/*.sql` (aplicar en SQL Editor de Supabase), cambios curriculares en `seed_data.py` (ejecutar `sync_supabase_curriculum.py`), actualización de `Site URL` / `Redirect URLs` en Supabase Auth y nuevas variables de entorno en Vercel/Railway.
