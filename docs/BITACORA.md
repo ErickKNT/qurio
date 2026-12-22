@@ -2206,3 +2206,21 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Verificación Ejecutada:**
   * **Backend en vivo (`qurio-postgres-sandbox`):** `test_interviews.py`, `test_security.py` y `test_evaluator.py` — **52/52 aprobadas** (`4.65s`), incluyendo ejecución real de las **18 soluciones** en `interview_saas`, verificación de rotación sin repetición inmediata y rúbrica AST.
   * **Frontend (`typecheck` + `vitest` + `build`):** **0 errores TypeScript**, **15 archivos / 109 pruebas aprobadas**, build limpio (**2,325 módulos**, `6.84s`).
+
+---
+
+### Entrada 79: Preparación de Infraestructura para Despliegue en Railway + Vercel (`infra/railway-vercel-deploy`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `infra/railway-vercel-deploy` (creada desde `main`)
+* **Entregables Implementados:**
+  1. **Sandbox PostgreSQL Autocontenido para Railway:**
+     * [`database/sandbox/Dockerfile`](../database/sandbox/Dockerfile): imagen `postgres:16-alpine` con los scripts `01_init.sql`, `02_ecommerce_seed.sql`, `03_interview_saas_seed.sql` y `04_override_student_password.sh` + `HEALTHCHECK`.
+     * [`database/sandbox/04_override_student_password.sh`](../database/sandbox/04_override_student_password.sh): sobrescribe de forma segura la contraseña de `readonly_student` mediante `SANDBOX_DB_PASSWORD` usando `format(... %L) \gexec` en `psql`.
+  2. **API FastAPI Lista para Railway:**
+     * [`apps/api/Dockerfile`](../apps/api/Dockerfile): `CMD` actualizado para respetar `${PORT:-8000}` inyectado por Railway.
+     * [`apps/api/railway.toml`](../apps/api/railway.toml): configuración de builder `DOCKERFILE`, healthcheck `/api/v1/health` y política de reinicio.
+  3. **Documentación de Despliegue:**
+     * [`docs/DEPLOY_RAILWAY_VERCEL.md`](../docs/DEPLOY_RAILWAY_VERCEL.md): guía paso a paso para Railway (`postgres-sandbox` privado + `qurio-api` público), Vercel (`apps/web`), URLs de autenticación en Supabase y `Usage Limit`.
+* **Verificación Ejecutada:**
+  * `apps/api/.venv/Scripts/python.exe -m pytest apps/api/tests/test_schema_consistency.py apps/api/tests/test_security.py apps/api/tests/test_evaluator.py`: **51/52 aprobadas** (`test_security.py` 30/30, `test_evaluator.py` 17/17, `test_schema_consistency.py` 4/5; el test en vivo `test_curriculum_pedagogical_rubric_and_sandbox_determinism` no pudo conectar porque Docker Desktop no estaba iniciado en este entorno).
