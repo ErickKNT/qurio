@@ -257,7 +257,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="flex flex-col items-center text-center gap-4 py-2 animate-fadeIn">
             <div className="relative">
               <div className="w-16 h-16 rounded-2xl bg-emerald/15 border border-emerald/40 flex items-center justify-center shadow-glow-emerald">
-                {signupSuccess.isDemo ? (
+                {signupSuccess.isDemo || !signupSuccess.requiresEmail ? (
                   <CheckCircle2 className="w-9 h-9 text-emerald" />
                 ) : (
                   <Mail className="w-9 h-9 text-emerald animate-pulse" />
@@ -268,11 +268,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             <div className="flex flex-col gap-1.5 items-center">
               <Badge variant={signupSuccess.isDemo ? 'amber' : 'emerald'} dot size="sm">
-                {signupSuccess.isDemo ? 'MODO DEMO LOCAL (SUPABASE NO CONFIGURADO)' : 'CORREO DE ACTIVACIÓN ENVIADO'}
+                {signupSuccess.isDemo
+                  ? 'MODO DEMO LOCAL (SUPABASE NO CONFIGURADO)'
+                  : signupSuccess.requiresEmail
+                    ? 'CORREO DE ACTIVACIÓN ENVIADO'
+                    : 'CUENTA ACTIVADA'}
               </Badge>
 
               <h3 className="text-xl font-extrabold text-content-primary tracking-tight">
-                {signupSuccess.isDemo ? 'Cuenta local creada' : 'Revisa tu correo'}
+                {signupSuccess.isDemo
+                  ? 'Cuenta local creada'
+                  : signupSuccess.requiresEmail
+                    ? 'Revisa tu correo'
+                    : '¡Bienvenido a Qurio!'}
               </h3>
 
               <p className="text-xs text-content-secondary max-w-sm leading-relaxed">
@@ -282,11 +290,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <strong className="text-content-primary font-mono font-bold">@{signupSuccess.username}</strong>.
                     Tus retos y XP se guardarán localmente en este navegador.
                   </>
-                ) : (
+                ) : signupSuccess.requiresEmail ? (
                   <>
                     Hemos enviado un enlace de confirmación a{' '}
                     <strong className="text-cyan-accent font-mono font-bold">{signupSuccess.email}</strong>.
                     Abre el correo y pulsa el enlace para verificar tu cuenta y activar tu sesión en Qurio.
+                  </>
+                ) : (
+                  <>
+                    Tu cuenta{' '}
+                    <strong className="text-content-primary font-mono font-bold">@{signupSuccess.username}</strong>{' '}
+                    (<strong className="text-cyan-accent font-mono font-bold">{signupSuccess.email}</strong>) ya está
+                    activa y lista para guardar tu progreso y XP en la nube.
                   </>
                 )}
               </p>
@@ -306,7 +321,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 VITE_SUPABASE_ANON_KEY=tu-anon-key`}
                 </pre>
               </div>
-            ) : (
+            ) : signupSuccess.requiresEmail ? (
               <div className="w-full p-3.5 rounded-xl bg-surface-dim border border-border-subtle/80 text-left font-sans text-xs flex flex-col gap-2 text-content-secondary">
                 <div className="flex items-start gap-2">
                   <span className="text-emerald font-bold">•</span>
@@ -317,7 +332,7 @@ VITE_SUPABASE_ANON_KEY=tu-anon-key`}
                   <span>Al hacer clic en el enlace, volverás automáticamente a la <strong>pantalla temática de verificación</strong> de Qurio.</span>
                 </div>
               </div>
-            )}
+            ) : null}
 
             <Button
               variant={signupSuccess.isDemo ? 'primary' : 'emerald'}
@@ -325,7 +340,11 @@ VITE_SUPABASE_ANON_KEY=tu-anon-key`}
               onClick={handleClose}
               className="w-full mt-2"
             >
-              {signupSuccess.isDemo ? 'Comenzar a Practicar' : 'Entendido, esperaré el correo'}
+              {signupSuccess.isDemo
+                ? 'Comenzar a Practicar'
+                : signupSuccess.requiresEmail
+                  ? 'Entendido, esperaré el correo'
+                  : 'Comenzar a practicar'}
             </Button>
           </div>
         ) : forgotSuccess ? (
