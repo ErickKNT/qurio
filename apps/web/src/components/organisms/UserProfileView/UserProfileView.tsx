@@ -36,6 +36,7 @@ import { EditProfileModal } from '@/components/molecules/EditProfileModal/EditPr
 import { ProfileBadgesShowcase } from '@/components/molecules/ProfileBadgesShowcase/ProfileBadgesShowcase';
 import { ProfilePrecisionCard } from '@/components/molecules/ProfilePrecisionCard/ProfilePrecisionCard';
 import { AccountSecurityCard } from '@/components/molecules/AccountSecurityCard/AccountSecurityCard';
+import { PublicProfileShareCard } from '@/components/molecules/PublicProfileShareCard/PublicProfileShareCard';
 import {
   QueryHistoryModal,
   QueryHistoryRow,
@@ -61,6 +62,7 @@ export interface UserProfileViewProps {
   onOpenPlayground?: (initialQuery?: string) => void;
   onOpenAuth?: () => void;
   onOpenVerifyPage?: (code: string) => void;
+  onOpenPublicProfile?: (slug: string) => void;
   onSelectTrack?: (trackSlug: string) => void;
   onNavigateAchievements?: () => void;
   onUpdateProfile?: (updates: Partial<UserProfile>) => Promise<{ success?: boolean; error?: string } | void>;
@@ -94,6 +96,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   onOpenPlayground,
   onOpenAuth,
   onOpenVerifyPage,
+  onOpenPublicProfile,
   onSelectTrack,
   onNavigateAchievements,
   onUpdateProfile,
@@ -1060,6 +1063,14 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           </section>
         </div>
       </div>
+
+      {/* Enlace Público de Perfil (Opt-In) */}
+      {isCloudAuth && (
+        <PublicProfileShareCard
+          isCloudAuth={isCloudAuth}
+          onOpenPublicProfile={onOpenPublicProfile}
+        />
+      )}
 
       {/* Cuenta y Seguridad (Contraseña, Sesión y Zona de Peligro) */}
       {(isCloudAuth || profile) && (

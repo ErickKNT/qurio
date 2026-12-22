@@ -2297,3 +2297,32 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
      * Botón `Ver Guía del módulo (sin penalización)` tanto en estado `ERROR` como en `diff` a partir del 2.º fallo.
 * **Verificación Ejecutada:**
   * `apps/web`: `vitest` **15/15 archivos — 113/113 pruebas aprobadas** (4 pruebas nuevas en `uxUpgrade.test.tsx`) y build de producción limpio (`tsc && vite build`).
+
+---
+
+### Entrada 84: Perfil Público Opt-In (`/u/:slug`) y Corrección de Preload `vendor-admin` (`feat/public-profiles-and-admin-stealth`)
+
+* **Fecha:** 22 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/public-profiles-and-admin-stealth` (creada desde `main`)
+* **Entregables Implementados:**
+  1. **Corrección de Sigilo de Administración (`apps/web/vite.config.ts`):**
+     * Eliminado el `manualChunks` forzado de `vendor-admin` que provocaba que Vite/Rollup inyectara `<link rel="modulepreload" href="/assets/vendor-admin-*.js">` en `dist/index.html` para todos los visitantes.
+     * Verificado en `apps/web/dist/index.html`: `AdminDashboardView` ahora se compila como un chunk estrictamente perezoso (`AdminDashboardView-v0uW6JYU.js`, 68.79 kB) y ya no se precarga.
+  2. **Migración SQL de Perfiles Públicos (`database/supabase/11_public_profiles.sql`):**
+     * Añadidas columnas `is_public_profile BOOLEAN NOT NULL DEFAULT FALSE` y `public_slug VARCHAR(40)` en `public.user_profiles`.
+     * Índice único case-insensitive parcial (`idx_user_profiles_public_slug_lower`) y constraint `CHECK` de formato URL-safe sin `--`.
+     * Se mantienen intactas las políticas RLS estrictas: no se reabre lectura pública sobre `user_profiles`, intentos ni progreso.
+  3. **Módulo Backend FastAPI (`apps/api/app/modules/profiles/`):**
+     * `GET /api/v1/profiles/me/sharing` y `PATCH /api/v1/profiles/me/sharing` (autenticados, validación de formato/longitud/slugs reservados, detección de conflictos `409`).
+     * `GET /api/v1/profiles/public/{slug}` (público con rate limit por IP 60 req/min, respuesta `404` genérica para inexistentes/privados).
+     * DTO público estrictamente filtrado sin `email`, `id`/`user_id`, `username`, `role` ni `submitted_sql`.
+  4. **Frontend React (`apps/web`):**
+     * Nuevos tipos (`ProfileSharingSettings`, `PublicProfileData`, etc.) y ruta `'public-profile'` (`/u/:slug`) en `routing.ts` y `useAppRouter.ts`.
+     * Métodos `getMyProfileSharing`, `updateMyProfileSharing` y `getPublicProfile` en `src/lib/api.ts`.
+     * Nueva molécula `PublicProfileShareCard` integrada en `UserProfileView` (toggle accesible `role="switch"`, edición/validación inline de slug, copiar enlace y vista previa).
+     * Nuevo organismo lazy `PublicProfileView` (portafolio SQL con cabecera, métricas, progreso por las 4 rutas, constancias verificadas enlazadas a `/verify/:code`, logros, actividad de 90 días y estado 404 tematizado SQL).
+* **Verificación Ejecutada:**
+  * Backend: `apps/api/.venv/Scripts/python.exe -m pytest apps/api/tests/test_profiles.py` -> **3/3 pruebas aprobadas**.
+  * `apps/web`: `tsc --noEmit` limpio, `vitest` **15/15 archivos — 113/113 pruebas aprobadas**, y `npm.cmd run build` limpio (`dist/index.html` sin preload de `vendor-admin` ni `AdminDashboardView`).
+  * Pendiente operativo para producción: ejecutar `database/supabase/11_public_profiles.sql` en el SQL Editor de Supabase Cloud.
+  * Nota: `test_schema_consistency.py::test_curriculum_pedagogical_rubric_and_sandbox_determinism` no se pudo completar en esta corrida por timeout al conectar con PostgreSQL sandbox local (4/5 pasaron; no hubo cambios en el currículum ni en el sandbox).

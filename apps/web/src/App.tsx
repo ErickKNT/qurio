@@ -98,6 +98,11 @@ const CertificateVerifyView = React.lazy(() =>
     default: m.CertificateVerifyView,
   }))
 );
+const PublicProfileView = React.lazy(() =>
+  import('@/components/organisms/PublicProfileView/PublicProfileView').then((m) => ({
+    default: m.PublicProfileView,
+  }))
+);
 const CertificateModal = React.lazy(() =>
   import('@/components/organisms/CertificateModal/CertificateModal').then((m) => ({
     default: m.CertificateModal,
@@ -229,7 +234,7 @@ export const App: React.FC = () => {
 
   // 2. Enrutamiento con History API y sincronización de URL
   const locationExerciseHandlerRef = useRef<(exerciseId: string) => void>(() => {});
-  const { currentPath, verifyCode, navigate, getHeaderTitle } = useAppRouter({
+  const { currentPath, verifyCode, publicProfileSlug, navigate, getHeaderTitle } = useAppRouter({
     isPasswordRecovery,
     clearPasswordRecovery,
     onLocationExerciseId: (id) => locationExerciseHandlerRef.current(id),
@@ -600,6 +605,7 @@ export const App: React.FC = () => {
                 }}
                 onOpenAuth={handleOpenAuthModal}
                 onOpenVerifyPage={(code) => navigate('verify', { verifyCode: code })}
+                onOpenPublicProfile={(slug) => navigate('public-profile', { profileSlug: slug })}
                 onSelectTrack={(trackSlug) => navigate('tracks', { trackSlug })}
                 onNavigateAchievements={() => navigate('achievements')}
                 onUpdateProfile={updateProfile}
@@ -643,6 +649,17 @@ export const App: React.FC = () => {
               <CertificateVerifyView
                 verificationCode={verifyCode}
                 onNavigateDashboard={() => navigate('dashboard')}
+              />
+            </React.Suspense>
+          )}
+
+          {/* VISTA D3: PERFIL PÚBLICO COMPARTIBLE (/u/:slug) */}
+          {currentPath === 'public-profile' && (
+            <React.Suspense fallback={<ViewLoadingFallback />}>
+              <PublicProfileView
+                slug={publicProfileSlug}
+                onNavigateDashboard={() => navigate('dashboard')}
+                onOpenVerifyPage={(code) => navigate('verify', { verifyCode: code })}
               />
             </React.Suspense>
           )}

@@ -9,6 +9,8 @@ import {
   QueryHistoryItem,
   UserProfile,
   CertificateRecord,
+  ProfileSharingSettings,
+  PublicProfileData,
 } from '@/types';
 import { supabase } from '@/lib/supabase';
 import { resolveApiBaseUrl } from '@/lib/apiBase';
@@ -384,6 +386,60 @@ export const api = {
    */
   getCertificateQrSvgUrl(verificationCode: string): string {
     return `${API_BASE_URL}/certificates/${encodeURIComponent(verificationCode)}/qr.svg`;
+  },
+
+  /**
+   * Obtiene la configuración de enlace público del perfil del usuario autenticado.
+   */
+  async getMyProfileSharing(): Promise<ProfileSharingSettings> {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/profiles/me/sharing`, { headers });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new ApiError(
+        errorData.detail || 'No se pudo cargar la configuración de perfil público.',
+        res.status
+      );
+    }
+    return await res.json();
+  },
+
+  /**
+   * Activa, desactiva o actualiza el slug del perfil público del usuario autenticado.
+   */
+  async updateMyProfileSharing(payload: {
+    is_public_profile: boolean;
+    public_slug?: string | null;
+  }): Promise<ProfileSharingSettings> {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE_URL}/profiles/me/sharing`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new ApiError(
+        errorData.detail || 'No se pudo guardar la configuración de perfil público.',
+        res.status
+      );
+    }
+    return await res.json();
+  },
+
+  /**
+   * Consulta un perfil público compartible por slug (sin correo ni consultas SQL).
+   */
+  async getPublicProfile(slug: string): Promise<PublicProfileData> {
+    const res = await fetch(`${API_BASE_URL}/profiles/public/${encodeURIComponent(slug)}`);
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new ApiError(
+        errorData.detail || 'Perfil público no encontrado.',
+        res.status
+      );
+    }
+    return await res.json();
   },
 };
 
