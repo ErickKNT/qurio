@@ -2261,3 +2261,17 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
     * Si `isDemo`: conserva el aviso de modo demo local.
 * **Verificación Ejecutada:**
   * `apps/web`: `typecheck` limpio (`tsc --noEmit`), `vitest` **15/15 archivos — 109/109 pruebas aprobadas**, y `build` de producción limpio (**2,325 módulos**, `6.56s`).
+
+---
+
+### Entrada 82: Revisión y Clarificación de las 16 Guías Teóricas de Módulo (`fix/module-guides-clarity`)
+
+* **Fecha:** 22 de Diciembre de 2026
+* **Rama de Trabajo:** `fix/module-guides-clarity` (creada desde `main`)
+* **Cambio Implementado:**
+  * [`apps/web/src/lib/moduleGuides.ts`](../apps/web/src/lib/moduleGuides.ts): reescritura completa de las **16 guías** (resúmenes, orden lógico, diagramas de transformación, ejemplos resueltos, errores frecuentes y consejos prácticos) para hacerlas más explícitas y naturales para estudiantes que parten desde cero.
+  * Eliminadas frases robóticas o jerga opaca (`al vuelo`, `colapsa`, `tupla`, `MVCC`, `pg_class`, `pg_attribute`, `pg_constraint`, `encubierto`, `deduplicación`, `abastecimiento entre tablas`, `depurarás`, `punteros activos`, `no materializadas`, `proyectar`, `lógica de tres valores`, `O(N)`/`O(log N)`).
+  * Ampliados los ejemplos resueltos (2 por módulo, 3 en Módulo 13) respetando todos los invariantes anti-spoilers (`detalle_pedidos`, `almacenes`, `inventario`, `proveedores` ausentes).
+* **Verificación Ejecutada:**
+  * Búsqueda de frases robóticas/jerga prohibida: **0 coincidencias**.
+  * `apps/web`: `vitest` **15/15 archivos — 109/109 pruebas aprobadas** y build de producción limpio (`tsc && vite build`).

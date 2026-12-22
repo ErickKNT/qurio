@@ -26,10 +26,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Columnas y expresiones',
     trackTitle: '1. Fundamentos de SQL',
     summary:
-      'En una base de datos relacional la información vive en tablas (como hojas de cálculo: cada fila es un registro y cada columna es un dato). Aquí aprenderás a elegir exactamente qué columnas mostrar con SELECT, renombrar encabezados con AS, calcular expresiones al vuelo (aritmética, ROUND, concatenación ||) y eliminar valores duplicados con DISTINCT.',
-    executionOrder: 'FROM (ubica la tabla) → SELECT (calcula expresiones y muestra columnas) → DISTINCT (descarta filas repetidas)',
+      'En una base de datos la información se guarda en tablas, muy parecidas a una hoja de cálculo: cada fila es un registro y cada columna es un dato específico. Con SELECT eliges qué columnas quieres ver, con FROM indicas de qué tabla salen, con AS les pones un nombre claro en el resultado, con operadores matemáticos o ROUND() haces cálculos sin cambiar la tabla original, con || unes textos y con DISTINCT eliminas filas repetidas.',
+    executionOrder: 'FROM (elige la tabla) → SELECT (calcula y toma las columnas pedidas) → DISTINCT (deja solo filas sin repetir)',
     transformDiagram: {
-      title: 'Selección selectiva y cálculo al vuelo',
+      title: 'Elegir columnas y calcular un valor nuevo',
       clauseBadge: 'SELECT · AS · DISTINCT',
       inputs: [
         {
@@ -44,7 +44,7 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: 'SELECT titulo, ROUND(precio * 1.21, 2) AS total',
       output: {
-        title: 'Resultado mostrado',
+        title: 'Resultado devuelto',
         accent: 'emerald',
         columns: ['titulo', 'total'],
         rows: [
@@ -52,26 +52,26 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           ['Teclado', 60.5],
         ],
       },
-      caption: 'Las columnas calculadas con AS no modifican la tabla original; existen únicamente en el conjunto devuelto.',
+      caption: 'Las columnas calculadas y renombradas con AS solo aparecen en tu resultado; la tabla original no se modifica.',
     },
     workedExamples: [
       {
-        title: 'Cálculo con redondeo y alias claro',
+        title: 'Calcular un descuento y renombrar la columna',
         sql: "SELECT titulo,\n       ROUND(precio * 0.90, 2) AS precio_descuento\nFROM articulos;",
-        explanation: 'Aplica un 10% de descuento al vuelo, redondea a 2 decimales con ROUND() y nombra la columna resultante.',
+        explanation: 'Multiplica cada precio por 0.90 para aplicar un 10% de descuento, ROUND(..., 2) deja exactamente 2 decimales y AS precio_descuento le da un nombre claro a la nueva columna.',
       },
       {
-        title: 'Concatenación de texto y valores únicos',
+        title: 'Unir textos y quitar resultados repetidos',
         sql: "SELECT DISTINCT ciudad || ', ' || pais AS ubicacion\nFROM sucursales;",
-        explanation: 'El operador || une textos literales entre comillas simples y DISTINCT colapsa ubicaciones repetidas.',
+        explanation: 'El operador || une textos (siempre entre comillas simples) en una sola columna. DISTINCT hace que cada ciudad y país aparezcan una sola vez aunque haya varias sucursales ahí.',
       },
     ],
     commonMistakes: [
-      'Usar comillas dobles ("texto") para cadenas literales en lugar de comillas simples (\'texto\'). En PostgreSQL, las comillas dobles representan identificadores de columnas o tablas.',
-      'Olvidar la coma entre dos columnas o el punto y coma `;` al final de la consulta.',
+      'Escribir texto entre comillas dobles ("Madrid") en vez de comillas simples (\'Madrid\'). En PostgreSQL, las comillas dobles se usan para nombres de columnas o tablas, no para texto.',
+      'Olvidar la coma entre dos columnas del SELECT o el punto y coma ; al final de la consulta.',
     ],
     productionTip:
-      'Evita SELECT * en consultas reales: pedir solo las columnas que necesitas mantiene tus consultas claras, reduce datos transferidos y hace que respondan más rápido.',
+      'Evita usar SELECT * cuando trabajes con bases reales: pedir solo las columnas que necesitas mantiene tus consultas fáciles de leer, reduce la cantidad de datos enviados y mejora el tiempo de respuesta.',
   },
   {
     moduleId: 'a0000000-0000-0000-0000-000000000002',
@@ -79,10 +79,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Filtrado lógico',
     trackTitle: '1. Fundamentos de SQL',
     summary:
-      'Filtrarás registros específicos mediante WHERE combinando operadores de comparación (=, <>, >, <, >=, <=), lógica booleana (AND, OR, NOT), rangos con BETWEEN, listas con IN, patrones con LIKE/ILIKE y detección de valores ausentes con IS NULL (NULL significa dato desconocido o sin cargar, distinto de 0 y de texto vacío \'\').',
-    executionOrder: 'FROM → WHERE (evalúa condición fila por fila) → SELECT',
+      'WHERE te permite quedarte únicamente con las filas que cumplen una condición. Puedes comparar números o fechas (=, <>, >, <, >=, <=), combinar reglas con AND, OR y paréntesis, elegir rangos cerrados con BETWEEN, comprobar listas con IN, buscar partes de texto con LIKE/ILIKE y detectar datos faltantes con IS NULL. Recuerda: NULL significa "dato vacío o sin registrar", y es distinto de 0 o de un texto vacío \'\'.',
+    executionOrder: 'FROM (elige la tabla) → WHERE (revisa la condición fila por fila) → SELECT (muestra las columnas de las filas que pasaron)',
     transformDiagram: {
-      title: 'Filtrado de filas por condición booleana',
+      title: 'Quedarse solo con las filas que cumplen la condición',
       clauseBadge: 'WHERE · BETWEEN · IN · LIKE',
       inputs: [
         {
@@ -106,26 +106,26 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           [12, 'España', 8.5],
         ],
       },
-      caption: 'WHERE descarta las filas que devuelven FALSE o UNKNOWN (NULL) antes de construir las columnas del SELECT.',
+      caption: 'WHERE evalúa cada fila antes de armar la tabla final y descarta las que no cumplen la regla.',
     },
     workedExamples: [
       {
-        title: 'Precedencia de AND sobre OR con paréntesis',
+        title: 'Combinar OR y AND usando paréntesis',
         sql: "SELECT nombre, departamento, salario\nFROM empleados\nWHERE (departamento = 'Datos' OR departamento = 'Backend')\n  AND salario >= 3000;",
-        explanation: 'AND tiene mayor precedencia que OR; usa paréntesis para que el filtro de salario aplique a ambos departamentos.',
+        explanation: 'En SQL, AND se evalúa antes que OR (igual que la multiplicación antes que la suma). Los paréntesis aseguran que el salario >= 3000 se exija a ambos departamentos.',
       },
       {
-        title: 'Rangos inclusivos y patrones de texto',
+        title: 'Rangos de fechas y búsqueda por texto',
         sql: "SELECT codigo, fecha_alta\nFROM cupones\nWHERE fecha_alta BETWEEN '2024-01-01' AND '2024-06-30'\n  AND codigo LIKE 'PROMO_%';",
-        explanation: 'BETWEEN incluye ambos extremos y LIKE usa % para cero o más caracteres.',
+        explanation: 'BETWEEN incluye tanto la fecha inicial como la final (siempre en formato AAAA-MM-DD entre comillas simples). En LIKE, % representa cualquier cantidad de caracteres y _ un solo carácter.',
       },
     ],
     commonMistakes: [
-      'Escribir WHERE columna = NULL en lugar de WHERE columna IS NULL. En lógica de tres valores, cualquier comparación con = NULL devuelve UNKNOWN, nunca TRUE.',
-      'Mezclar AND y OR sin paréntesis y obtener filas inesperadas por prioridad de operadores.',
+      'Escribir WHERE columna = NULL en lugar de WHERE columna IS NULL. Como NULL significa "desconocido", compararlo con = nunca da verdadero y devuelve 0 filas.',
+      'Mezclar AND y OR sin paréntesis: SQL agrupa primero el AND y puedes terminar incluyendo filas que no querías.',
     ],
     productionTip:
-      'En PostgreSQL, LIKE distingue mayúsculas de minúsculas; si buscas texto ingresado por usuarios sin importar mayúsculas, usa ILIKE o normaliza con LOWER().',
+      'En PostgreSQL, LIKE distingue entre mayúsculas y minúsculas. Si buscas texto escrito por personas y no sabes cómo viene capitalizado, usa ILIKE o convierte con LOWER().',
   },
   {
     moduleId: 'a0000000-0000-0000-0000-000000000003',
@@ -133,10 +133,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Ordenamiento y paginación',
     trackTitle: '1. Fundamentos de SQL',
     summary:
-      'Controlarás el orden determinista de salida con ORDER BY (ASC/DESC), aprenderás a desempatar empates mediante múltiples criterios y paginarás resultados con LIMIT y OFFSET.',
-    executionOrder: 'FROM → WHERE → SELECT → ORDER BY → LIMIT / OFFSET',
+      'Sin ORDER BY, una base de datos no te garantiza en qué orden aparecerán las filas. Con ORDER BY defines el criterio de orden (ASC de menor a mayor o de la A a la Z, y DESC al revés). Si dos filas empatan, puedes agregar un segundo criterio separado por coma para decidir cuál va primero. Por último, LIMIT recorta la cantidad de filas devueltas y OFFSET salta las primeras filas para mostrar páginas siguientes.',
+    executionOrder: 'FROM → WHERE → SELECT → ORDER BY (ordena el resultado) → LIMIT / OFFSET (recorta la página)',
     transformDiagram: {
-      title: 'Ordenamiento descendente con desempate y límite',
+      title: 'Ordenar de mayor a menor, desempatar y recortar',
       clauseBadge: 'ORDER BY · LIMIT · OFFSET',
       inputs: [
         {
@@ -152,7 +152,7 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: 'ORDER BY puntos DESC, usuario_id ASC LIMIT 2',
       output: {
-        title: 'Top 2 determinista',
+        title: 'Primeros 2 lugares con desempate claro',
         accent: 'emerald',
         columns: ['usuario_id', 'puntos'],
         rows: [
@@ -160,21 +160,26 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           [3, 95],
         ],
       },
-      caption: 'Agregar un criterio único de desempate (usuario_id ASC) evita que el motor devuelva filas distintas entre ejecuciones.',
+      caption: 'Agregar usuario_id ASC como segundo criterio asegura que el resultado siempre salga en el mismo orden cuando hay empates.',
     },
     workedExamples: [
       {
-        title: 'Paginación por bloques (página 2 de 5 registros)',
+        title: 'Ordenar por dos columnas y tomar los primeros',
+        sql: "SELECT titulo, categoria, precio\nFROM articulos\nORDER BY categoria ASC, precio DESC\nLIMIT 5;",
+        explanation: 'Primero ordena alfabéticamente por categoría (ASC); dentro de cada categoría, muestra primero los más caros (DESC), y al final deja solo 5 filas.',
+      },
+      {
+        title: 'Mostrar la segunda página de resultados (5 por página)',
         sql: "SELECT ticket_id, prioridad, creado_en\nFROM soporte\nORDER BY prioridad DESC, ticket_id ASC\nLIMIT 5 OFFSET 5;",
-        explanation: 'OFFSET 5 salta los primeros 5 resultados ya ordenados y LIMIT 5 devuelve los siguientes 5.',
+        explanation: 'OFFSET 5 salta las primeras 5 filas ya ordenadas (la página 1) y LIMIT 5 muestra las siguientes 5 (la página 2).',
       },
     ],
     commonMistakes: [
-      'Usar LIMIT sin ORDER BY: las tablas no tienen un orden fijo.',
-      'Ordenar por una columna con empates sin añadir una clave primaria como desempate secundario.',
+      'Usar LIMIT sin ORDER BY: podrías recibir filas diferentes en cada ejecución.',
+      'Ordenar solo por una columna con valores repetidos cuando necesitas un orden exacto: añade siempre un identificador único como segundo criterio.',
     ],
     productionTip:
-      'Combina siempre LIMIT y OFFSET con un ORDER BY estable (por ejemplo, terminando en un ID único) para que las páginas nunca muestren filas repetidas o desordenadas.',
+      'Combina siempre LIMIT y OFFSET con un ORDER BY estable (terminando en un ID único) para que al cambiar de página no se repitan ni se pierdan filas.',
   },
   {
     moduleId: 'a0000000-0000-0000-0000-000000000004',
@@ -182,10 +187,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Agregación y agrupación',
     trackTitle: '1. Fundamentos de SQL',
     summary:
-      'Resumirás conjuntos completos o grupos lógicos con COUNT, COUNT(DISTINCT), SUM, AVG, MIN y MAX, consolidarás filas mediante GROUP BY y aplicarás filtros posteriores sobre métricas agregadas usando HAVING.',
-    executionOrder: 'FROM → WHERE (filtra filas) → GROUP BY (forma grupos) → Agregaciones → HAVING (filtra grupos) → SELECT → ORDER BY',
+      'Las funciones de resumen convierten muchas filas en un solo dato útil: COUNT(*) cuenta filas, COUNT(DISTINCT columna) cuenta valores únicos, SUM() suma, AVG() promedia, y MIN()/MAX() encuentran el menor y el mayor. Con GROUP BY haces estos cálculos por separado para cada grupo (por ejemplo, por país o categoría). Si quieres filtrar filas individuales antes de agrupar usa WHERE; si quieres filtrar grupos ya calculados usa HAVING.',
+    executionOrder: 'FROM → WHERE (filtra filas) → GROUP BY (arma grupos) → COUNT / SUM / AVG → HAVING (filtra grupos) → SELECT → ORDER BY',
     transformDiagram: {
-      title: 'Colapso de filas en grupos y filtro HAVING',
+      title: 'Resumir filas por grupo y filtrar con HAVING',
       clauseBadge: 'GROUP BY · HAVING · COUNT · SUM',
       inputs: [
         {
@@ -201,26 +206,31 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: 'GROUP BY region HAVING SUM(monto) > 100',
       output: {
-        title: 'Grupos que superan umbral',
+        title: 'Solo grupos que superan 100',
         accent: 'emerald',
         columns: ['region', 'total'],
         rows: [['Norte', 250]],
       },
-      caption: 'WHERE filtra filas individuales antes de agrupar; HAVING filtra grupos completos después de calcular SUM/COUNT.',
+      caption: 'WHERE descarta filas sueltas antes de agrupar; HAVING descarta grupos completos después de sumar o contar.',
     },
     workedExamples: [
       {
-        title: 'Conteo y promedio por categoría filtrando con HAVING',
-        sql: "SELECT categoria,\n       COUNT(*) AS total_items,\n       ROUND(AVG(importe), 2) AS promedio\nFROM movimientos\nWHERE estado = 'valido'\nGROUP BY categoria\nHAVING COUNT(*) >= 3;",
-        explanation: 'Primero WHERE descarta movimientos inválidos, luego GROUP BY agrupa por categoría y finalmente HAVING conserva solo grupos con al menos 3 registros.',
+        title: 'Resumen general de toda la tabla (sin GROUP BY)',
+        sql: "SELECT COUNT(*) AS total_ordenes,\n       SUM(importe) AS suma_total,\n       ROUND(AVG(importe), 2) AS promedio\nFROM movimientos\nWHERE estado = 'valido';",
+        explanation: 'Como no hay GROUP BY, toda la tabla filtrada se resume en una única fila con los tres indicadores.',
+      },
+      {
+        title: 'Resumen por categoría filtrando grupos con HAVING',
+        sql: "SELECT categoria,\n       COUNT(*) AS total_items,\n       COUNT(DISTINCT usuario_id) AS usuarios_unicos\nFROM movimientos\nWHERE estado = 'valido'\nGROUP BY categoria\nHAVING COUNT(*) >= 3;",
+        explanation: 'WHERE quita primero los movimientos inválidos. Después GROUP BY agrupa por categoría y HAVING deja solo las categorías con 3 o más movimientos.',
       },
     ],
     commonMistakes: [
-      'Intentar filtrar una función agregada dentro de WHERE (ej. WHERE COUNT(*) > 2), lo cual produce error de sintaxis/ejecución en PostgreSQL.',
-      'Incluir una columna en el SELECT que no está ni dentro de una función agregada ni listada en GROUP BY.',
+      'Intentar filtrar un cálculo agregado dentro de WHERE (por ejemplo, WHERE COUNT(*) > 2). PostgreSQL marca error porque WHERE corre antes de agrupar; eso va en HAVING.',
+      'Mostrar una columna normal en el SELECT junto con SUM() o COUNT() sin incluir esa columna en GROUP BY.',
     ],
     productionTip:
-      'Recuerda la diferencia entre COUNT(*) (cuenta todas las filas, incluyendo nulos) y COUNT(columna) (ignora los NULL de esa columna).',
+      'Ten clara la diferencia entre COUNT(*) (cuenta todas las filas, aunque tengan celdas vacías) y COUNT(columna) (solo cuenta las filas donde esa columna no es NULL).',
   },
   {
     moduleId: 'b0000000-0000-0000-0000-000000000005',
@@ -228,10 +238,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Uniones base (INNER JOIN)',
     trackTitle: '2. SQL Relacional',
     summary:
-      'Cruzarás información normalizada entre dos tablas relacionadas mediante claves primarias y foráneas usando INNER JOIN ... ON y alias de tabla para mantener consultas limpias.',
-    executionOrder: 'FROM tabla_a → INNER JOIN tabla_b ON condición → WHERE → SELECT',
+      'En una base de datos bien organizada no se repite toda la información en una sola tabla gigante: se reparte en varias tablas conectadas por IDs. La clave primaria identifica de forma única a cada fila en su tabla (por ejemplo, autor_id en autores) y la clave foránea guarda ese mismo número en otra tabla para enlazarla (autor_id en libros). INNER JOIN ... ON combina ambas tablas mostrando únicamente las filas que tienen pareja en los dos lados.',
+    executionOrder: 'FROM tabla_a → INNER JOIN tabla_b ON coincidencia → WHERE (si hay filtro) → SELECT → ORDER BY',
     transformDiagram: {
-      title: 'Intersección por clave foránea',
+      title: 'Unir dos tablas por su clave en común',
       clauseBadge: 'INNER JOIN · ON',
       inputs: [
         {
@@ -252,37 +262,42 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: 'INNER JOIN libros ON autores.autor_id = libros.autor_id',
       output: {
-        title: 'Coincidencias exactas',
+        title: 'Solo filas con coincidencia en ambas tablas',
         accent: 'emerald',
         columns: ['nombre', 'titulo'],
         rows: [['Ada', 'Notas analíticas']],
       },
-      caption: 'Alan no tiene libros asociados, por lo que queda excluido en un INNER JOIN.',
+      caption: 'Alan no tiene libros registrados, por eso no aparece en el resultado de un INNER JOIN.',
     },
     workedExamples: [
       {
-        title: 'Unión explícita con alias de tabla',
+        title: 'Unión simple usando alias cortos de tabla',
         sql: "SELECT e.nombre, d.nombre_depto\nFROM empleados e\nINNER JOIN departamentos d ON e.depto_id = d.depto_id;",
-        explanation: 'Calificar las columnas con alias (e., d.) evita errores de ambigüedad cuando ambas tablas tienen columnas con igual nombre.',
+        explanation: 'Las letras e y d son alias cortos para no repetir los nombres largos de las tablas. Poner e. o d. delante de cada columna evita confusiones cuando ambas tablas tienen una columna con el mismo nombre.',
+      },
+      {
+        title: 'Unión con filtro WHERE sobre la tabla unida',
+        sql: "SELECT e.nombre, d.nombre_depto, e.salario\nFROM empleados e\nINNER JOIN departamentos d ON e.depto_id = d.depto_id\nWHERE d.nombre_depto = 'Ingeniería'\nORDER BY e.salario DESC, e.empleado_id ASC;",
+        explanation: 'Después del ON puedes usar WHERE para filtrar usando columnas de cualquiera de las dos tablas conectadas.',
       },
     ],
     commonMistakes: [
-      'Omitir la cláusula ON o unir por columnas que no corresponden (producto cartesiano accidental).',
-      'Referenciar una columna existente en ambas tablas sin prefijo de alias (column reference is ambiguous).',
+      'Olvidar la condición ON o conectar columnas equivocadas: si no coincide la relación correcta, el motor mezcla todas las filas contra todas y multiplica los resultados.',
+      'Escribir una columna que existe en ambas tablas sin su alias (por ejemplo, solo depto_id): PostgreSQL responderá que la referencia es ambigua.',
     ],
     productionTip:
-      'Usa siempre la sintaxis explícita JOIN ... ON en lugar de listar tablas separadas por coma en FROM; hace evidente la condición de unión y evita cruces cartesianos accidentales.',
+      'Escribe siempre INNER JOIN ... ON de forma explícita en vez de separar tablas con coma en FROM. Así es evidente cómo se relacionan las tablas y evitas cruces accidentales.',
   },
   {
     moduleId: 'b0000000-0000-0000-0000-000000000006',
     moduleNumber: 6,
-    title: 'Ausencias y ceros (LEFT JOIN & COALESCE)',
+    title: 'Ausencias y ceros (LEFT JOIN y COALESCE)',
     trackTitle: '2. SQL Relacional',
     summary:
-      'Conservarás todas las entidades de la tabla principal aunque no tengan registros relacionados usando LEFT JOIN, detectarás registros huérfanos con IS NULL y sustituirás nulos por ceros o textos legibles con COALESCE.',
-    executionOrder: 'FROM tabla_izq → LEFT JOIN tabla_der ON condición (rellena con NULL si no hay match) → WHERE → SELECT',
+      'Cuando quieres mantener todas las filas de la tabla principal aunque no tengan registros relacionados en la segunda tabla, usa LEFT JOIN. Si una fila no encuentra pareja a la derecha, SQL la conserva y rellena las columnas de la derecha con NULL. Esto te sirve para dos cosas muy comunes: encontrar registros sin actividad filtrando WHERE id_derecha IS NULL, y mostrar 0 en lugar de NULL al contar con COUNT(columna_derecha) o sumar con COALESCE(SUM(monto), 0).',
+    executionOrder: 'FROM tabla_izq → LEFT JOIN tabla_der ON condición (pone NULL si no coincide) → WHERE → GROUP BY → SELECT',
     transformDiagram: {
-      title: 'Preservación izquierda y detección de ausencias',
+      title: 'Conservar todas las filas de la tabla izquierda',
       clauseBadge: 'LEFT JOIN · IS NULL · COALESCE',
       inputs: [
         {
@@ -301,9 +316,9 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           rows: [[1, 99]],
         },
       ],
-      operationLabel: 'LEFT JOIN inscripciones ON ...',
+      operationLabel: 'LEFT JOIN inscripciones ON cursos.curso_id = inscripciones.curso_id',
       output: {
-        title: 'Cursos sin alumnos preservados',
+        title: 'Todos los cursos, aunque no tengan alumnos',
         accent: 'emerald',
         columns: ['nombre', 'alumno_id'],
         rows: [
@@ -311,21 +326,26 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           ['Python', null],
         ],
       },
-      caption: 'Las filas sin coincidencia en la tabla derecha aparecen con NULL; si luego agregas, usa COALESCE(..., 0) o COUNT(col_der).',
+      caption: 'Python no tiene alumnos, pero sigue apareciendo con NULL en alumno_id. Así puedes detectarlo o contarlo como 0.',
     },
     workedExamples: [
       {
-        title: 'Encontrar entidades sin actividad relacionada',
+        title: 'Encontrar filas sin ningún registro relacionado',
         sql: "SELECT u.usuario_id, u.email\nFROM usuarios u\nLEFT JOIN sesiones s ON u.usuario_id = s.usuario_id\nWHERE s.sesion_id IS NULL;",
-        explanation: 'Conserva todos los usuarios y filtra aquellos cuya clave en la tabla derecha resultó NULL.',
+        explanation: 'LEFT JOIN trae a todos los usuarios; luego WHERE s.sesion_id IS NULL deja únicamente a quienes nunca han tenido una sesión.',
+      },
+      {
+        title: 'Contar y sumar mostrando 0 en vez de NULL',
+        sql: "SELECT u.nombre,\n       COUNT(o.orden_id) AS total_ordenes,\n       COALESCE(SUM(o.monto), 0) AS total_gastado\nFROM usuarios u\nLEFT JOIN ordenes o ON u.usuario_id = o.usuario_id\nGROUP BY u.usuario_id, u.nombre;",
+        explanation: 'COUNT(o.orden_id) devuelve 0 cuando no hay órdenes (mientras COUNT(*) devolvería 1). COALESCE reemplaza el NULL de SUM() por un 0 limpio.',
       },
     ],
     commonMistakes: [
-      'Colocar un filtro de la tabla derecha en WHERE (ej. WHERE s.estado = \'activa\') tras un LEFT JOIN: eso descarta los NULL y convierte el LEFT JOIN en un INNER JOIN encubierto. El filtro de la tabla opcional debe ir dentro del ON.',
-      'Usar COUNT(*) tras un LEFT JOIN: COUNT(*) cuenta la fila con NULL como 1; usa COUNT(tabla_der.id) para obtener 0 cuando no hay coincidencias.',
+      'Poner un filtro sobre la tabla derecha dentro de WHERE (por ejemplo, WHERE s.activa = true) después de un LEFT JOIN: eso elimina las filas que quedaron en NULL y hace que el LEFT JOIN se comporte como un INNER JOIN. Si quieres conservar las filas sin pareja, pon ese filtro dentro del ON.',
+      'Usar COUNT(*) después de un LEFT JOIN cuando quieres contar coincidencias: COUNT(*) cuenta también la fila vacía con NULL como 1; usa COUNT(tabla_der.id) para obtener 0.',
     ],
     productionTip:
-      'Para métricas financieras o inventarios, envuelve los resultados de SUM() sobre tablas unidas por la izquierda con COALESCE(SUM(monto), 0) para no devolver NULL en reportes.',
+      'En reportes de dinero o cantidades, envuelve siempre SUM() con COALESCE(SUM(monto), 0) cuando uses LEFT JOIN para que los totales sin movimiento muestren 0 y no un campo vacío (NULL).',
   },
   {
     moduleId: 'b0000000-0000-0000-0000-000000000007',
@@ -333,40 +353,46 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Cadenas Multi-Tabla',
     trackTitle: '2. SQL Relacional',
     summary:
-      'Encadenarás de 3 a 5 tablas siguiendo la ruta de claves foráneas en cascada (por ejemplo, entidad raíz → cabecera → detalle → catálogo) vigilando el número de filas para evitar inflar sumatorias.',
-    executionOrder: 'FROM A → JOIN B ON A=B → JOIN C ON B=C → JOIN D ON C=D → GROUP BY → SELECT',
+      'Muchas preguntas del negocio necesitan datos repartidos en 3, 4 o 5 tablas. Para resolverlas, encadenas varios JOIN uno detrás de otro siguiendo el camino de las claves (por ejemplo: pedidos → detalle → artículos → categorías). El cuidado principal está en no mezclar dos tablas distintas de "uno a muchos" en el mismo paso, porque las filas se multiplican y las sumas salen infladas.',
+    executionOrder: 'FROM A → JOIN B ON A=B → JOIN C ON B=C → JOIN D ON C=D → WHERE → GROUP BY → SELECT',
     transformDiagram: {
-      title: 'Navegación relacional en cascada (3+ tablas)',
-      clauseBadge: 'MULTI-JOIN · CARDINALIDAD 1:N',
+      title: 'Conectar varias tablas siguiendo sus claves',
+      clauseBadge: 'MULTI-JOIN · CADENA 3+ TABLAS',
       inputs: [
         {
-          title: 'orden (1) → detalle (N) → item (1)',
+          title: 'orden (1) → detalle (varios) → item (1)',
           accent: 'indigo',
-          columns: ['tabla_a', 'clave_puente', 'tabla_c'],
+          columns: ['tabla_a', 'tabla_puente', 'tabla_c'],
           rows: [['orden #4', 'detalle #12', 'item Laptop']],
         },
       ],
       operationLabel: 'JOIN puente ON ... JOIN destino ON ...',
       output: {
-        title: 'Vista consolidada',
+        title: 'Una fila con datos de las 3 tablas',
         accent: 'emerald',
         columns: ['orden_id', 'item', 'subtotal'],
         rows: [[4, 'Laptop', 1299.99]],
       },
-      caption: 'Apóyate en el Diagrama ER para trazar el camino exacto de claves sin duplicar filas de cabeceras.',
+      caption: 'Apóyate en el Diagrama ER para ver qué columna conecta cada tabla antes de escribir tu consulta.',
     },
     workedExamples: [
       {
-        title: 'Encadenamiento seguro desde el detalle hacia las dimensiones',
-        sql: "SELECT o.orden_id, c.nombre, p.titulo, d.cantidad\nFROM ordenes o\nINNER JOIN clientes c ON o.cliente_id = c.cliente_id\nINNER JOIN detalle d ON o.orden_id = d.orden_id\nINNER JOIN productos p ON d.producto_id = p.producto_id;",
-        explanation: 'Cada JOIN avanza un eslabón válido del modelo ER conectando clave foránea con clave primaria.',
+        title: 'Conectar 4 tablas partiendo del detalle',
+        sql: "SELECT o.orden_id, c.nombre, a.titulo, d.cantidad\nFROM ordenes o\nINNER JOIN clientes c ON o.cliente_id = c.cliente_id\nINNER JOIN detalle d ON o.orden_id = d.orden_id\nINNER JOIN articulos a ON d.articulo_id = a.articulo_id;",
+        explanation: 'Cada JOIN agrega una tabla más conectando su clave con una tabla que ya incluiste arriba. Con alias cortos (o, c, d, a) el código sigue siendo fácil de leer.',
+      },
+      {
+        title: 'Sumar importes desde el detalle sin duplicar',
+        sql: "SELECT cat.nombre_cat,\n       SUM(d.cantidad * d.precio_unit) AS vendido\nFROM categorias cat\nINNER JOIN articulos a ON cat.cat_id = a.cat_id\nINNER JOIN detalle d ON a.articulo_id = d.articulo_id\nGROUP BY cat.cat_id, cat.nombre_cat;",
+        explanation: 'Se multiplica cantidad por precio_unit en cada línea de detalle y luego se suma por categoría, evitando repetir el total general de una orden varias veces.',
       },
     ],
     commonMistakes: [
-      'Unir dos ramas 1:N independientes al mismo nivel (ej. detalle_pedidos y pagos directamente sobre pedidos sin agrupar primero), lo que multiplica las filas y duplica totales.',
+      'Unir al mismo tiempo dos tablas distintas que tienen varias filas por registro (por ejemplo, líneas de detalle y pagos sobre una misma orden sin resumirlos antes): eso multiplica las filas entre sí y duplica las sumas.',
+      'Conectar dos tablas por columnas con valores numéricos parecidos pero que no representan la misma clave.',
     ],
     productionTip:
-      'Si necesitas sumar valores que viven en dos ramas 1:N distintas de una misma entidad, agrega cada rama en una subconsulta o CTE por separado antes de unirlas.',
+      'Si necesitas comparar totales que vienen de dos tablas distintas con varios registros cada una, resume cada tabla por separado (usando una CTE con WITH) antes de unirlas.',
   },
   {
     moduleId: 'b0000000-0000-0000-0000-000000000008',
@@ -374,47 +400,52 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Operadores de conjuntos',
     trackTitle: '2. SQL Relacional',
     summary:
-      'Combinarás verticalmente resultados de múltiples consultas con estructura compatible usando UNION (sin duplicados), UNION ALL (conservando todo), INTERSECT (elementos comunes) y EXCEPT (diferencia entre conjuntos).',
-    executionOrder: 'Consulta A → [UNION | UNION ALL | INTERSECT | EXCEPT] → Consulta B → ORDER BY final',
+      'Mientras que JOIN pega columnas lado a lado, los operadores de conjuntos apilan resultados uno debajo del otro. UNION junta dos listas quitando repetidos, UNION ALL las junta conservando todo, INTERSECT devuelve solo lo que aparece en ambas listas y EXCEPT devuelve lo que está en la primera pero no en la segunda. Para que funcionen, ambas consultas deben tener el mismo número de columnas y tipos compatibles.',
+    executionOrder: 'Consulta A → [UNION | UNION ALL | INTERSECT | EXCEPT] → Consulta B → ORDER BY al final',
     transformDiagram: {
-      title: 'Álgebra de conjuntos entre dos consultas',
+      title: 'Comparar dos listas y obtener la diferencia',
       clauseBadge: 'UNION · INTERSECT · EXCEPT',
       inputs: [
         {
-          title: 'Conjunto A (enero)',
+          title: 'Lista A (enero)',
           accent: 'indigo',
           columns: ['ciudad'],
           rows: [['Madrid'], ['Lima']],
         },
         {
-          title: 'Conjunto B (febrero)',
+          title: 'Lista B (febrero)',
           accent: 'cyan',
           columns: ['ciudad'],
           rows: [['Lima'], ['Bogotá']],
         },
       ],
-      operationLabel: 'EXCEPT (A - B)',
+      operationLabel: 'EXCEPT (en A pero no en B)',
       output: {
-        title: 'Solo en A, no en B',
+        title: 'Resultado',
         accent: 'emerald',
         columns: ['ciudad'],
         rows: [['Madrid']],
       },
-      caption: 'Ambas consultas deben devolver exactamente el mismo número de columnas y tipos compatibles.',
+      caption: 'Las dos consultas deben mostrar la misma cantidad de columnas y en el mismo orden de tipos (por ejemplo, texto con texto).',
     },
     workedExamples: [
       {
-        title: 'Diferencia limpia con EXCEPT',
-        sql: "SELECT email FROM suscriptores_web\nEXCEPT\nSELECT email FROM usuarios_baja;",
-        explanation: 'Devuelve correos presentes en la primera consulta que no existen en la segunda.',
+        title: 'Unir dos listas de ciudades indicando de dónde viene cada una',
+        sql: "SELECT ciudad, 'oficina' AS origen FROM oficinas\nUNION\nSELECT ciudad, 'evento' AS origen FROM eventos\nORDER BY ciudad ASC, origen ASC;",
+        explanation: 'Ambas consultas devuelven 2 columnas de texto. Los nombres finales de columna se toman de la primera consulta y ORDER BY se coloca una sola vez al final.',
+      },
+      {
+        title: 'Quitar los elementos de una segunda lista con EXCEPT',
+        sql: "SELECT email FROM suscriptores_web\nEXCEPT\nSELECT email FROM usuarios_baja\nORDER BY email ASC;",
+        explanation: 'Devuelve únicamente los correos que siguen en suscriptores_web y no aparecen en usuarios_baja.',
       },
     ],
     commonMistakes: [
-      'Intentar unir consultas con distinta cantidad de columnas o tipos incompatibles (ej. texto con fecha).',
-      'Poner ORDER BY antes del operador de conjunto en vez de colocarlo al final de toda la expresión.',
+      'Intentar combinar una consulta de 2 columnas con otra de 3 columnas, o mezclar una columna de fecha con una de texto en la misma posición.',
+      'Escribir un ORDER BY en medio de la consulta (antes de UNION/EXCEPT) en lugar de ponerlo al final de todo.',
     ],
     productionTip:
-      'Cuando sepas que no hay duplicados o necesites conservar cada fila sin costo extra de deduplicación, usa UNION ALL: es considerablemente más rápido que UNION.',
+      'Si sabes que no existen filas repetidas o necesitas conservarlas todas, elige UNION ALL en lugar de UNION: se evita el paso extra de buscar y quitar duplicados y es más rápido.',
   },
   {
     moduleId: 'c0000000-0000-0000-0000-000000000009',
@@ -422,10 +453,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Subconsultas',
     trackTitle: '3. Consultas Avanzadas',
     summary:
-      'Anidarás consultas dentro de WHERE usando subconsultas escalares (comparación contra un promedio o máximo global), listas dinámicas con IN y pruebas de existencia eficientes con EXISTS / NOT EXISTS.',
-    executionOrder: 'Subconsulta interna (independiente o correlacionada por fila externa) → Evaluación en consulta externa',
+      'Una subconsulta es simplemente una consulta dentro de otra, escrita entre paréntesis. Sirve para no escribir números fijos a mano: puedes calcular un promedio global para comparar con > o = (subconsulta escalar), generar una lista dinámica para usar con IN, o comprobar si existe al menos una fila relacionada con EXISTS / NOT EXISTS.',
+    executionOrder: 'Subconsulta interna (calcula el valor o lista) → Consulta principal (filtra usando ese resultado)',
     transformDiagram: {
-      title: 'Comparación dinámica contra umbral calculado',
+      title: 'Comparar cada fila contra un valor calculado dinámicamente',
       clauseBadge: 'Escalar · IN · EXISTS',
       inputs: [
         {
@@ -441,26 +472,31 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: 'WHERE sueldo > (SELECT AVG(sueldo) FROM salarios)',
       output: {
-        title: 'Superan promedio (2000)',
+        title: 'Filas mayores al promedio (2000)',
         accent: 'emerald',
         columns: ['id', 'sueldo'],
         rows: [[3, 3000]],
       },
-      caption: 'La subconsulta interna calcula 2000 dinámicamente sin escribir valores fijos a mano.',
+      caption: 'La consulta entre paréntesis calcula 2000 automáticamente; si mañana cambian los salarios, el filtro sigue funcionando.',
     },
     workedExamples: [
       {
-        title: 'Verificación de existencia segura ante NULLs con EXISTS',
-        sql: "SELECT p.proyecto_id, p.nombre\nFROM proyectos p\nWHERE NOT EXISTS (\n  SELECT 1 FROM tareas t WHERE t.proyecto_id = p.proyecto_id\n);",
-        explanation: 'NOT EXISTS no sufre la trampa de NOT IN cuando existen valores NULL en la subconsulta.',
+        title: 'Filtrar usando una lista obtenida de otra tabla (IN)',
+        sql: "SELECT nombre, email\nFROM empleados\nWHERE depto_id IN (\n  SELECT depto_id\n  FROM departamentos\n  WHERE pais = 'México'\n);",
+        explanation: 'Primero obtiene los IDs de departamentos ubicados en México y después muestra solo los empleados que pertenecen a alguno de esos IDs.',
+      },
+      {
+        title: 'Comprobar ausencia de registros de forma segura (NOT EXISTS)',
+        sql: "SELECT p.proyecto_id, p.nombre\nFROM proyectos p\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM tareas t\n  WHERE t.proyecto_id = p.proyecto_id\n);",
+        explanation: 'Revisa para cada proyecto si existe alguna tarea asociada. Si no encuentra ninguna, lo devuelve en el resultado.',
       },
     ],
     commonMistakes: [
-      'Usar NOT IN (SELECT col FROM ...) cuando la subconsulta puede contener un NULL: en SQL, cualquier comparación con NULL dentro de NOT IN hace que la consulta entera devuelva 0 filas.',
-      'Devolver más de una fila en una subconsulta escalar usada con = o >.',
+      'Usar NOT IN (SELECT ...) cuando la columna de la subconsulta puede tener valores NULL: un solo NULL hace que toda la consulta devuelva 0 filas. Usa NOT EXISTS para evitar ese problema.',
+      'Devolver varias filas en una subconsulta que se compara con = o > (esos operadores solo aceptan un único valor).',
     ],
     productionTip:
-      'Para comprobar si existen o no registros relacionados, prefiere EXISTS / NOT EXISTS: se detienen en la primera coincidencia y son inmunes a valores NULL.',
+      'Para preguntar "si existe o no existe al menos un registro relacionado", prefiere EXISTS / NOT EXISTS: se detienen en la primera coincidencia y nunca fallan cuando hay valores NULL.',
   },
   {
     moduleId: 'c0000000-0000-0000-0000-000000000010',
@@ -468,11 +504,11 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Lógica condicional (CASE WHEN)',
     trackTitle: '3. Consultas Avanzadas',
     summary:
-      'Clasificarás registros dinámicamente con expresiones CASE WHEN ... THEN ... ELSE ... END y construirás tablas resumen (pivoteo condicional) combinando SUM(CASE WHEN ... THEN 1 ELSE 0 END) o FILTER en PostgreSQL.',
-    executionOrder: 'Evalúa cada rama WHEN en orden estricto → retorna el primer THEN verdadero → cae en ELSE si ninguno aplica',
+      'CASE WHEN te permite aplicar reglas del tipo "si pasa esto, devuelve este valor; si no, este otro" directamente dentro de una consulta. Es muy útil para etiquetar filas en categorías (por ejemplo: Alto, Medio, Bajo) y también para calcular resúmenes por condición en columnas separadas combinando SUM(CASE WHEN ... THEN ... ELSE 0 END) o COUNT(CASE WHEN ... THEN 1 END).',
+    executionOrder: 'Revisa cada WHEN de arriba hacia abajo → devuelve el primer THEN que se cumpla → si ninguno se cumple, devuelve ELSE (o NULL si no hay ELSE)',
     transformDiagram: {
-      title: 'Segmentación y pivoteo condicional',
-      clauseBadge: 'CASE WHEN · PIVOTEO',
+      title: 'Asignar una etiqueta según una regla',
+      clauseBadge: 'CASE WHEN · THEN · ELSE · END',
       inputs: [
         {
           title: 'envios',
@@ -486,7 +522,7 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: "CASE WHEN dias <= 2 THEN 'Express' ELSE 'Estándar' END",
       output: {
-        title: 'Etiqueta calculada',
+        title: 'Columna etiquetada',
         accent: 'emerald',
         columns: ['id', 'nivel'],
         rows: [
@@ -494,21 +530,27 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           [2, 'Estándar'],
         ],
       },
-      caption: 'El orden de los WHEN importa: coloca primero las condiciones más restrictivas.',
+      caption: 'Las condiciones se revisan en orden: en cuanto una se cumple, se asigna su etiqueta y se pasa a la siguiente fila.',
     },
     workedExamples: [
       {
-        title: 'Conteo por estado en columnas separadas',
+        title: 'Clasificar valores en tres rangos',
+        sql: "SELECT envio_id, dias,\n       CASE\n         WHEN dias <= 2 THEN 'Express'\n         WHEN dias <= 5 THEN 'Estándar'\n         ELSE 'Lento'\n       END AS tipo_envio\nFROM envios;",
+        explanation: 'Primero evalúa el rango más corto (<= 2). Si una fila tiene dias = 4, falla el primero, cumple el segundo y recibe la etiqueta Estándar.',
+      },
+      {
+        title: 'Contar distintos estados en columnas separadas',
         sql: "SELECT COUNT(*) AS total,\n       SUM(CASE WHEN estado = 'cerrado' THEN 1 ELSE 0 END) AS cerrados,\n       SUM(CASE WHEN estado = 'abierto' THEN 1 ELSE 0 END) AS abiertos\nFROM tickets;",
-        explanation: 'Convierte valores de fila en columnas comparables dentro de un mismo resumen.',
+        explanation: 'Cada fila suma 1 solo en la columna que coincide con su estado y 0 en las demás, mostrando el resumen en una sola fila.',
       },
     ],
     commonMistakes: [
-      'Olvidar la palabra clave END al cerrar el bloque CASE.',
-      'Poner primero la condición más amplia (ej. WHEN precio > 100 antes que WHEN precio > 500), haciendo inalcanzables las ramas posteriores.',
+      'Olvidar cerrar el bloque con la palabra END.',
+      'Poner la condición más amplia arriba (por ejemplo, WHEN precio > 100 antes que WHEN precio > 500): un precio de 800 entraría en la primera regla y nunca llegaría a la segunda.',
+      'Usar COUNT(CASE WHEN cond THEN 0 END) sin ELSE: COUNT cuenta cualquier valor que no sea NULL, incluido el 0, así que usar THEN 1 (sin ELSE) es lo correcto.',
     ],
     productionTip:
-      'Si omites ELSE en un CASE, el motor devuelve NULL cuando ninguna condición coincide; escribe siempre un ELSE explícito para evitar nulos inesperados.',
+      'Cuando uses CASE para etiquetar texto o sumar valores, escribe siempre un ELSE explícito para evitar que aparezcan valores NULL inesperados.',
   },
   {
     moduleId: 'c0000000-0000-0000-0000-000000000011',
@@ -516,43 +558,49 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'CTEs modulares (WITH)',
     trackTitle: '3. Consultas Avanzadas',
     summary:
-      'Dividirás consultas analíticas complejas en pasos legibles y reutilizables usando Common Table Expressions (WITH nombre AS (...)), encadenando agregaciones previas antes de unir o comparar contra promedios.',
-    executionOrder: 'CTE 1 → CTE 2 (puede leer CTE 1) → Consulta SELECT principal',
+      'Una CTE (Common Table Expression) se escribe con WITH al inicio de la consulta y te deja guardar un resultado temporal con nombre para usarlo después como si fuera una tabla. Sirve para dividir consultas largas en pasos cortos y fáciles de leer (por ejemplo: primero resumir por persona, luego calcular el promedio de esos resúmenes y al final filtrar).',
+    executionOrder: 'CTE 1 → CTE 2 (puede leer a CTE 1) → Consulta SELECT final',
     transformDiagram: {
-      title: 'Descomposición modular en etapas',
+      title: 'Dividir un problema en pasos con nombre',
       clauseBadge: 'WITH · CTEs ENCADENADAS',
       inputs: [
         {
-          title: 'CTE paso_1 (resumen)',
+          title: 'Paso 1: resumen (CTE)',
           accent: 'indigo',
-          columns: ['cliente_id', 'gasto'],
+          columns: ['usuario_id', 'gasto'],
           rows: [
             [1, 500],
             [2, 120],
           ],
         },
       ],
-      operationLabel: 'WITH resumen AS (...) SELECT * FROM resumen',
+      operationLabel: 'WITH resumen AS (...) SELECT ... FROM resumen',
       output: {
-        title: 'Consulta final limpia',
+        title: 'Resultado final limpio',
         accent: 'emerald',
-        columns: ['cliente_id', 'gasto', 'tier'],
+        columns: ['usuario_id', 'gasto', 'nivel'],
         rows: [[1, 500, 'VIP']],
       },
-      caption: 'Las CTEs funcionan como tablas temporales nombradas únicamente durante la ejecución de esa consulta.',
+      caption: 'La tabla temporal solo existe mientras corre esa consulta; no guarda nada permanente en la base de datos.',
     },
     workedExamples: [
       {
-        title: 'Dos CTEs encadenadas separadas por coma',
+        title: 'Una CTE para separar el resumen del orden final',
+        sql: "WITH ventas_por_area AS (\n  SELECT area, SUM(monto) AS total_area\n  FROM operaciones\n  GROUP BY area\n)\nSELECT area, total_area\nFROM ventas_por_area\nORDER BY total_area DESC, area ASC;",
+        explanation: 'Primero se calcula el total por área dentro del bloque WITH y luego la consulta final solo lee y ordena ese resultado.',
+      },
+      {
+        title: 'Dos CTEs seguidas separadas por coma',
         sql: "WITH totales_mes AS (\n  SELECT vendedor_id, SUM(venta) AS total_vendedor\n  FROM operaciones\n  GROUP BY vendedor_id\n),\npromedio_equipo AS (\n  SELECT AVG(total_vendedor) AS media FROM totales_mes\n)\nSELECT t.vendedor_id, t.total_vendedor\nFROM totales_mes t\nCROSS JOIN promedio_equipo p\nWHERE t.total_vendedor > p.media;",
-        explanation: 'Observa que WITH se escribe una sola vez al inicio; las CTEs siguientes se separan por coma.',
+        explanation: 'Fíjate que WITH se escribe una sola vez al principio; la segunda CTE se separa con una coma y ya puede leer el resultado de la primera.',
       },
     ],
     commonMistakes: [
-      'Repetir la palabra clave WITH antes de la segunda CTE (WITH cte1 AS (...), WITH cte2 AS (...)) en lugar de usar solo una coma.',
+      'Volver a escribir la palabra WITH antes de la segunda CTE (WITH cte1 AS (...), WITH cte2 AS (...)). Solo debes poner una coma entre ellas.',
+      'Poner un punto y coma ; al final de una CTE en lugar de ponerlo al final de toda la consulta.',
     ],
     productionTip:
-      'En PostgreSQL 12+, las CTEs no materializadas se optimizan junto con la consulta principal; úsalas como estándar de legibilidad en reportes complejos.',
+      'Cuando una consulta tiene más de un paso de cálculo o se vuelve difícil de seguir a simple vista, usa WITH: cualquier compañero (o tú en unos meses) entenderá la lógica mucho más rápido.',
   },
   {
     moduleId: 'c0000000-0000-0000-0000-000000000012',
@@ -560,10 +608,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Funciones de ventana',
     trackTitle: '3. Consultas Avanzadas',
     summary:
-      'Calcularás rankings (ROW_NUMBER, RANK, DENSE_RANK), acumulados (SUM() OVER) y comparaciones con filas anteriores o siguientes (LAG, LEAD) sin colapsar las filas originales de la tabla.',
-    executionOrder: 'FROM → WHERE → GROUP BY → Funciones de Ventana (OVER) → SELECT → ORDER BY → LIMIT',
+      'A diferencia de GROUP BY (que junta varias filas en una sola), las funciones de ventana usan OVER (...) para calcular un ranking, un acumulado o el valor de la fila anterior manteniendo todas las filas originales visibles. Con PARTITION BY reinicias el cálculo en cada grupo y con ORDER BY dentro de OVER decides en qué orden se recorren las filas.',
+    executionOrder: 'FROM → WHERE → GROUP BY → Funciones de ventana (OVER) → SELECT → ORDER BY → LIMIT',
     transformDiagram: {
-      title: 'Cálculo por ventana sin colapsar filas',
+      title: 'Calcular un ranking por grupo sin perder filas',
       clauseBadge: 'OVER · PARTITION BY · ROW_NUMBER · LAG',
       inputs: [
         {
@@ -579,7 +627,7 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: 'ROW_NUMBER() OVER (PARTITION BY area ORDER BY monto DESC)',
       output: {
-        title: 'Cada fila conserva su detalle + ranking',
+        title: 'Todas las filas conservadas + su posición',
         accent: 'emerald',
         columns: ['area', 'monto', 'ranking'],
         rows: [
@@ -588,21 +636,26 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           ['B', 90, 1],
         ],
       },
-      caption: 'A diferencia de GROUP BY, OVER() mantiene todas las filas individuales visibles mientras calcula métricas por partición.',
+      caption: 'Cada fila sigue en el resultado y además recibe su puesto dentro de su propia área.',
     },
     workedExamples: [
       {
-        title: 'Top-N por grupo usando CTE + ROW_NUMBER()',
+        title: 'Obtener los 2 mejores de cada grupo (CTE + ROW_NUMBER)',
         sql: "WITH ranked AS (\n  SELECT area, empleado, sueldo,\n         ROW_NUMBER() OVER (PARTITION BY area ORDER BY sueldo DESC, id ASC) AS pos\n  FROM nomina\n)\nSELECT area, empleado, sueldo\nFROM ranked\nWHERE pos <= 2;",
-        explanation: 'Como las funciones de ventana se evalúan después de WHERE, se envuelven en una CTE para filtrar luego por WHERE pos <= 2.',
+        explanation: 'Como WHERE corre antes que OVER(), se guarda primero el ranking en una CTE y luego se filtra WHERE pos <= 2 afuera.',
+      },
+      {
+        title: 'Comparar una fila con la anterior (LAG) y sumar acumulado',
+        sql: "SELECT fecha, monto,\n       LAG(monto) OVER (ORDER BY fecha ASC, id ASC) AS monto_anterior,\n       SUM(monto) OVER (ORDER BY fecha ASC, id ASC) AS acumulado\nFROM ingresos\nORDER BY fecha ASC, id ASC;",
+        explanation: 'LAG() lee el monto de la fila previa (en la primera fila devuelve NULL). SUM() con OVER (ORDER BY ...) va sumando fila tras fila en lugar de dar un solo total.',
       },
     ],
     commonMistakes: [
-      'Intentar filtrar una función de ventana directamente en WHERE (WHERE ROW_NUMBER() OVER (...) = 1): PostgreSQL exige hacerlo en una consulta externa o CTE.',
-      'Confundir ROW_NUMBER() (siempre 1,2,3 sin empates) con DENSE_RANK() (empates comparten número sin saltos: 1,1,2).',
+      'Intentar filtrar una función de ventana directo en WHERE (por ejemplo, WHERE ROW_NUMBER() OVER (...) = 1). En SQL hay que calcularla primero en una CTE y filtrarla en el SELECT final.',
+      'Confundir las 3 funciones de ranking ante empates: ROW_NUMBER() siempre numera 1, 2, 3; RANK() repite y salta (1, 1, 3); DENSE_RANK() repite sin saltar (1, 1, 2).',
     ],
     productionTip:
-      'Combina PARTITION BY + ORDER BY en OVER() con un desempate único cuando uses ROW_NUMBER() o LAG() para que el resultado sea 100% reproducible.',
+      'Incluye siempre una columna única de desempate dentro de OVER (ORDER BY ...) cuando uses ROW_NUMBER(), LAG() o sumas acumuladas para que el resultado sea exactamente igual en cada ejecución.',
   },
   {
     moduleId: 'd0000000-0000-0000-0000-000000000013',
@@ -610,10 +663,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Inserción de registros (INSERT)',
     trackTitle: '4. Ingeniería y Manipulación de Datos',
     summary:
-      'Aprenderás a registrar nuevas filas con INSERT INTO ... VALUES, cargar lotes multi-fila de forma atómica, mostrar inmediatamente claves generadas con RETURNING, poblar tablas a partir de consultas con INSERT INTO ... SELECT y resolver colisiones de clave con ON CONFLICT DO UPDATE (UPSERT).',
-    executionOrder: 'Evalúa expresiones VALUES / ejecuta SELECT origen → Asigna secuencias SERIAL / DEFAULT → Valida restricciones (NOT NULL, UNIQUE, FK, CHECK) → Inserta filas → Muestra RETURNING',
+      'INSERT INTO agrega filas nuevas a una tabla. Puedes insertar una fila o varias a la vez con VALUES, pedir que PostgreSQL te muestre al instante lo que guardó (como el ID automático) con RETURNING, copiar resultados desde otra tabla con INSERT INTO ... SELECT, y decidir qué hacer si el registro ya existe usando ON CONFLICT ... DO UPDATE (conocido como UPSERT).',
+    executionOrder: 'Prepara los datos (VALUES o SELECT) → Genera IDs automáticos y valores por defecto → Revisa reglas (NOT NULL, UNIQUE, claves, CHECK) → Guarda → Devuelve RETURNING',
     transformDiagram: {
-      title: 'Inserción atómica con selección RETURNING',
+      title: 'Insertar una fila y recibir su ID al instante',
       clauseBadge: 'INSERT INTO · VALUES · RETURNING',
       inputs: [
         {
@@ -628,31 +681,36 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: "INSERT INTO departamentos (nombre) VALUES ('Datos') RETURNING depto_id, nombre",
       output: {
-        title: 'Tupla insertada y confirmada',
+        title: 'Fila guardada y devuelta',
         accent: 'emerald',
         columns: ['depto_id', 'nombre'],
         rows: [[3, 'Datos']],
       },
-      caption: 'La secuencia SERIAL asigna automáticamente depto_id = 3 y RETURNING devuelve la fila creada sin necesidad de otro SELECT.',
+      caption: 'PostgreSQL asigna depto_id = 3 automáticamente y RETURNING te lo muestra sin hacer otro SELECT.',
     },
     workedExamples: [
       {
-        title: 'Inserción multi-fila con retorno de identificadores',
+        title: 'Insertar varias filas en una sola instrucción',
         sql: "INSERT INTO sucursales (ciudad, capacidad)\nVALUES\n  ('Monterrey', 1500),\n  ('Bogotá', 1800)\nRETURNING sucursal_id, ciudad;",
-        explanation: 'Inserta múltiples filas en una sola transacción atómica y devuelve los IDs asignados por la secuencia.',
+        explanation: 'Cada par de paréntesis es una fila nueva separada por coma. Si una falla por algún error, ninguna de las dos se guarda.',
       },
       {
-        title: 'Abastecimiento entre tablas con INSERT INTO ... SELECT',
+        title: 'Copiar filas desde otra tabla (INSERT INTO ... SELECT)',
         sql: "INSERT INTO archivo_inactivos (usuario_id, correo)\nSELECT usuario_id, correo\nFROM usuarios\nWHERE activo = FALSE;",
-        explanation: 'Copia directamente las filas que cumplen la condición desde la tabla origen hacia la tabla destino sin usar VALUES.',
+        explanation: 'No se escribe VALUES: el SELECT entrega directamente las filas que se van a guardar en archivo_inactivos.',
+      },
+      {
+        title: 'Insertar o actualizar si ya existe (ON CONFLICT)',
+        sql: "INSERT INTO saldos (cuenta_id, moneda, monto)\nVALUES (7, 'USD', 100)\nON CONFLICT (cuenta_id, moneda)\nDO UPDATE SET monto = saldos.monto + EXCLUDED.monto;",
+        explanation: 'Si el par (7, USD) ya existía, en vez de dar error suma 100 al saldo anterior. EXCLUDED contiene el valor nuevo que intentabas insertar.',
       },
     ],
     commonMistakes: [
-      'Escribir la palabra VALUES cuando se utiliza INSERT INTO ... SELECT (en ese patrón el SELECT reemplaza por completo a VALUES).',
-      'Omitir la lista explícita de columnas en INSERT INTO tabla (col1, col2): si el esquema cambia de orden en el futuro, la inserción fallará o corromperá datos.',
+      'Escribir la palabra VALUES cuando usas INSERT INTO ... SELECT. En ese formato el SELECT reemplaza por completo a VALUES.',
+      'No indicar la lista de columnas en INSERT INTO tabla (col1, col2): si algún día cambia el orden o se agrega una columna nueva, tu inserción fallará.',
     ],
     productionTip:
-      'En APIs backend sobre PostgreSQL, utiliza siempre INSERT ... RETURNING id, created_at para obtener las claves autogeneradas en un solo viaje de red.',
+      'Cuando escribas aplicaciones conectadas a PostgreSQL, añade RETURNING id al final del INSERT para obtener el identificador recién creado en el mismo paso.',
   },
   {
     moduleId: 'd0000000-0000-0000-0000-000000000014',
@@ -660,10 +718,10 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Actualización y eliminación segura (UPDATE y DELETE)',
     trackTitle: '4. Ingeniería y Manipulación de Datos',
     summary:
-      'Modificarás registros existentes con UPDATE ... SET ... WHERE, auditarás cambios al vuelo con RETURNING, cruzarás tablas en actualizaciones mediante UPDATE ... FROM y depurarás registros obsoletos de forma segura con DELETE FROM ... WHERE.',
-    executionOrder: 'FROM (tablas auxiliares si existen) → WHERE (localiza filas objetivo) → SET / DELETE (valida FK/CHECK y genera nueva versión de fila MVCC) → RETURNING',
+      'UPDATE cambia valores en filas que ya existen y DELETE FROM borra filas completas. En ambos comandos la cláusula WHERE es fundamental: sin ella modificarías o borrarías toda la tabla. En PostgreSQL también puedes usar RETURNING para ver qué filas cambiaron y UPDATE ... FROM cuando necesitas consultar otra tabla para decidir qué filas actualizar.',
+    executionOrder: 'FROM (si cruzas otra tabla) → WHERE (encuentra las filas objetivo) → SET o DELETE (aplica el cambio y revisa reglas) → RETURNING',
     transformDiagram: {
-      title: 'Actualización selectiva acotada por WHERE',
+      title: 'Cambiar solo la fila indicada por WHERE',
       clauseBadge: 'UPDATE · SET · FROM · DELETE',
       inputs: [
         {
@@ -676,7 +734,7 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           ],
         },
       ],
-      operationLabel: "UPDATE tarifas SET costo = 220 WHERE plan_id = 2 RETURNING plan_id, costo",
+      operationLabel: 'UPDATE tarifas SET costo = 220 WHERE plan_id = 2 RETURNING plan_id, costo',
       output: {
         title: 'tarifas (después)',
         accent: 'emerald',
@@ -686,26 +744,26 @@ export const MODULE_GUIDES: ModuleGuide[] = [
           [2, 'Pro', 220],
         ],
       },
-      caption: 'El filtro WHERE hace que solo se modifique la fila con plan_id = 2.',
+      caption: 'Gracias a WHERE plan_id = 2, el plan Básico queda intacto y solo cambia el plan Pro.',
     },
     workedExamples: [
       {
-        title: 'Actualización cruzada entre dos tablas (UPDATE ... FROM)',
+        title: 'Actualizar usando datos de otra tabla (UPDATE ... FROM)',
         sql: "UPDATE cuentas c\nSET limite_credito = c.limite_credito + 500\nFROM niveles_vip v\nWHERE c.nivel_id = v.nivel_id\n  AND v.categoria = 'Platino';",
-        explanation: 'En PostgreSQL, UPDATE ... FROM permite filtrar o tomar valores de otra tabla uniendo ambas en la cláusula WHERE.',
+        explanation: 'FROM agrega la tabla niveles_vip para poder filtrar por categoria. Fíjate que a la izquierda del signo = en SET va limite_credito sin alias.',
       },
       {
-        title: 'Eliminación precisa verificando clave primaria o estado',
+        title: 'Borrar filas específicas y confirmar cuáles eran',
         sql: "DELETE FROM sesiones_temporales\nWHERE expirada = TRUE\nRETURNING sesion_id;",
-        explanation: 'Elimina únicamente las filas que cumplen la condición y devuelve los identificadores borrados.',
+        explanation: 'Borra únicamente las sesiones vencidas y devuelve la lista de IDs eliminados.',
       },
     ],
     commonMistakes: [
-      'Ejecutar UPDATE o DELETE olvidando la cláusula WHERE: esto modifica o vacía el 100% de las filas de la tabla.',
-      'Poner el alias de la tabla destino en la parte izquierda del SET (SET c.limite = 100 es inválido en PostgreSQL; debe ser SET limite = 100).',
+      'Ejecutar UPDATE o DELETE olvidando el WHERE: cambia o borra el 100% de los registros de la tabla.',
+      'Poner el alias de la tabla a la izquierda del signo = en SET (SET c.limite = 100 da error en PostgreSQL; lo correcto es SET limite = 100).',
     ],
     productionTip:
-      'Antes de ejecutar un UPDATE o DELETE delicado en producción, envuélvelo en una transacción (BEGIN ... COMMIT / ROLLBACK) o escribe primero un SELECT con exactamente el mismo WHERE para confirmar cuántas filas serán afectadas.',
+      'Antes de lanzar un UPDATE o DELETE importante, haz primero un SELECT con exactamente el mismo WHERE para comprobar cuántas filas y cuáles se van a modificar.',
   },
   {
     moduleId: 'd0000000-0000-0000-0000-000000000015',
@@ -713,14 +771,14 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Creación y evolución de tablas (CREATE, ALTER y DROP)',
     trackTitle: '4. Ingeniería y Manipulación de Datos',
     summary:
-      'Diseñarás esquemas relacionales con CREATE TABLE, tipos de datos exactos, claves primarias y foráneas (REFERENCES), reglas con CHECK, cambios sin pérdida de datos con ALTER TABLE y borrado limpio con DROP TABLE IF EXISTS ... CASCADE.',
-    executionOrder: 'Verifica existencia en catálogo → Registra estructura y tipos en pg_class/pg_attribute → Crea índices implícitos (PK/UNIQUE) y enlaces en pg_constraint',
+      'Con estos comandos defines la estructura de la base de datos. CREATE TABLE crea una tabla nueva indicando el nombre de cada columna, su tipo de dato (SERIAL, INT, VARCHAR, NUMERIC, DATE, BOOLEAN, TEXT) y sus reglas (PRIMARY KEY, REFERENCES para enlazar otra tabla, NOT NULL, CHECK y DEFAULT). ALTER TABLE agrega o cambia columnas sin perder los datos que ya tienes, y DROP TABLE IF EXISTS ... CASCADE elimina una tabla y todo lo que depende de ella.',
+    executionOrder: 'Verifica si el objeto existe → Crea, cambia o elimina la tabla → Registra las reglas (PK, FK, CHECK) y valores por defecto',
     transformDiagram: {
-      title: 'Evolución estructural con ALTER TABLE',
+      title: 'Agregar una columna nueva sin perder datos existentes',
       clauseBadge: 'CREATE TABLE · CHECK · ALTER · DROP',
       inputs: [
         {
-          title: 'sucursales (esquema v1)',
+          title: 'sucursales (antes)',
           accent: 'indigo',
           columns: ['id (PK)', 'ciudad'],
           rows: [[1, 'Madrid']],
@@ -728,26 +786,31 @@ export const MODULE_GUIDES: ModuleGuide[] = [
       ],
       operationLabel: 'ALTER TABLE sucursales ADD COLUMN activa BOOLEAN NOT NULL DEFAULT TRUE',
       output: {
-        title: 'sucursales (esquema v2)',
+        title: 'sucursales (después)',
         accent: 'emerald',
         columns: ['id (PK)', 'ciudad', 'activa'],
         rows: [[1, 'Madrid', 'true']],
       },
-      caption: 'Las filas existentes adoptan instantáneamente el valor DEFAULT sin necesidad de reescribir la tabla.',
+      caption: 'Las filas que ya estaban guardadas reciben automáticamente el valor DEFAULT (true) sin borrarse.',
     },
     workedExamples: [
       {
-        title: 'Tabla con integridad referencial y validación de dominio CHECK',
+        title: 'Crear una tabla con enlace a otra y regla CHECK',
         sql: "CREATE TABLE valoraciones (\n  valoracion_id SERIAL PRIMARY KEY,\n  articulo_id INT NOT NULL REFERENCES articulos(articulo_id),\n  puntos INT NOT NULL CHECK (puntos BETWEEN 1 AND 5),\n  creado_en DATE NOT NULL DEFAULT CURRENT_DATE\n);",
-        explanation: 'Combina clave primaria autoincremental, clave foránea y una regla CHECK que impide calificaciones fuera de 1..5.',
+        explanation: 'SERIAL PRIMARY KEY numera cada fila automáticamente. REFERENCES impide guardar un artículo que no exista y CHECK rechaza puntuaciones fuera del 1 al 5.',
+      },
+      {
+        title: 'Agregar una columna obligatoria con valor por defecto',
+        sql: "ALTER TABLE sucursales\nADD COLUMN activa BOOLEAN NOT NULL DEFAULT TRUE;",
+        explanation: 'Como la tabla puede ya tener filas, incluir DEFAULT TRUE permite que las filas viejas queden con un valor válido desde el primer momento.',
       },
     ],
     commonMistakes: [
-      'Usar FLOAT o REAL para almacenar dinero o porcentajes financieros en lugar de NUMERIC(p, s): los tipos flotantes binarios introducen errores de redondeo.',
-      'Agregar una columna NOT NULL con ALTER TABLE sobre una tabla poblada sin especificar un valor DEFAULT.',
+      'Usar FLOAT o REAL para guardar precios o dinero en lugar de NUMERIC(p, s): los números flotantes pueden producir pequeños errores de redondeo.',
+      'Agregar una columna NOT NULL con ALTER TABLE en una tabla que ya tiene filas sin indicar un DEFAULT.',
     ],
     productionTip:
-      'En PostgreSQL el DDL es transaccional: puedes envolver migraciones complejas (CREATE, ALTER, DROP) dentro de BEGIN ... COMMIT para que, si algo falla, todo el esquema revierta limpiamente.',
+      'En PostgreSQL puedes ejecutar cambios de estructura (CREATE, ALTER, DROP) dentro de una transacción (BEGIN ... COMMIT): si algo falla en medio del cambio, todo vuelve atrás limpiamente.',
   },
   {
     moduleId: 'd0000000-0000-0000-0000-000000000016',
@@ -755,41 +818,46 @@ export const MODULE_GUIDES: ModuleGuide[] = [
     title: 'Índices y optimización estructural (CREATE INDEX)',
     trackTitle: '4. Ingeniería y Manipulación de Datos',
     summary:
-      'Optimizarás el acceso físico a los datos creando índices B-Tree simples, índices únicos compuestos (CREATE UNIQUE INDEX), índices parciales filtrados con WHERE para colas operativas y limpieza de índices redundantes con DROP INDEX IF EXISTS.',
-    executionOrder: 'Escanea filas de la tabla → Filtra condición WHERE (si es índice parcial) → Ordena claves y verifica unicidad → Construye páginas del árbol B-Tree → Publica en pg_indexes',
+      'Un índice funciona igual que el índice al final de un libro: en vez de leer página por página toda la tabla para encontrar un dato, PostgreSQL va directo al lugar exacto. Con CREATE INDEX creas un índice normal (árbol B-Tree por defecto), con CREATE UNIQUE INDEX además impides valores repetidos en una o varias columnas, con WHERE al final creas un índice parcial solo para las filas que más se buscan, y con DROP INDEX IF EXISTS borras un índice que ya no hace falta.',
+    executionOrder: 'Recorre la tabla → Aplica el filtro WHERE (si es índice parcial) → Ordena los valores y revisa que no se repitan (si es UNIQUE) → Guarda el índice',
     transformDiagram: {
-      title: 'De escaneo secuencial O(N) a búsqueda B-Tree O(log N)',
+      title: 'Buscar directo sin leer toda la tabla',
       clauseBadge: 'CREATE INDEX · UNIQUE · PARTIAL WHERE · DROP INDEX',
       inputs: [
         {
-          title: 'Sin índice (seq scan)',
+          title: 'Sin índice',
           accent: 'amber',
-          columns: ['Operación', 'Filas leídas'],
-          rows: [['WHERE estado = pendiente', '100% de la tabla']],
+          columns: ['Operación', 'Qué lee'],
+          rows: [["WHERE estado = 'pendiente'", 'Toda la tabla']],
         },
       ],
       operationLabel: "CREATE INDEX idx_pendientes ON ordenes (fecha) WHERE estado = 'pendiente'",
       output: {
-        title: 'Con índice parcial (index scan)',
+        title: 'Con índice parcial',
         accent: 'emerald',
-        columns: ['Operación', 'Filas leídas'],
-        rows: [['WHERE estado = pendiente', 'Solo punteros activos']],
+        columns: ['Operación', 'Qué lee'],
+        rows: [["WHERE estado = 'pendiente'", 'Solo las filas pendientes']],
       },
-      caption: 'Un índice parcial indexa únicamente el subconjunto que cumple el WHERE, ahorrando RAM y manteniendo escrituras rápidas.',
+      caption: 'Un índice parcial guarda únicamente las filas que cumplen la condición WHERE, así ocupa menos memoria y es muy rápido.',
     },
     workedExamples: [
       {
-        title: 'Índice único compuesto e índice parcial filtrado',
-        sql: "-- 1. Índice único compuesto (importa el orden izquierda a derecha)\nCREATE UNIQUE INDEX idx_suscripcion_usuario_plan\nON suscripciones (usuario_id, plan_id);\n\n-- 2. Índice parcial solo para tickets abiertos\nCREATE INDEX idx_tickets_abiertos_prioridad\nON tickets (prioridad)\nWHERE cerrado = FALSE;",
-        explanation: 'El índice compuesto acelera búsquedas por usuario_id y por (usuario_id, plan_id), mientras que el índice parcial ignora el histórico cerrado.',
+        title: 'Índice único de dos columnas e índice parcial',
+        sql: "-- 1. Evita repetir (usuario_id, plan_id) y acelera búsquedas por usuario\nCREATE UNIQUE INDEX idx_suscripcion_usuario_plan\nON suscripciones (usuario_id, plan_id);\n\n-- 2. Indexa únicamente los tickets que siguen abiertos\nCREATE INDEX idx_tickets_abiertos_prioridad\nON tickets (prioridad)\nWHERE cerrado = FALSE;",
+        explanation: 'En un índice de dos columnas importa el orden: (usuario_id, plan_id) acelera búsquedas por usuario_id y por ambos juntos. El índice parcial ignora los tickets ya cerrados.',
+      },
+      {
+        title: 'Eliminar un índice que ya no se utiliza',
+        sql: "DROP INDEX IF EXISTS idx_tickets_antiguo;",
+        explanation: 'En PostgreSQL no se escribe ON tabla en DROP INDEX. IF EXISTS evita un error si el índice ya había sido borrado antes.',
       },
     ],
     commonMistakes: [
-      'Crear índices en todas las columnas indiscriminadamente: cada índice adicional ralentiza los INSERT, UPDATE y DELETE y consume memoria.',
-      'Colocar en primer lugar de un índice compuesto una columna que rara vez se incluye en el WHERE de las consultas.',
+      'Crear índices en todas las columnas sin necesitarlos: cada índice ocupa espacio y hace un poco más lentos los INSERT, UPDATE y DELETE.',
+      'Poner primero en un índice de varias columnas una que casi nunca se usa en tus filtros WHERE.',
     ],
     productionTip:
-      'En tablas donde el 90%+ de las filas son históricas (ej. pedidos completados) y las consultas buscan el 5% activo (pendientes), un índice parcial con WHERE reduce hasta 10 veces el peso del índice.',
+      'Si en una tabla la gran mayoría de filas son datos históricos (por ejemplo, órdenes terminadas) y tu app consulta todo el tiempo solo unas pocas filas activas (pendientes), un índice parcial con WHERE te ahorra mucha memoria y acelera las consultas.',
   },
 ];
 
