@@ -26,18 +26,6 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           const normalizedId = id.replace(/\\/g, '/');
-          if (
-            normalizedId.includes('/AdminDashboardView/') ||
-            normalizedId.includes('/AdminBadge/') ||
-            normalizedId.includes('/AdminMetricTile/') ||
-            normalizedId.includes('/KillswitchToggle/') ||
-            normalizedId.includes('/ConnectionGauge/') ||
-            normalizedId.includes('/SqlDiffViewer/') ||
-            normalizedId.includes('/lib/adminApi') ||
-            normalizedId.includes('/types/admin')
-          ) {
-            return 'vendor-admin';
-          }
           if (normalizedId.includes('node_modules')) {
             if (normalizedId.includes('@monaco-editor') || normalizedId.includes('monaco-editor')) {
               return 'vendor-monaco';

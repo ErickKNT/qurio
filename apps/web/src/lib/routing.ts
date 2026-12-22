@@ -4,6 +4,7 @@ export interface RouteParams {
   exerciseId?: string;
   trackSlug?: string;
   verifyCode?: string;
+  profileSlug?: string;
 }
 
 /**
@@ -29,6 +30,8 @@ export function pathToUrl(path: AppPath, params?: RouteParams): string {
       return params?.exerciseId ? `/exercises/${params.exerciseId}` : '/exercises';
     case 'verify':
       return params?.verifyCode ? `/verify/${params.verifyCode}` : '/verify';
+    case 'public-profile':
+      return params?.profileSlug ? `/u/${encodeURIComponent(params.profileSlug)}` : '/404';
     case 'admin':
       return '/admin';
     case 'auth-confirm':
@@ -45,7 +48,7 @@ export function pathToUrl(path: AppPath, params?: RouteParams): string {
 /**
  * Parsea window.location.pathname en un AppPath y parámetros estructurados (C-05).
  */
-export function parseLocation(pathname: string): { path: AppPath; exerciseId?: string; trackSlug?: string; verifyCode?: string } {
+export function parseLocation(pathname: string): { path: AppPath; exerciseId?: string; trackSlug?: string; verifyCode?: string; profileSlug?: string } {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/' || clean === '') return { path: 'dashboard' };
   if (clean === '/tracks') return { path: 'tracks' };
@@ -66,6 +69,19 @@ export function parseLocation(pathname: string): { path: AppPath; exerciseId?: s
   if (clean.startsWith('/verify/')) {
     const code = clean.replace('/verify/', '');
     return { path: 'verify', verifyCode: code };
+  }
+  if (clean.startsWith('/u/')) {
+    const rawSlug = clean.slice(3).split('/')[0];
+    if (rawSlug) {
+      let decoded = rawSlug;
+      try {
+        decoded = decodeURIComponent(rawSlug);
+      } catch {
+        decoded = rawSlug;
+      }
+      return { path: 'public-profile', profileSlug: decoded };
+    }
+    return { path: 'not-found' };
   }
   if (clean === '/auth/confirm' || clean === '/auth-confirm') return { path: 'auth-confirm' };
   if (clean === '/reset-password') return { path: 'reset-password' };

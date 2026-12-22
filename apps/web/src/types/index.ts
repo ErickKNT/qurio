@@ -212,6 +212,7 @@ export type AppPath =
   | 'profile'
   | 'exercise'
   | 'verify'
+  | 'public-profile'
   | 'admin'
   | 'auth-confirm'
   | 'reset-password'
@@ -289,4 +290,53 @@ export interface InterviewSubmitResponse {
   session_completed: boolean;
   remaining_seconds: number;
   session?: InterviewSessionDetail | null;
+}
+
+export interface ProfileSharingSettings {
+  is_public_profile: boolean;
+  public_slug: string | null;
+  public_url: string | null;
+  suggested_slug: string;
+}
+
+export interface PublicTrackProgress {
+  track_id: string;
+  title: string;
+  slug: string;
+  completed_exercises: number;
+  total_exercises: number;
+  progress_percent: number;
+}
+
+export interface PublicAchievement {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  category: string;
+  unlocked_at?: string | null;
+}
+
+export interface PublicDailyActivity {
+  activity_date: string;
+  exercises_solved: number;
+  xp_earned: number;
+}
+
+export interface PublicProfileData {
+  public_slug: string;
+  display_name: string;
+  avatar_url?: string | null;
+  bio?: string | null;
+  level: number;
+  xp: number;
+  current_streak_days: number;
+  max_streak_days: number;
+  member_since: string;
+  completed_exercises: number;
+  total_exercises: number;
+  tracks: PublicTrackProgress[];
+  certificates: CertificateRecord[];
+  achievements: PublicAchievement[];
+  daily_activity: PublicDailyActivity[];
 }

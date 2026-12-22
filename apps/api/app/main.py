@@ -13,6 +13,7 @@ from app.modules.admin.router import router as admin_router
 from app.modules.certificates.router import router as certificates_router
 from app.modules.interviews.router import router as interviews_router
 from app.modules.account.router import router as account_router
+from app.modules.profiles.router import router as profiles_router
 
 # Configurar logging
 logging.basicConfig(
@@ -104,6 +105,7 @@ app.include_router(admin_router, prefix=settings.API_V1_PREFIX)
 app.include_router(certificates_router, prefix=settings.API_V1_PREFIX)
 app.include_router(interviews_router, prefix=settings.API_V1_PREFIX)
 app.include_router(account_router, prefix=settings.API_V1_PREFIX)
+app.include_router(profiles_router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/", tags=["General"])

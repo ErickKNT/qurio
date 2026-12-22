@@ -15,6 +15,7 @@ export function useAppRouter({
 }: UseAppRouterOptions) {
   const [currentPath, setCurrentPath] = useState<AppPath>('dashboard');
   const [verifyCode, setVerifyCode] = useState<string>('');
+  const [publicProfileSlug, setPublicProfileSlug] = useState<string>('');
 
   const onLocationExerciseIdRef = useRef(onLocationExerciseId);
   onLocationExerciseIdRef.current = onLocationExerciseId;
@@ -26,6 +27,9 @@ export function useAppRouter({
       }
       if (params?.verifyCode) {
         setVerifyCode(params.verifyCode);
+      }
+      if (params?.profileSlug) {
+        setPublicProfileSlug(params.profileSlug);
       }
       setCurrentPath(newPath);
       const targetUrl = pathToUrl(newPath, params);
@@ -90,6 +94,10 @@ export function useAppRouter({
         setVerifyCode(parsed.verifyCode);
       }
 
+      if (parsed.path === 'public-profile' && parsed.profileSlug) {
+        setPublicProfileSlug(parsed.profileSlug);
+      }
+
       if (parsed.path === 'exercise' && parsed.exerciseId) {
         onLocationExerciseIdRef.current(parsed.exerciseId);
       }
@@ -114,6 +122,8 @@ export function useAppRouter({
         return 'Referencia SQL';
       case 'verify':
         return 'Verificación de constancia';
+      case 'public-profile':
+        return 'Perfil público';
       case 'achievements':
         return 'Logros y rangos';
       case 'profile':
@@ -134,6 +144,7 @@ export function useAppRouter({
     currentPath,
     setCurrentPath,
     verifyCode,
+    publicProfileSlug,
     navigate,
     getHeaderTitle,
   };
@@ -166,6 +177,7 @@ export function useDocumentTitle(options: {
         playground: 'Laboratorio SQL | Qurio',
         reference: 'Referencia SQL | Qurio',
         verify: 'Verificar constancia | Qurio',
+        'public-profile': 'Perfil público | Qurio',
         achievements: 'Logros y rangos | Qurio',
         profile: 'Mi perfil | Qurio',
         'not-found': 'ERROR 404: Relation Not Found | Qurio',
