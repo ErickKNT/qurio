@@ -24,7 +24,7 @@ import { ModuleAccordion } from '@/components/molecules/ModuleAccordion/ModuleAc
 import { MethodologyModal } from '@/components/molecules/MethodologyModal/MethodologyModal';
 import { EditProfileModal } from '@/components/molecules/EditProfileModal/EditProfileModal';
 import * as avatarLib from '@/lib/avatar';
-import { persistence } from '@/lib/persistence';
+import { persistence, READ_MODULE_GUIDES_STORAGE_KEY } from '@/lib/persistence';
 import { FALLBACK_EXERCISES, FALLBACK_TRACKS } from '@/lib/fallbackCurriculum';
 import { ACHIEVEMENTS_CATALOG, ECOMMERCE_TABLES_SCHEMA } from '@/lib/api';
 import { formatSqlProse, highlightSqlBlock } from '@/lib/format';
@@ -804,5 +804,97 @@ describe('Qurio UX, ER, Guías y Referencia SQL', () => {
     fireEvent.click(signInBtn);
 
     expect(authModes).toEqual(['signup', 'signin']);
+  });
+
+  it('persistence gestiona guías leídas y las limpia al cerrar sesión', () => {
+    localStorage.removeItem(READ_MODULE_GUIDES_STORAGE_KEY);
+    const modId = 'a0000000-0000-0000-0000-000000000001';
+    expect(persistence.isModuleGuideRead(modId)).toBe(false);
+
+    persistence.markModuleGuideRead(modId);
+    persistence.markModuleGuideRead(modId);
+    expect(persistence.getReadModuleGuideIds()).toEqual([modId]);
+    expect(persistence.isModuleGuideRead(modId)).toBe(true);
+
+    persistence.clearUserSessionStorage();
+    expect(persistence.getReadModuleGuideIds()).toEqual([]);
+  });
+
+  it('ModuleAccordion muestra la lección teórica antes del reto #1 y refleja estado Leída', () => {
+    const mod = FALLBACK_TRACKS[0].modules![0];
+    const exs = FALLBACK_EXERCISES.filter((e) => e.module_id === mod.id);
+    const onOpenGuide = vi.fn();
+
+    const { rerender } = render(
+      <ModuleAccordion
+        module={mod}
+        moduleIndex={0}
+        exercises={exs}
+        defaultOpen={true}
+        isGuideRead={false}
+        onSelectExercise={() => {}}
+        onOpenGuide={onOpenGuide}
+      />
+    );
+
+    expect(screen.getByText(/Recomendado antes de empezar/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(new RegExp(`Lección teórica: ${mod.title}`, 'i')));
+    expect(onOpenGuide).toHaveBeenCalledWith(mod.id);
+
+    rerender(
+      <ModuleAccordion
+        module={mod}
+        moduleIndex={0}
+        exercises={exs}
+        defaultOpen={true}
+        isGuideRead={true}
+        onSelectExercise={() => {}}
+        onOpenGuide={onOpenGuide}
+      />
+    );
+    expect(screen.getByText('Leída')).toBeInTheDocument();
+  });
+
+  it('ExerciseSpecPanel muestra banner de guía no leída y aclara el cálculo de XP en pistas', () => {
+    localStorage.removeItem(READ_MODULE_GUIDES_STORAGE_KEY);
+    const ex = FALLBACK_EXERCISES[0];
+
+    render(
+      <ExerciseSpecPanel
+        exercise={ex}
+        unlockedHintsCount={0}
+        onUnlockHint={() => {}}
+      />
+    );
+
+    expect(screen.getByText(/¿Primera vez en Columnas y expresiones\?/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Leer guía \(~2 min\)/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Pistas \(0\/3\)/i }));
+    expect(screen.getByText(/Revelar pista \(-15% de este reto → \+25 XP\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Las pistas nunca restan tu XP acumulado/i)).toBeInTheDocument();
+
+    // Al abrir la guía desde el banner se marca como leída y desaparece el banner
+    fireEvent.click(screen.getByRole('button', { name: /Guía & Reto/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Leer guía \(~2 min\)/i }));
+    expect(persistence.isModuleGuideRead(ex.module_id)).toBe(true);
+    expect(screen.queryByText(/¿Primera vez en Columnas y expresiones\?/i)).not.toBeInTheDocument();
+  });
+
+  it('DataGridResults ofrece acceso a la Guía del módulo sin penalización tras 2 intentos fallidos', () => {
+    const onOpenModuleGuide = vi.fn();
+    render(
+      <DataGridResults
+        status="ERROR"
+        error="syntax error"
+        failedAttemptsCount={2}
+        isPlayground={false}
+        onOpenModuleGuide={onOpenModuleGuide}
+      />
+    );
+
+    const guideBtn = screen.getByRole('button', { name: /Ver Guía del módulo \(sin penalización\)/i });
+    fireEvent.click(guideBtn);
+    expect(onOpenModuleGuide).toHaveBeenCalledTimes(1);
   });
 });

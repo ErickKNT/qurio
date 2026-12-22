@@ -2275,3 +2275,25 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Verificación Ejecutada:**
   * Búsqueda de frases robóticas/jerga prohibida: **0 coincidencias**.
   * `apps/web`: `vitest` **15/15 archivos — 109/109 pruebas aprobadas** y build de producción limpio (`tsc && vite build`).
+
+---
+
+### Entrada 83: Descubrimiento de Guías de Módulo y Claridad de XP en Pistas (`feat/module-guide-discovery`)
+
+* **Fecha:** 22 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/module-guide-discovery` (creada desde `main`)
+* **Entregables Implementados:**
+  1. **Persistencia de Guías Leídas (`persistence.ts`):**
+     * Clave `qurio_read_module_guides_v1` con `getReadModuleGuideIds()`, `isModuleGuideRead()` y `markModuleGuideRead()`, integrada en `clearUserSessionStorage()`.
+  2. **Paso 0 ("Lección teórica") en Temario (`ModuleAccordion.tsx` / `TracksView.tsx`):**
+     * Primera fila destacada al expandir cada módulo (`Lección teórica: [módulo]`, badge `~2 min`, estado `Recomendado antes de empezar` / `Leída`).
+  3. **Apertura Contextual en "Desde cero" (`DashboardHomeView.tsx` / `App.tsx` / `ModuleGuideModal.tsx`):**
+     * Al elegir *"Desde cero"* y no haber leído la Guía del Módulo 1, abre `ModuleGuideModal` con CTA contextual `Entendido, empezar Reto #1`.
+     * `ModuleGuideModal` marca la guía como leída al abrirse y soporta `ctaLabel` y `onGuideRead`.
+  4. **Banner Colapsable y Claridad de XP en Pistas (`ExerciseSpecPanel.tsx`):**
+     * Banner destacado cuando la guía del módulo actual no ha sido leída (`Leer guía (~2 min)`) que se oculta automáticamente al abrirla.
+     * Botón de pistas actualizado a `Revelar pista (-X% de este reto → +Y XP)` con nota explícita de que nunca resta XP acumulado.
+  5. **Rescate Tras 2 Intentos Fallidos (`DataGridResults.tsx`):**
+     * Botón `Ver Guía del módulo (sin penalización)` tanto en estado `ERROR` como en `diff` a partir del 2.º fallo.
+* **Verificación Ejecutada:**
+  * `apps/web`: `vitest` **15/15 archivos — 113/113 pruebas aprobadas** (4 pruebas nuevas en `uxUpgrade.test.tsx`) y build de producción limpio (`tsc && vite build`).
