@@ -12,6 +12,7 @@ export interface ModuleAccordionProps {
   completedExerciseIds?: Set<string>;
   onSelectExercise: (exercise: Exercise) => void;
   onOpenGuide?: (moduleId: string) => void;
+  isGuideRead?: boolean;
   defaultOpen?: boolean;
   isGuest?: boolean;
   guestTrialExerciseIds?: Set<string>;
@@ -25,6 +26,7 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
   completedExerciseIds,
   onSelectExercise,
   onOpenGuide,
+  isGuideRead = false,
   defaultOpen = false,
   isGuest = false,
   guestTrialExerciseIds,
@@ -127,6 +129,58 @@ export const ModuleAccordion: React.FC<ModuleAccordionProps> = ({
       {isOpen && (
         <div className="qurio-accordion-enter">
           <div className="overflow-hidden flex flex-col border-t border-border-subtle/40 bg-surface-dim/40 divide-y divide-border-subtle/30">
+          {onOpenGuide && (
+            <button
+              type="button"
+              onClick={() => onOpenGuide(module.id)}
+              className={cn(
+                'flex flex-col sm:flex-row sm:items-center justify-between py-3 px-3.5 sm:px-5 text-left transition-colors group gap-2 sm:gap-3',
+                isGuideRead
+                  ? 'bg-emerald/[0.04] hover:bg-emerald/[0.08]'
+                  : 'bg-primary/[0.07] hover:bg-primary/[0.12]'
+              )}
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div
+                  className={cn(
+                    'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border',
+                    isGuideRead
+                      ? 'bg-emerald/15 border-emerald/30 text-emerald'
+                      : 'bg-primary/15 border-primary/30 text-primary-light'
+                  )}
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs sm:text-sm font-semibold text-content-primary">
+                      Lección teórica: {module.title}
+                    </span>
+                    <Badge variant={isGuideRead ? 'emerald' : 'cyan'} size="sm">
+                      ~2 min
+                    </Badge>
+                  </div>
+                  <span className="text-[11px] text-content-secondary">
+                    Diagrama visual, ejemplos resueltos y errores frecuentes
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0 pl-10 sm:pl-0">
+                {isGuideRead ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-emerald">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Leída</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-primary-light group-hover:translate-x-0.5 transition-transform">
+                    <span>Recomendado antes de empezar</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                )}
+              </div>
+            </button>
+          )}
           {exercises.length === 0 ? (
             <div className="p-4 text-xs font-mono text-content-muted text-center">
               No hay ejercicios disponibles en este módulo aún.

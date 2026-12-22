@@ -8,6 +8,7 @@ import { ModuleCompletedModal } from '@/components/molecules/ModuleCompletedModa
 import { LearningRoadmapMap } from '@/components/organisms/LearningRoadmapMap/LearningRoadmapMap';
 import { ModuleGuideModal } from '@/components/organisms/ModuleGuideModal/ModuleGuideModal';
 import { getModuleGuide } from '@/lib/moduleGuides';
+import { persistence } from '@/lib/persistence';
 import {
   buildAdminModuleCompletionPreview,
   ModuleCompletionSummary,
@@ -79,6 +80,9 @@ export const TracksView: React.FC<TracksViewProps> = ({
   };
 
   const [guideModuleId, setGuideModuleId] = useState<string | null>(null);
+  const [readGuideIds, setReadGuideIds] = useState<Set<string>>(
+    () => new Set(persistence.getReadModuleGuideIds())
+  );
   const [previewModuleSummary, setPreviewModuleSummary] =
     useState<ModuleCompletionSummary | null>(null);
 
@@ -246,6 +250,7 @@ export const TracksView: React.FC<TracksViewProps> = ({
                     completedExerciseIds={completedExerciseIds}
                     onSelectExercise={onSelectExercise}
                     onOpenGuide={(modId) => setGuideModuleId(modId)}
+                    isGuideRead={readGuideIds.has(mod.id)}
                     defaultOpen={mod.id === defaultOpenModuleId}
                     isGuest={isGuest}
                     guestTrialExerciseIds={guestTrialExerciseIds}
@@ -274,6 +279,9 @@ export const TracksView: React.FC<TracksViewProps> = ({
         guide={guideModuleId ? getModuleGuide(guideModuleId) || null : null}
         isOpen={Boolean(guideModuleId)}
         onClose={() => setGuideModuleId(null)}
+        onGuideRead={(modId) =>
+          setReadGuideIds((prev) => (prev.has(modId) ? prev : new Set([...prev, modId])))
+        }
       />
 
       {isAdmin && (

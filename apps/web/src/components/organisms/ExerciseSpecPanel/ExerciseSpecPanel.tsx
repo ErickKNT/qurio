@@ -21,6 +21,7 @@ import { Button } from '@/components/atoms/Button/Button';
 import { ErDiagramModal } from '@/components/organisms/ErDiagramModal/ErDiagramModal';
 import { ModuleGuideModal } from '@/components/organisms/ModuleGuideModal/ModuleGuideModal';
 import { getModuleGuide } from '@/lib/moduleGuides';
+import { persistence } from '@/lib/persistence';
 import { SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_CLIENTES } from '@/lib/fallbackCurriculum';
 import { cn } from '@/lib/utils';
 import { formatSqlProse, highlightSqlBlock } from '@/lib/format';
@@ -38,6 +39,7 @@ export interface ExerciseSpecPanelProps {
   isAdmin?: boolean;
   onAdminUnlockAllHints?: () => void;
   onAdminInstantReveal?: () => void;
+  guideReadVersion?: number;
   className?: string;
 }
 
@@ -56,6 +58,7 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
   isAdmin = false,
   onAdminUnlockAllHints,
   onAdminInstantReveal,
+  guideReadVersion = 0,
   className,
 }) => {
   const [activeTab, setActiveTab] = useState<SpecTab>('guide');
@@ -65,8 +68,15 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
   const [copiedSolution, setCopiedSolution] = useState(false);
   const [erDiagramOpen, setErDiagramOpen] = useState(false);
   const [moduleGuideOpen, setModuleGuideOpen] = useState(false);
+  const [isGuideRead, setIsGuideRead] = useState(() =>
+    persistence.isModuleGuideRead(exercise.module_id)
+  );
 
   const activeModuleGuide = getModuleGuide(exercise.module_id) || null;
+
+  useEffect(() => {
+    setIsGuideRead(persistence.isModuleGuideRead(exercise.module_id));
+  }, [exercise.module_id, guideReadVersion]);
 
   // Cambiar a la pestaña de solución automáticamente si se acaba de desbloquear
   useEffect(() => {
@@ -138,7 +148,11 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
   ];
 
   const totalHints = exercise.hints ? exercise.hints.length : 0;
-  const nextPenaltyPercent = (unlockedHintsCount + 1) * 15;
+  const nextPenaltyPercent = Math.min(45, (unlockedHintsCount + 1) * 15);
+  const nextAwardedXp = Math.max(
+    0,
+    Math.floor((exercise.xp_reward || 0) * (1 - nextPenaltyPercent / 100))
+  );
 
   const sampleTables: SampleTableData[] =
     exercise.sample_tables && exercise.sample_tables.length > 0
@@ -277,6 +291,36 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
         {/* ==================================================================== */}
         {activeTab === 'guide' && (
           <div className="flex flex-col gap-5 animate-fadeIn">
+            {/* Banner contextual de guía no leída */}
+            {activeModuleGuide && !isGuideRead && (
+              <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-primary/[0.08] border border-primary/30 shadow-sm">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0 mt-0.5">
+                    <BookOpen className="w-3.5 h-3.5 text-primary-light" />
+                  </div>
+                  <div className="flex flex-col gap-1 min-w-0">
+                    <span className="text-xs font-bold text-content-primary leading-snug">
+                      ¿Primera vez en {activeModuleGuide.title}?
+                    </span>
+                    <p className="text-[11px] text-content-secondary leading-relaxed">
+                      Revisa el diagrama visual y 2 ejemplos resueltos antes de escribir tu consulta. No consume XP.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setModuleGuideOpen(true)}
+                    leftIcon={<BookOpen className="w-3.5 h-3.5" />}
+                    className="text-xs"
+                  >
+                    Leer guía (~2 min)
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {/* Tarjeta de Concepto Clave y Sintaxis de Referencia (Micro-Learning) */}
             {exercise.concept && (
               <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-gradient-to-br from-surface to-primary/[0.04] border border-border-subtle/80 shadow-sm">
@@ -578,7 +622,7 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
         {/* ==================================================================== */}
         {activeTab === 'hints' && totalHints > 0 && (
           <div className="flex flex-col gap-3 animate-fadeIn">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-amber-streak flex items-center gap-1.5">
                 <Lightbulb className="w-3.5 h-3.5 text-amber-streak" />
                 Pistas Progresivas ({unlockedHintsCount}/{totalHints})
@@ -590,10 +634,18 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
                   onClick={onUnlockHint}
                   className="text-[11px] font-mono text-cyan-accent hover:underline flex items-center gap-1"
                 >
-                  <span>Revelar siguiente (-{nextPenaltyPercent}%)</span>
+                  <span>
+                    Revelar pista (-{nextPenaltyPercent}% de este reto → +{nextAwardedXp} XP)
+                  </span>
                 </button>
               )}
             </div>
+
+            {unlockedHintsCount < totalHints && (
+              <p className="text-[11px] text-content-muted leading-relaxed -mt-1">
+                Las pistas nunca restan tu XP acumulado; solo reducen la recompensa al resolver este reto.
+              </p>
+            )}
 
             {isAdmin && (
               <div className="p-3 rounded-xl bg-cyan-accent/10 border border-cyan-accent/30 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
@@ -812,6 +864,7 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
         guide={activeModuleGuide}
         isOpen={moduleGuideOpen}
         onClose={() => setModuleGuideOpen(false)}
+        onGuideRead={() => setIsGuideRead(true)}
       />
     </div>
   );

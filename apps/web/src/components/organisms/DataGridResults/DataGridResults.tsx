@@ -17,6 +17,7 @@ import {
   Download,
   RefreshCw,
   Lightbulb,
+  BookOpen,
 } from 'lucide-react';
 import { ColumnInfo, DiffResult } from '@/types';
 import { Badge } from '@/components/atoms/Badge/Badge';
@@ -41,6 +42,7 @@ export interface DataGridResultsProps {
   failedAttemptsCount?: number;
   isSolutionRevealed?: boolean;
   onOpenRevealModal?: () => void;
+  onOpenModuleGuide?: () => void;
   onRetry?: () => void;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
@@ -63,6 +65,7 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
   failedAttemptsCount = 0,
   isSolutionRevealed = false,
   onOpenRevealModal,
+  onOpenModuleGuide,
   onRetry,
   isExpanded = false,
   onToggleExpand,
@@ -341,17 +344,30 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
                     <span className="text-[11px] text-amber-streak">
                       Acumulaste {failedAttemptsCount} intentos fallidos. Ya tienes disponible la solución oficial.
                     </span>
-                    {onOpenRevealModal && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={onOpenRevealModal}
-                        leftIcon={<Unlock className="w-3 h-3" />}
-                        className="text-[11px] bg-amber-streak text-canvas font-bold hover:bg-amber-streak/90 border-transparent shrink-0"
-                      >
-                        Ver Solución Oficial
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {onOpenModuleGuide && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={onOpenModuleGuide}
+                          leftIcon={<BookOpen className="w-3 h-3 text-cyan-accent" />}
+                          className="text-[11px] shrink-0"
+                        >
+                          Ver Guía del módulo (sin penalización)
+                        </Button>
+                      )}
+                      {onOpenRevealModal && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={onOpenRevealModal}
+                          leftIcon={<Unlock className="w-3 h-3" />}
+                          className="text-[11px] bg-amber-streak text-canvas font-bold hover:bg-amber-streak/90 border-transparent shrink-0"
+                        >
+                          Ver Solución Oficial
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <span className="text-[11px] text-content-muted flex items-center gap-1.5">
@@ -517,7 +533,17 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
               </div>
             )}
 
-            <div className="flex justify-end mt-2">
+            <div className="flex items-center justify-end gap-2 flex-wrap mt-2">
+              {!isPlayground && failedAttemptsCount >= 2 && onOpenModuleGuide && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onOpenModuleGuide}
+                  leftIcon={<BookOpen className="w-3.5 h-3.5 text-cyan-accent" />}
+                >
+                  Ver Guía del módulo (sin penalización)
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 size="sm"

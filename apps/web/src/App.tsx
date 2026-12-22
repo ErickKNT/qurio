@@ -22,7 +22,8 @@ import { useCurriculumState, GUEST_TRIAL_EXERCISE_IDS } from '@/hooks/useCurricu
 import { useExerciseWorkspace } from '@/hooks/useExerciseWorkspace';
 import { useProductTour } from '@/hooks/useProductTour';
 import { api } from '@/lib/api';
-import type { ModuleGuide } from '@/lib/moduleGuides';
+import { getModuleGuide, type ModuleGuide } from '@/lib/moduleGuides';
+import { persistence } from '@/lib/persistence';
 import type { TourLayer } from '@/lib/productTour';
 import { CertificateRecord, Track, AppPath } from '@/types';
 
@@ -182,6 +183,8 @@ export const App: React.FC = () => {
   const [methodologyModalOpen, setMethodologyModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [activePaletteGuide, setActivePaletteGuide] = useState<ModuleGuide | null>(null);
+  const [paletteGuideCtaLabel, setPaletteGuideCtaLabel] = useState<string | undefined>(undefined);
+  const [guideReadVersion, setGuideReadVersion] = useState(0);
   const [playgroundInitialQuery, setPlaygroundInitialQuery] = useState<string | undefined>(
     undefined
   );
@@ -429,6 +432,7 @@ export const App: React.FC = () => {
                 isAdmin={isAdmin}
                 onAdminUnlockAllHints={handleAdminUnlockAllHints}
                 onAdminInstantReveal={handleAdminInstantReveal}
+                guideReadVersion={guideReadVersion}
               />
             </React.Suspense>
           }
@@ -462,6 +466,13 @@ export const App: React.FC = () => {
               failedAttemptsCount={failedAttemptsByExercise[activeExercise.id] || 0}
               isSolutionRevealed={Boolean(revealedSolutions[activeExercise.id])}
               onOpenRevealModal={() => setIsRevealModalOpen(true)}
+              onOpenModuleGuide={() => {
+                const guide = getModuleGuide(activeExercise.module_id) || null;
+                if (guide) {
+                  setPaletteGuideCtaLabel('Volver al reto');
+                  setActivePaletteGuide(guide);
+                }
+              }}
               onRetry={
                 isTrialResult
                   ? () => void handleRunExerciseTrial()
@@ -685,6 +696,17 @@ export const App: React.FC = () => {
               queryHistoryCount={queryHistory.length}
               tables={tables}
               onStartExerciseById={handleStartExerciseById}
+              onStartFromZeroWithGuide={(exerciseId) => {
+                handleStartExerciseById(exerciseId);
+                const targetEx = exercises.find((ex) => ex.id === exerciseId);
+                if (targetEx && !persistence.isModuleGuideRead(targetEx.module_id)) {
+                  const guide = getModuleGuide(targetEx.module_id) || null;
+                  if (guide) {
+                    setPaletteGuideCtaLabel('Entendido, empezar Reto #1');
+                    setActivePaletteGuide(guide);
+                  }
+                }
+              }}
               onNavigate={(path) => navigate(path)}
               onOpenAuth={handleOpenAuthModal}
               onOpenMethodology={() => setMethodologyModalOpen(true)}
@@ -768,7 +790,12 @@ export const App: React.FC = () => {
         <ModuleGuideModal
           guide={activePaletteGuide}
           isOpen={Boolean(activePaletteGuide)}
-          onClose={() => setActivePaletteGuide(null)}
+          ctaLabel={paletteGuideCtaLabel}
+          onGuideRead={() => setGuideReadVersion((v) => v + 1)}
+          onClose={() => {
+            setActivePaletteGuide(null);
+            setPaletteGuideCtaLabel(undefined);
+          }}
         />
         <CertificateModal
           certificate={tracksCertificate}

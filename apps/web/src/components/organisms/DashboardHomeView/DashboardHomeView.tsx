@@ -45,6 +45,7 @@ export interface DashboardHomeViewProps {
   queryHistoryCount: number;
   tables: TableSchemaInfo[];
   onStartExerciseById: (exerciseId: string) => void;
+  onStartFromZeroWithGuide?: (exerciseId: string) => void;
   onNavigate: (path: AppPath) => void;
   onOpenAuth: () => void;
   onOpenMethodology: () => void;
@@ -64,6 +65,7 @@ export const DashboardHomeView: React.FC<DashboardHomeViewProps> = ({
   queryHistoryCount,
   tables,
   onStartExerciseById,
+  onStartFromZeroWithGuide,
   onNavigate,
   onOpenAuth,
   onOpenMethodology,
@@ -275,7 +277,11 @@ export const DashboardHomeView: React.FC<DashboardHomeViewProps> = ({
           isAuthenticated={isAuthenticated}
           onStartFromZero={() => {
             if (recommendedExercise?.id) {
-              onStartExerciseById(recommendedExercise.id);
+              if (onStartFromZeroWithGuide) {
+                onStartFromZeroWithGuide(recommendedExercise.id);
+              } else {
+                onStartExerciseById(recommendedExercise.id);
+              }
             }
           }}
           onExploreIntermediate={() => onNavigate('tracks')}

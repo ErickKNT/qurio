@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { ModuleGuide } from '@/lib/moduleGuides';
+import { persistence } from '@/lib/persistence';
 import { formatSqlProse, highlightSqlBlock } from '@/lib/format';
 import { SqlTransformDiagram } from '@/components/molecules/SqlTransformDiagram/SqlTransformDiagram';
 import { Badge, Button } from '@/components/atoms';
@@ -19,14 +20,24 @@ export interface ModuleGuideModalProps {
   guide: ModuleGuide | null;
   isOpen: boolean;
   onClose: () => void;
+  ctaLabel?: string;
+  onGuideRead?: (moduleId: string) => void;
 }
 
 export const ModuleGuideModal: React.FC<ModuleGuideModalProps> = ({
   guide,
   isOpen,
   onClose,
+  ctaLabel = 'Volver a los Retos',
+  onGuideRead,
 }) => {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !guide) return;
+    persistence.markModuleGuideRead(guide.moduleId);
+    onGuideRead?.(guide.moduleId);
+  }, [isOpen, guide?.moduleId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -190,7 +201,7 @@ export const ModuleGuideModal: React.FC<ModuleGuideModalProps> = ({
             onClick={onClose}
             rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
           >
-            Volver a los Retos
+            {ctaLabel}
           </Button>
         </div>
       </div>

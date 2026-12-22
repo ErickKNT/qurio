@@ -9,6 +9,7 @@ export const DRAFT_SQL_PREFIX = 'qurio_draft_sql_';
 export const PLAYGROUND_HISTORY_STORAGE_KEY = 'qurio_query_history';
 export const PLAYGROUND_TABS_STORAGE_KEY = 'qurio_playground_tabs_v1';
 export const ONBOARDING_DISMISSED_STORAGE_KEY = 'qurio_onboarding_dismissed';
+export const READ_MODULE_GUIDES_STORAGE_KEY = 'qurio_read_module_guides_v1';
 
 let isSyncInProgress = false;
 
@@ -471,6 +472,7 @@ export const persistence = {
       localStorage.removeItem(PLAYGROUND_HISTORY_STORAGE_KEY);
       localStorage.removeItem(PLAYGROUND_TABS_STORAGE_KEY);
       localStorage.removeItem(ONBOARDING_DISMISSED_STORAGE_KEY);
+      localStorage.removeItem(READ_MODULE_GUIDES_STORAGE_KEY);
 
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i += 1) {
@@ -705,5 +707,39 @@ export const persistence = {
       console.warn('Error al consultar conteo de intentos:', err);
       return 0;
     }
+  },
+
+  /**
+   * Lista los IDs de módulos cuya guía teórica ya fue abierta por el usuario.
+   */
+  getReadModuleGuideIds(): string[] {
+    try {
+      const raw = localStorage.getItem(READ_MODULE_GUIDES_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  },
+
+  isModuleGuideRead(moduleId: string): boolean {
+    if (!moduleId) return false;
+    return this.getReadModuleGuideIds().includes(moduleId);
+  },
+
+  markModuleGuideRead(moduleId: string): string[] {
+    if (!moduleId) return this.getReadModuleGuideIds();
+    const current = this.getReadModuleGuideIds();
+    if (current.includes(moduleId)) return current;
+    const updated = [...current, moduleId];
+    try {
+      localStorage.setItem(READ_MODULE_GUIDES_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignorar fallo de cuota en localStorage
+    }
+    return updated;
   },
 };
