@@ -2247,3 +2247,17 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   1. Trabajar cambios en rama `feat/...` o `fix/...`, validar localmente (`pytest` + `typecheck` + `vitest` + `build`).
   2. Fusionar a `main` y hacer `git push origin main` para disparar auto-despliegue en Vercel y Railway (recomendado configurar *Watch Paths* `/apps/api/**` y `/database/sandbox/**` en Railway para evitar rebuilds innecesarios cuando solo cambia el frontend).
   3. **Pasos manuales fuera de `git push`:** nuevas migraciones `database/supabase/*.sql` (aplicar en SQL Editor de Supabase), cambios curriculares en `seed_data.py` (ejecutar `sync_supabase_curriculum.py`), actualización de `Site URL` / `Redirect URLs` en Supabase Auth y nuevas variables de entorno en Vercel/Railway.
+
+---
+
+### Entrada 81: Estado de Confirmación de Registro Adaptativo en `AuthModal` (`fix/auth-modal-signup-confirmation-state`)
+
+* **Fecha:** 21 de Diciembre de 2026
+* **Rama de Trabajo:** `fix/auth-modal-signup-confirmation-state` (creada desde `main`)
+* **Cambio Implementado:**
+  * [`apps/web/src/components/molecules/AuthModal/AuthModal.tsx`](../apps/web/src/components/molecules/AuthModal/AuthModal.tsx): la vista de éxito tras el registro ahora respeta el flag `signupSuccess.requiresEmail` (ya retornado por `useAuth.tsx`):
+    * Si `!isDemo && !requiresEmail` (confirmación de email desactivada en Supabase): muestra `CheckCircle2`, badge `CUENTA ACTIVADA`, título `¡Bienvenido a Qurio!` y botón `Comenzar a practicar` (sin el aviso de revisar Spam).
+    * Si `!isDemo && requiresEmail` (confirmación de email activa en Supabase): conserva la pantalla de `CORREO DE ACTIVACIÓN ENVIADO` / `Revisa tu correo`.
+    * Si `isDemo`: conserva el aviso de modo demo local.
+* **Verificación Ejecutada:**
+  * `apps/web`: `typecheck` limpio (`tsc --noEmit`), `vitest` **15/15 archivos — 109/109 pruebas aprobadas**, y `build` de producción limpio (**2,325 módulos**, `6.56s`).
