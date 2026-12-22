@@ -17,5 +17,5 @@ COPY . .
 # Exponer puerto FastAPI
 EXPOSE 8000
 
-# Ejecutar con uvicorn
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Ejecutar con uvicorn (respeta $PORT inyectado por Railway; 8000 por defecto en local)
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
