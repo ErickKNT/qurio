@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 
 export interface AchievementCardProps {
   achievement: Achievement;
+  isNew?: boolean;
   className?: string;
 }
 
@@ -43,6 +44,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
 
 export const AchievementCard: React.FC<AchievementCardProps> = ({
   achievement,
+  isNew = false,
   className,
 }) => {
   const isUnlocked = !!achievement.unlocked_at || achievement.progress >= 100;
@@ -55,6 +57,7 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
         isUnlocked
           ? 'bg-surface/80 border-border-subtle/80 hover:border-cyan-accent/50 shadow-md'
           : 'bg-surface/30 border-border-subtle/30 opacity-75 hover:opacity-90',
+        isNew && 'ring-1 ring-emerald/40 border-emerald/50',
         className
       )}
     >
@@ -76,7 +79,12 @@ export const AchievementCard: React.FC<AchievementCardProps> = ({
             <IconComponent className="w-5 h-5" />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {isNew && (
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-emerald/15 text-emerald border border-emerald/35">
+                Nuevo
+              </span>
+            )}
             <span className="text-xs font-mono font-bold text-amber-streak bg-amber-streak/10 px-2 py-0.5 rounded border border-amber-streak/20">
               +{achievement.xp_reward} XP
             </span>

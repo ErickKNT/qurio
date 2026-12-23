@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DashboardLayout, WorkspaceLayout } from '@/components/templates';
 import { KbdShortcut } from '@/components/atoms';
 import {
+  AchievementToast,
   GuestTrialCompleteModal,
   ModuleCompletedModal,
   RevealSolutionModal,
@@ -19,13 +20,14 @@ import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppRouter, useDocumentTitle } from '@/hooks/useAppRouter';
 import { useCurriculumState, GUEST_TRIAL_EXERCISE_IDS } from '@/hooks/useCurriculumState';
+import { useAchievementNotifications } from '@/hooks/useAchievementNotifications';
 import { useExerciseWorkspace } from '@/hooks/useExerciseWorkspace';
 import { useProductTour } from '@/hooks/useProductTour';
 import { api } from '@/lib/api';
 import { getModuleGuide, type ModuleGuide } from '@/lib/moduleGuides';
 import { persistence } from '@/lib/persistence';
 import type { TourLayer } from '@/lib/productTour';
-import { CertificateRecord, Track, AppPath } from '@/types';
+import { CertificateRecord, Track, AppPath, NewlyUnlockedAchievement } from '@/types';
 
 // Lazy loading de vistas secundarias y estación de trabajo para optimización y code splitting del bundle
 const MonacoEditorPanel = React.lazy(() =>
@@ -224,6 +226,7 @@ export const App: React.FC = () => {
     recommendedExercise,
     activeLearningData,
     evaluatedAchievements,
+    recordUnlockedAchievements,
     recordPassedSubmission,
   } = useCurriculumState({
     profile,
@@ -239,6 +242,30 @@ export const App: React.FC = () => {
     clearPasswordRecovery,
     onLocationExerciseId: (id) => locationExerciseHandlerRef.current(id),
   });
+
+  // 2b. Notificaciones no invasivas de logros desbloqueados (cola de toasts + badge sidebar)
+  const {
+    currentToast,
+    remainingCount,
+    unseenCount,
+    highlightedNewIds,
+    enqueueAchievements,
+    dismissCurrentToast,
+  } = useAchievementNotifications({
+    evaluatedAchievements,
+    isProgressLoading,
+    userId: profile?.id,
+    isAuthenticated,
+    currentPath,
+  });
+
+  const handleAchievementsUnlocked = useCallback(
+    (items: NewlyUnlockedAchievement[]) => {
+      recordUnlockedAchievements(items);
+      enqueueAchievements(items);
+    },
+    [recordUnlockedAchievements, enqueueAchievements]
+  );
 
   // 3. Estado y Ejecución de la Estación de Trabajo SQL
   const {
@@ -291,6 +318,7 @@ export const App: React.FC = () => {
     isAdmin,
     navigate,
     onOpenGuestTrialModal: () => setGuestTrialModalOpen(true),
+    onAchievementsUnlocked: handleAchievementsUnlocked,
     recordPassedSubmission,
   });
 
@@ -517,6 +545,7 @@ export const App: React.FC = () => {
           onOpenSearch={() => setCommandPaletteOpen(true)}
           onOpenAuth={handleOpenAuthModal}
           onStartTour={handleStartDashboardTour}
+          unseenAchievementsCount={unseenCount}
         >
           {/* VISTA A: RUTAS DE APRENDIZAJE */}
           {currentPath === 'tracks' && (
@@ -578,6 +607,7 @@ export const App: React.FC = () => {
             <React.Suspense fallback={<ViewLoadingFallback />}>
               <AchievementsView
                 achievements={evaluatedAchievements}
+                newlyUnlockedIds={highlightedNewIds}
                 totalXp={profile?.total_xp ?? 0}
                 level={profile?.current_level ?? 1}
               />
@@ -837,6 +867,17 @@ export const App: React.FC = () => {
         onPrev={productTour.prevStep}
         onSkip={productTour.skipTour}
         onContinueToWorkspace={handleContinueTourToWorkspace}
+      />
+
+      <AchievementToast
+        achievement={currentToast}
+        remainingCount={remainingCount}
+        isSuppressed={Boolean(moduleCompletionSummary)}
+        onDismiss={dismissCurrentToast}
+        onViewAchievements={() => {
+          dismissCurrentToast();
+          navigate('achievements');
+        }}
       />
     </>
   );

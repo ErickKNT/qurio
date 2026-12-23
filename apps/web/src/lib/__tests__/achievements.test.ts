@@ -134,4 +134,21 @@ describe('evaluateUserAchievements', () => {
       expect(ach?.unlocked_at).not.toBeNull();
     }
   });
+
+  it('preserva unlocked_at real cuando existe en persistedUnlockedMap', () => {
+    const persistedAt = '2026-10-15T12:30:00.000Z';
+    const evaluated = evaluateUserAchievements(
+      ACHIEVEMENTS_CATALOG,
+      baseProfile,
+      new Set<string>(),
+      0,
+      undefined,
+      { 'first-query': persistedAt }
+    );
+
+    const firstQuery = evaluated.find((a) => a.id === 'first-query');
+    expect(firstQuery?.progress).toBe(100);
+    expect(firstQuery?.unlocked_at).toBe(persistedAt);
+    expect(firstQuery?.current_value).toBe(firstQuery?.required_threshold);
+  });
 });

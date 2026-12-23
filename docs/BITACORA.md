@@ -2326,3 +2326,27 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   * `apps/web`: `tsc --noEmit` limpio, `vitest` **15/15 archivos — 113/113 pruebas aprobadas**, y `npm.cmd run build` limpio (`dist/index.html` sin preload de `vendor-admin` ni `AdminDashboardView`).
   * Pendiente operativo para producción: ejecutar `database/supabase/11_public_profiles.sql` en el SQL Editor de Supabase Cloud.
   * Nota: `test_schema_consistency.py::test_curriculum_pedagogical_rubric_and_sandbox_determinism` no se pudo completar en esta corrida por timeout al conectar con PostgreSQL sandbox local (4/5 pasaron; no hubo cambios en el currículum ni en el sandbox).
+
+---
+
+### Entrada 85: Notificaciones No Invasivas de Logros y Persistencia Autoritativa (`feat/achievement-notifications`)
+
+* **Fecha:** 22 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/achievement-notifications` (creada desde `main`)
+* **Entregables Implementados:**
+  1. **Módulo Backend de Logros (`apps/api/app/modules/achievements/`):**
+     * Espejo autoritativo del catálogo de 14 logros (`02_seed_curriculum.sql` y `apps/web/src/lib/api.ts`) con reglas puras en `compute_eligible_achievement_ids`.
+     * `sync_and_unlock_achievements` consulta `user_achievements`, `exercise_attempts` y `user_profiles` en paralelo con `service_role`, inserta de forma idempotente en `public.user_achievements` (`on_conflict=user_id,achievement_id`, `resolution=ignore-duplicates`) y devuelve únicamente los logros recién desbloqueados (`UnlockedAchievementDTO`).
+     * Integrado en `POST /api/v1/exercises/{exercise_id}/submit` devolviendo `newly_unlocked_achievements` en `EvaluationResponse` (tanto en `PASSED` como en `FAILED` para capturar `first-query`). No muta `user_profiles.xp` directamente.
+  2. **Persistencia y Estado en Frontend (`apps/web/src/lib/` y `src/hooks/`):**
+     * Nuevo tipo `NewlyUnlockedAchievement` y campo opcional `newly_unlocked_achievements` en `EvaluationResponse`.
+     * `persistence.getUserUnlockedAchievements`, `getSeenAchievementIds` y `saveSeenAchievementIds` (con inicialización silenciosa sin falsos positivos en el primer arranque).
+     * `evaluateUserAchievements` acepta `persistedUnlockedMap` para preservar `unlocked_at` real de Supabase.
+     * Nuevo hook `useAchievementNotifications` con cola deduplicada, contador de no vistos, resaltado `Nuevo` al visitar `Logros y rangos` y fallback reactivo para invitados.
+  3. **UI de 2 Capas (*Terminal Glow Minimal*, Atomic Design Pragmático):**
+     * Nueva molécula `AchievementToast` (esquina inferior derecha en desktop / superior en móvil, `role="status"`, `aria-live="polite"`, pausa en hover/foco, autocierre a 4.5 s, contador `+{n} más` y supresión mientras `ModuleCompletedModal` está abierto).
+     * Indicador pasivo de logros no vistos en `SidebarNav` (badge numérico expandido / punto esmeralda colapsado) propagado desde `DashboardLayout`.
+     * Resaltado `Nuevo` en `AchievementCard` / `AchievementsView`.
+* **Verificación Ejecutada:**
+  * Backend: `test_achievements.py` (**9/9**), `test_profiles.py` (**3/3**), `test_schema_consistency.py` (**4/5** — el test `test_curriculum_pedagogical_rubric_and_sandbox_determinism` dio timeout conectando a `localhost:5433` en el entorno actual).
+  * Frontend: `typecheck` limpio (`tsc --noEmit`), `vitest` (**117/117** incluyendo `achievements.test.ts` 7/7 y `AchievementToast.test.tsx` 3/3 en `jsdom`) y build de producción limpio (`2330` módulos en `6.92s`).

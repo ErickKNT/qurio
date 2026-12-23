@@ -7,6 +7,7 @@ import {
   ColumnInfo,
   UserProfile,
   AppPath,
+  NewlyUnlockedAchievement,
 } from '@/types';
 import { api, INITIAL_EXERCISE_STUB } from '@/lib/api';
 import { persistence } from '@/lib/persistence';
@@ -27,6 +28,7 @@ export interface UseExerciseWorkspaceOptions {
   isAdmin: boolean;
   navigate: (newPath: AppPath, params?: RouteParams, replace?: boolean) => void;
   onOpenGuestTrialModal: () => void;
+  onAchievementsUnlocked?: (items: NewlyUnlockedAchievement[]) => void;
   recordPassedSubmission: (params: {
     exerciseId: string;
     submittedSql: string;
@@ -46,6 +48,7 @@ export function useExerciseWorkspace({
   isAdmin,
   navigate,
   onOpenGuestTrialModal,
+  onAchievementsUnlocked,
   recordPassedSubmission,
 }: UseExerciseWorkspaceOptions) {
   const [currentExerciseIndex, setCurrentExerciseIndex] = useState(0);
@@ -368,6 +371,10 @@ export function useExerciseWorkspace({
         if (completionSummary) {
           setModuleCompletionSummary(completionSummary);
         }
+
+        if (evalResponse.newly_unlocked_achievements?.length) {
+          onAchievementsUnlocked?.(evalResponse.newly_unlocked_achievements);
+        }
       } else if (evalResponse.status === 'FAILED') {
         setExecutionStatus('FAILED');
         setRowCount(evalResponse.rows ? evalResponse.rows.length : 0);
@@ -395,6 +402,10 @@ export function useExerciseWorkspace({
           xpAwarded: 0,
           errorMessage: evalResponse.message,
         });
+
+        if (evalResponse.newly_unlocked_achievements?.length) {
+          onAchievementsUnlocked?.(evalResponse.newly_unlocked_achievements);
+        }
       } else {
         setExecutionStatus('ERROR');
         setResultError(evalResponse.error || evalResponse.message);

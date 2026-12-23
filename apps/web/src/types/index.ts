@@ -30,6 +30,16 @@ export interface ExecutionResult {
   error?: string;
 }
 
+export interface NewlyUnlockedAchievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  category: 'progreso' | 'habilidad' | 'constancia';
+  xp_reward: number;
+  unlocked_at: string;
+}
+
 export interface EvaluationResponse {
   status: EvaluationStatus;
   execution_time_ms: number;
@@ -39,6 +49,7 @@ export interface EvaluationResponse {
   diff?: DiffResult;
   error?: string;
   message: string;
+  newly_unlocked_achievements?: NewlyUnlockedAchievement[];
 }
 
 export interface RevealSolutionResponse {

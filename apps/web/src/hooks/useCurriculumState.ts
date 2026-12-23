@@ -7,6 +7,7 @@ import {
   AttemptStats,
   UserProfile,
   Module,
+  NewlyUnlockedAchievement,
 } from '@/types';
 import {
   api,
@@ -65,6 +66,9 @@ export function useCurriculumState({
     fastAttemptsUnder50ms: 0,
     zeroHintPassedAttempts: 0,
   });
+  const [persistedAchievementsMap, setPersistedAchievementsMap] = useState<Record<string, string>>(
+    {}
+  );
 
   const completedIdsRef = useRef<Set<string>>(authoritativeCompletedIds);
   completedIdsRef.current = authoritativeCompletedIds;
@@ -126,11 +130,12 @@ export function useCurriculumState({
 
         const isAuth = Boolean(profile?.id && !profile.id.startsWith('demo-'));
         if (isAuth && profile?.id) {
-          const [actRes, cntRes, statsRes, histRes] = await Promise.allSettled([
+          const [actRes, cntRes, statsRes, histRes, achRes] = await Promise.allSettled([
             persistence.getUserDailyActivity(profile.id),
             persistence.getUserTotalAttemptsCount(profile.id),
             persistence.getUserAttemptStats(profile.id),
             persistence.getUserAttemptsHistory(profile.id),
+            persistence.getUserUnlockedAchievements(profile.id),
           ]);
 
           if (cancelled) return;
@@ -142,8 +147,12 @@ export function useCurriculumState({
           } else {
             setQueryHistory([]);
           }
+          if (achRes.status === 'fulfilled') {
+            setPersistedAchievementsMap(achRes.value ?? {});
+          }
         } else {
           setDailyActivity([]);
+          setPersistedAchievementsMap({});
           const localHist = api.getQueryHistory();
           setQueryHistory(localHist);
           setTotalAttemptsCount(localHist.length);
@@ -257,9 +266,30 @@ export function useCurriculumState({
       profile,
       authoritativeCompletedIds,
       isAuthenticated ? totalAttemptsCount : queryHistory.length,
-      minLatency
+      minLatency,
+      persistedAchievementsMap
     );
-  }, [profile, authoritativeCompletedIds, totalAttemptsCount, queryHistory, isAuthenticated]);
+  }, [
+    profile,
+    authoritativeCompletedIds,
+    totalAttemptsCount,
+    queryHistory,
+    isAuthenticated,
+    persistedAchievementsMap,
+  ]);
+
+  const recordUnlockedAchievements = useCallback((items: NewlyUnlockedAchievement[]) => {
+    if (!items || items.length === 0) return;
+    setPersistedAchievementsMap((prev) => {
+      const next = { ...prev };
+      for (const item of items) {
+        if (item.id && !next[item.id]) {
+          next[item.id] = item.unlocked_at || new Date().toISOString();
+        }
+      }
+      return next;
+    });
+  }, []);
 
   // Registro determinista de solución superada sin efectos secundarios impuros ni condiciones de carrera (H05, H11)
   const recordPassedSubmission = useCallback(
@@ -351,6 +381,7 @@ export function useCurriculumState({
     recommendedExercise,
     activeLearningData,
     evaluatedAchievements,
+    recordUnlockedAchievements,
     recordPassedSubmission,
   };
 }

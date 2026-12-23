@@ -6,6 +6,7 @@ import { RadioTab } from '@/components/atoms';
 
 export interface AchievementsViewProps {
   achievements: Achievement[];
+  newlyUnlockedIds?: Set<string>;
   totalXp?: number;
   level?: number;
   className?: string;
@@ -20,6 +21,7 @@ const CATEGORIES: { id: AchievementCategory; label: string }[] = [
 
 export const AchievementsView: React.FC<AchievementsViewProps> = ({
   achievements,
+  newlyUnlockedIds,
   totalXp = 0,
   level = 1,
 }) => {
@@ -105,7 +107,11 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({
       {/* Achievements Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {filteredAchievements.map((ach) => (
-          <AchievementCard key={ach.id} achievement={ach} />
+          <AchievementCard
+            key={ach.id}
+            achievement={ach}
+            isNew={newlyUnlockedIds?.has(ach.id)}
+          />
         ))}
       </div>
     </div>

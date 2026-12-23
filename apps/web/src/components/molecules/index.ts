@@ -7,6 +7,7 @@ export * from './TrackCard/TrackCard';
 export * from './ModuleAccordion/ModuleAccordion';
 export * from './SchemaTableItem/SchemaTableItem';
 export * from './AchievementCard/AchievementCard';
+export * from './AchievementToast/AchievementToast';
 export * from './PrivacyModal/PrivacyModal';
 export * from './GuestTrialCompleteModal/GuestTrialCompleteModal';
 export * from './RevealSolutionModal/RevealSolutionModal';

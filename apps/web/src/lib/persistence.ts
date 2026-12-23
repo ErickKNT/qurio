@@ -10,6 +10,7 @@ export const PLAYGROUND_HISTORY_STORAGE_KEY = 'qurio_query_history';
 export const PLAYGROUND_TABS_STORAGE_KEY = 'qurio_playground_tabs_v1';
 export const ONBOARDING_DISMISSED_STORAGE_KEY = 'qurio_onboarding_dismissed';
 export const READ_MODULE_GUIDES_STORAGE_KEY = 'qurio_read_module_guides_v1';
+export const SEEN_ACHIEVEMENTS_STORAGE_PREFIX = 'qurio_seen_achievements_v1_';
 
 let isSyncInProgress = false;
 
@@ -741,5 +742,69 @@ export const persistence = {
       // Ignorar fallo de cuota en localStorage
     }
     return updated;
+  },
+
+  /**
+   * Obtiene el mapa { achievement_id: unlocked_at } real persistido en Supabase.
+   */
+  async getUserUnlockedAchievements(userId: string): Promise<Record<string, string>> {
+    if (!userId || userId.startsWith('demo-') || !isSupabaseConfigured) {
+      return {};
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('user_achievements')
+        .select('achievement_id, unlocked_at')
+        .eq('user_id', userId);
+
+      if (error || !data) {
+        if (error) {
+          console.warn('Error al consultar logros persistidos en Supabase:', error.message);
+        }
+        return {};
+      }
+
+      const map: Record<string, string> = {};
+      for (const row of data) {
+        if (row?.achievement_id && row?.unlocked_at) {
+          map[String(row.achievement_id)] = String(row.unlocked_at);
+        }
+      }
+      return map;
+    } catch (err) {
+      console.warn('Error de red al consultar logros persistidos:', err);
+      return {};
+    }
+  },
+
+  /**
+   * Recupera los IDs de logros ya vistos en este navegador.
+   * Devuelve null cuando la clave aún no existe (permite inicializar sin falsos positivos).
+   */
+  getSeenAchievementIds(userId?: string): string[] | null {
+    const scope = userId && !userId.startsWith('demo-') ? userId : 'guest';
+    try {
+      const raw = localStorage.getItem(`${SEEN_ACHIEVEMENTS_STORAGE_PREFIX}${scope}`);
+      if (raw === null) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string')
+        : [];
+    } catch {
+      return null;
+    }
+  },
+
+  saveSeenAchievementIds(ids: string[], userId?: string): void {
+    const scope = userId && !userId.startsWith('demo-') ? userId : 'guest';
+    try {
+      localStorage.setItem(
+        `${SEEN_ACHIEVEMENTS_STORAGE_PREFIX}${scope}`,
+        JSON.stringify(Array.from(new Set(ids)))
+      );
+    } catch {
+      // Ignorar fallo de cuota en localStorage
+    }
   },
 };
