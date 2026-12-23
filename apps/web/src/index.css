@@ -124,6 +124,18 @@
     }
   }
 
+  .qurio-toast-enter {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+  }
+  @starting-style {
+    .qurio-toast-enter {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
   .qurio-celebration-icon {
     opacity: 1;
     transform: scale(1);

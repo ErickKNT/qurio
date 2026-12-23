@@ -6,6 +6,7 @@ from app.core.auth import AuthenticatedUser, get_optional_current_user
 from app.core.rate_limit import check_rate_limit, concurrency_semaphore, get_client_ip
 from app.core.supabase import record_verified_progress
 from app.core.system_state import system_state
+from app.modules.achievements.service import sync_and_unlock_achievements
 from app.modules.curriculum.repository import exercise_repository
 from app.modules.curriculum.seed_data import ExerciseDetail, ExercisePublicDTO
 from app.modules.runner.evaluator import evaluate_solution
@@ -348,6 +349,13 @@ async def submit_exercise_solution(
                 evaluation.message = (
                     "Consulta correcta, pero el registro de XP no está disponible en este momento."
                 )
+        if not user.is_guest:
+            evaluation.newly_unlocked_achievements = await sync_and_unlock_achievements(
+                user_id=user.id,
+                latest_exercise_id=exercise_id,
+                latest_execution_time_ms=evaluation.execution_time_ms,
+                latest_passed=True,
+            )
     elif evaluation.status == EvaluationStatus.FAILED and not user.is_guest:
         # Registrar intento fallido para analítica sin otorgar XP
         await record_verified_progress(
@@ -359,6 +367,12 @@ async def submit_exercise_solution(
             error_message=evaluation.error or (evaluation.diff.reason if evaluation.diff else None),
             hints_used=request.hints_revealed,
             xp_to_award=0,
+        )
+        evaluation.newly_unlocked_achievements = await sync_and_unlock_achievements(
+            user_id=user.id,
+            latest_exercise_id=exercise_id,
+            latest_execution_time_ms=evaluation.execution_time_ms,
+            latest_passed=False,
         )
 
     return evaluation

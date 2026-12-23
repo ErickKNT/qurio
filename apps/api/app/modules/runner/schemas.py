@@ -2,6 +2,8 @@ from enum import Enum
 from typing import Any, List, Optional
 from pydantic import BaseModel, Field
 
+from app.modules.achievements.schemas import UnlockedAchievementDTO
+
 
 class EvaluationStatus(str, Enum):
     PASSED = "PASSED"
@@ -77,3 +79,4 @@ class EvaluationResponse(BaseModel):
     diff: Optional[DiffResult] = None
     error: Optional[str] = None
     message: str
+    newly_unlocked_achievements: List[UnlockedAchievementDTO] = Field(default_factory=list)

@@ -29,6 +29,7 @@ export interface SidebarNavProps {
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
   onOpenAuth?: (mode?: AuthMode) => void;
+  unseenAchievementsCount?: number;
   className?: string;
 }
 
@@ -40,6 +41,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   isMobileOpen = false,
   onCloseMobile,
   onOpenAuth,
+  unseenAchievementsCount = 0,
   className,
 }) => {
   const { profile, isAuthenticated, isAdmin, signOut } = useAuth();
@@ -139,6 +141,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPath === item.id;
+            const showUnseenBadge =
+              item.id === 'achievements' && unseenAchievementsCount > 0;
+            const unseenLabel =
+              unseenAchievementsCount > 9 ? '9+' : String(unseenAchievementsCount);
 
             const iconColors: Record<string, string> = {
               dashboard: isActive ? 'text-primary' : 'text-content-muted group-hover:text-primary',
@@ -163,7 +169,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                     ? 'bg-primary/10 text-primary dark:text-primary-light font-semibold shadow-sm border border-primary/25'
                     : 'text-content-secondary hover:text-content-primary hover:bg-surface-card/60 border border-transparent'
                 )}
-                title={effectiveCollapsed ? item.label : undefined}
+                title={
+                  effectiveCollapsed
+                    ? showUnseenBadge
+                      ? `${item.label} (${unseenAchievementsCount} ${unseenAchievementsCount === 1 ? 'nuevo' : 'nuevos'})`
+                      : item.label
+                    : undefined
+                }
               >
                 {isActive && !effectiveCollapsed && (
                   <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary" />
@@ -175,7 +187,23 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                     iconColors[item.id] || (isActive ? 'text-primary' : 'text-content-muted')
                   )}
                 />
-                {!effectiveCollapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
+                {!effectiveCollapsed && (
+                  <span className="flex-1 text-left truncate">{item.label}</span>
+                )}
+                {showUnseenBadge && !effectiveCollapsed && (
+                  <span
+                    aria-label={`${unseenAchievementsCount} ${unseenAchievementsCount === 1 ? 'logro nuevo' : 'logros nuevos'}`}
+                    className="ml-auto bg-emerald/15 text-emerald border border-emerald/35 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full leading-none shrink-0"
+                  >
+                    {unseenLabel}
+                  </span>
+                )}
+                {showUnseenBadge && effectiveCollapsed && (
+                  <span
+                    aria-label={`${unseenAchievementsCount} ${unseenAchievementsCount === 1 ? 'logro nuevo' : 'logros nuevos'}`}
+                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald ring-2 ring-surface-dim"
+                  />
+                )}
               </button>
             );
           })}

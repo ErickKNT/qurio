@@ -791,12 +791,23 @@ export function evaluateUserAchievements(
   userProfile: UserProfile | null,
   completedExerciseIds: Set<string>,
   totalAttemptsCount: number,
-  bestExecutionTimeMs?: number
+  bestExecutionTimeMs?: number,
+  persistedUnlockedMap?: Record<string, string>
 ): Achievement[] {
   const completedCount = completedExerciseIds.size;
   const maxStreak = userProfile?.max_streak_days ?? 0;
 
   return catalog.map((ach) => {
+    const persistedUnlockedAt = persistedUnlockedMap?.[ach.id];
+    if (persistedUnlockedAt) {
+      return {
+        ...ach,
+        current_value: ach.required_threshold,
+        progress: 100,
+        unlocked_at: persistedUnlockedAt,
+      };
+    }
+
     let currentValue = 0;
     let unlocked = false;
 

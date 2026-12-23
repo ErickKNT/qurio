@@ -19,6 +19,7 @@ export interface DashboardLayoutProps {
   onOpenSearch?: () => void;
   onOpenAuth?: (mode?: AuthMode) => void;
   onStartTour?: () => void;
+  unseenAchievementsCount?: number;
   children: React.ReactNode;
 }
 
@@ -30,6 +31,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   onOpenSearch,
   onOpenAuth,
   onStartTour,
+  unseenAchievementsCount = 0,
   children,
 }) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -64,6 +66,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           isMobileOpen={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
           onOpenAuth={onOpenAuth}
+          unseenAchievementsCount={unseenAchievementsCount}
         />
 
         {/* Main Content Area */}
