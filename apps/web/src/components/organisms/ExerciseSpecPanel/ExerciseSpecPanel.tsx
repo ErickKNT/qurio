@@ -178,21 +178,39 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
     <div className={cn('flex flex-col h-full bg-surface-dim select-none overflow-hidden', className)}>
       {/* Header del Reto: Módulo, Título y Recompensa */}
       <div className="p-4 border-b border-border-subtle bg-surface-card/40 flex flex-col gap-2 shrink-0">
-        <div className="flex items-center justify-between">
-          <Badge
-            variant={
-              exercise.difficulty === 'Principiante'
-                ? 'emerald'
-                : exercise.difficulty === 'Intermedio'
-                ? 'cyan'
-                : 'amber'
-            }
-            size="sm"
-          >
-            {exercise.difficulty}
-          </Badge>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Badge
+              variant={
+                exercise.difficulty === 'Principiante'
+                  ? 'emerald'
+                  : exercise.difficulty === 'Intermedio'
+                  ? 'cyan'
+                  : 'amber'
+              }
+              size="sm"
+            >
+              {exercise.difficulty}
+            </Badge>
+            <Badge
+              variant={
+                exercise.exercise_type === 'debug'
+                  ? 'amber'
+                  : exercise.exercise_type === 'complete'
+                  ? 'cyan'
+                  : 'mono'
+              }
+              size="sm"
+            >
+              {exercise.exercise_type === 'debug'
+                ? 'Depurar'
+                : exercise.exercise_type === 'complete'
+                ? 'Completar'
+                : 'Escribir'}
+            </Badge>
+          </div>
 
-          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-amber-streak">
+          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-amber-streak shrink-0">
             <Zap className="w-3.5 h-3.5 fill-amber-streak" />
             <span>+{exercise.xp_reward} XP</span>
           </div>
@@ -291,6 +309,21 @@ export const ExerciseSpecPanel: React.FC<ExerciseSpecPanelProps> = ({
         {/* ==================================================================== */}
         {activeTab === 'guide' && (
           <div className="flex flex-col gap-5 animate-fadeIn">
+            {/* Aviso contextual de modalidad (Depurar / Completar) */}
+            {exercise.exercise_type === 'debug' && (
+              <div className="p-3 rounded-xl bg-amber-streak/10 border border-amber-streak/30 text-[11px] text-content-secondary leading-relaxed">
+                <strong className="text-amber-streak font-semibold">Modo Depuración:</strong>{' '}
+                el editor ya contiene una consulta inicial que puede ejecutarse, pero devuelve un resultado incorrecto. Encuentra el error lógico y corrígela.
+              </div>
+            )}
+            {exercise.exercise_type === 'complete' && (
+              <div className="p-3 rounded-xl bg-cyan-accent/10 border border-cyan-accent/30 text-[11px] text-content-secondary leading-relaxed">
+                <strong className="text-cyan-accent font-semibold">Modo Completación:</strong>{' '}
+                ya tienes la estructura base en el editor. Completa los bloques marcados con{' '}
+                <code className="font-mono text-cyan-accent">/* completa aquí */</code> para resolver el reto.
+              </div>
+            )}
+
             {/* Banner contextual de guía no leída */}
             {activeModuleGuide && !isGuideRead && (
               <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-primary/[0.08] border border-primary/30 shadow-sm">

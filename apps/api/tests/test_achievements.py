@@ -104,20 +104,34 @@ def test_streaks_and_speed_runner_boundaries():
     assert "streak-7" in streak_7
 
 
-def test_progress_thresholds_20_40_80():
-    e19 = compute_eligible_achievement_ids({f"ex-{i}" for i in range(19)}, 19, 0, None)
-    assert "quarter-master" not in e19
+def test_progress_thresholds_22_44_88():
+    e21 = compute_eligible_achievement_ids({f"ex-{i}" for i in range(21)}, 21, 0, None)
+    assert "quarter-master" not in e21
 
-    e20 = compute_eligible_achievement_ids({f"ex-{i}" for i in range(20)}, 20, 0, None)
-    assert "quarter-master" in e20
-    assert "halfway-engineer" not in e20
+    e22 = compute_eligible_achievement_ids({f"ex-{i}" for i in range(22)}, 22, 0, None)
+    assert "quarter-master" in e22
+    assert "halfway-engineer" not in e22
 
-    e40 = compute_eligible_achievement_ids({f"ex-{i}" for i in range(40)}, 40, 0, None)
-    assert "halfway-engineer" in e40
-    assert "master-sql" not in e40
+    e44 = compute_eligible_achievement_ids({f"ex-{i}" for i in range(44)}, 44, 0, None)
+    assert "halfway-engineer" in e44
+    assert "master-sql" not in e44
 
     e80 = compute_eligible_achievement_ids({f"ex-{i}" for i in range(80)}, 80, 0, None)
-    assert "master-sql" in e80
+    assert "master-sql" not in e80
+
+    e88 = compute_eligible_achievement_ids({f"ex-{i}" for i in range(88)}, 88, 0, None)
+    assert "master-sql" in e88
+
+
+def test_new_curriculum_v2_exercises_unlock_expected_badges():
+    assert "null-detective" in compute_eligible_achievement_ids({_uuid(81)}, 1, 0, None)
+    assert "null-detective" in compute_eligible_achievement_ids({_uuid(86)}, 1, 0, None)
+    assert "cte-architect" in compute_eligible_achievement_ids({_uuid(83)}, 1, 0, None)
+    cte_and_win = compute_eligible_achievement_ids({_uuid(87)}, 1, 0, None)
+    assert "cte-architect" in cte_and_win
+    assert "window-wizard" in cte_and_win
+    assert "window-wizard" in compute_eligible_achievement_ids({_uuid(84)}, 1, 0, None)
+    assert "index-tuner" in compute_eligible_achievement_ids({_uuid(88)}, 1, 0, None)
 
 
 @pytest.mark.asyncio

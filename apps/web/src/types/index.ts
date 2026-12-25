@@ -2,7 +2,17 @@ export type Difficulty = 'Principiante' | 'Intermedio' | 'Avanzado';
 
 export type ExecutionMode = 'read_only' | 'dml' | 'ddl';
 
+export type ExerciseType = 'write' | 'debug' | 'complete';
+
 export type EvaluationStatus = 'PASSED' | 'FAILED' | 'ERROR' | 'AUTH_REQUIRED';
+
+export interface IndexPlanComparison {
+  probe_query: string;
+  before_node: string;
+  after_node: string;
+  index_used?: string | null;
+  uses_index: boolean;
+}
 
 export interface ColumnInfo {
   name: string;
@@ -28,6 +38,7 @@ export interface ExecutionResult {
   columns: ColumnInfo[];
   rows: any[][];
   error?: string;
+  index_plan?: IndexPlanComparison | null;
 }
 
 export interface NewlyUnlockedAchievement {
@@ -50,6 +61,7 @@ export interface EvaluationResponse {
   error?: string;
   message: string;
   newly_unlocked_achievements?: NewlyUnlockedAchievement[];
+  index_plan?: IndexPlanComparison | null;
 }
 
 export interface RevealSolutionResponse {
@@ -92,6 +104,7 @@ export interface Exercise {
   check_order: boolean;
   sort_order: number;
   execution_mode?: ExecutionMode;
+  exercise_type?: ExerciseType;
   hints?: string[];
   is_completed?: boolean;
   concept?: ExerciseConcept;

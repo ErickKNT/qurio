@@ -71,7 +71,7 @@ ACHIEVEMENTS_CATALOG_MAP: Dict[str, Dict[str, Any]] = {
     },
     "dml-operator": {
         "title": "Cambios con DML",
-        "description": "Ejecuta tu primer cambio de datos (INSERT, ON CONFLICT, UPDATE, DELETE o RETURNING) en pg_temp.",
+        "description": "Ejecuta tu primer cambio de datos (INSERT, ON CONFLICT, UPDATE, DELETE o RETURNING) en el entorno de práctica.",
         "icon": "Wrench",
         "category": "habilidad",
         "xp_reward": 150,
@@ -91,22 +91,22 @@ ACHIEVEMENTS_CATALOG_MAP: Dict[str, Dict[str, Any]] = {
         "xp_reward": 200,
     },
     "quarter-master": {
-        "title": "20 retos resueltos",
-        "description": "Completa 20 retos del plan de estudios (25% del catálogo).",
+        "title": "22 retos resueltos",
+        "description": "Completa 22 retos del plan de estudios (25% del catálogo).",
         "icon": "ShieldCheck",
         "category": "progreso",
         "xp_reward": 120,
     },
     "halfway-engineer": {
         "title": "Mitad del camino",
-        "description": "Supera los 40 retos resueltos en PostgreSQL 16 (50% del plan de estudios).",
+        "description": "Supera los 44 retos resueltos en PostgreSQL 16 (50% del plan de estudios).",
         "icon": "Trophy",
         "category": "progreso",
         "xp_reward": 250,
     },
     "master-sql": {
         "title": "Plan de estudios completo",
-        "description": "Completa los 80 retos de las 4 rutas del plan de estudios (DQL, DML y DDL).",
+        "description": "Completa los 88 retos de las 4 rutas del plan de estudios (DQL, DML y DDL).",
         "icon": "Sparkles",
         "category": "progreso",
         "xp_reward": 500,
@@ -119,12 +119,12 @@ _CANONICAL_EXERCISE_RE = re.compile(
 
 _ACHIEVEMENT_EXERCISE_SETS: Dict[str, Tuple[Set[int], Tuple[str, ...]]] = {
     "join-apprentice": ({5, 33, 34, 35, 12}, ("m05", "join")),
-    "null-detective": ({77, 6, 13, 36, 37, 38, 53}, ("m06", "null")),
-    "cte-architect": ({17, 49, 57, 58}, ("m11", "cte")),
-    "window-wizard": ({7, 18, 59, 60, 50}, ("m09", "m10", "m12", "window")),
+    "null-detective": ({77, 6, 13, 36, 37, 38, 53, 81, 86}, ("m06", "null")),
+    "cte-architect": ({17, 49, 57, 58, 83, 87}, ("m11", "cte")),
+    "window-wizard": ({7, 18, 59, 60, 50, 84, 87}, ("m09", "m10", "m12", "window")),
     "dml-operator": ({61, 62, 63, 64, 80, 65, 66, 67, 68}, ("m13", "m14", "dml")),
     "ddl-designer": ({69, 70, 71, 72}, ("m15", "ddl")),
-    "index-tuner": ({73, 74, 75, 76}, ("m16", "index")),
+    "index-tuner": ({73, 74, 75, 76, 88}, ("m16", "index")),
 }
 
 
@@ -185,11 +185,11 @@ def compute_eligible_achievement_ids(
     ):
         eligible.append("speed-runner")
 
-    if completed_count >= 20:
+    if completed_count >= 22:
         eligible.append("quarter-master")
-    if completed_count >= 40:
+    if completed_count >= 44:
         eligible.append("halfway-engineer")
-    if completed_count >= 80:
+    if completed_count >= 88:
         eligible.append("master-sql")
 
     return eligible

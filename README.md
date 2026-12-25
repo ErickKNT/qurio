@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Backend_Pytest-126%20Tests-3B82F6?style=for-the-badge" alt="Backend Pytest 126 Tests" />
   <img src="https://img.shields.io/badge/Frontend_Vitest-109%2F109%20Passing-22C55E?style=for-the-badge" alt="Frontend Vitest 109/109 Passing" />
   <img src="https://img.shields.io/badge/E2E_Playwright-19%2F19%20Passing-10B981?style=for-the-badge" alt="E2E Playwright 19/19 Passing" />
-  <img src="https://img.shields.io/badge/Plan_de_Estudios-80%20Retos%20%2F%20240%20Pistas-6366F1?style=for-the-badge" alt="80 Retos SQL" />
+  <img src="https://img.shields.io/badge/Plan_de_Estudios-88%20Retos%20%2F%20264%20Pistas-6366F1?style=for-the-badge" alt="80 Retos SQL" />
   <img src="https://img.shields.io/badge/Security-Hardened%20(RLS%20%2B%20CLS%20%2B%20RPC)-059669?style=for-the-badge" alt="Security Hardened" />
   <img src="https://img.shields.io/badge/License-MIT-amber?style=for-the-badge" alt="MIT License" />
 </p>
@@ -84,9 +84,9 @@ La referencia rápida de PostgreSQL 16 (`/reference`) cubre 30 términos buscabl
 
 La tabla de resultados numera las filas, muestra tipos inferidos (`VARCHAR`, `INT4`, `DECIMAL`, `TIMESTAMPTZ`, `BOOL`) y marca los valores `NULL` con chips propios. El divisor horizontal entre el editor y los resultados se arrastra entre `28%` y `78%` (guardado en `localStorage`) con un botón para expandir o restaurar al `76%`. En modo Playground con resultados, permite exportar directamente a **CSV (RFC 4180)** y **JSON**; ante errores de ejecución ofrece el botón `Reintentar consulta` sin perder el SQL en edición. Cuando hay diferencias con la salida esperada, la pestaña **Comparativa Semántica** muestra un diagnóstico pedagógico determinista (`diagnostic_code`/`diagnostic_hint`) y tablas de muestra lado a lado resaltando filas discrepantes.
 
-### Mapa curricular, guías y 80 retos
+### Mapa curricular, guías y 88 retos
 
-El catálogo tiene 4 rutas, 16 módulos, 80 retos y 240 pistas progresivas siguiendo las reglas de [`docs/pedagogia/`](./docs/pedagogia/qurio_pedagogical_specification_ai_agent_framework.md) y [`.agents/rules/sql-pedagogy.md`](./.agents/rules/sql-pedagogy.md):
+El catálogo tiene 4 rutas, 16 módulos, 88 retos y 264 pistas progresivas siguiendo las reglas de [`docs/pedagogia/`](./docs/pedagogia/qurio_pedagogical_specification_ai_agent_framework.md) y [`.agents/rules/sql-pedagogy.md`](./.agents/rules/sql-pedagogy.md):
 
 1. **Fundamentos de SQL (`27` retos):** `SELECT`, `WHERE`, operadores lógicos con precedencia `(OR) + AND`, `IS NULL`, `ORDER BY`, agregaciones (`COUNT`, `COUNT(DISTINCT ...)`, `SUM`, `AVG`), `GROUP BY` y `HAVING`.
 2. **SQL relacional (`20` retos):** llaves foráneas, `INNER JOIN`, `LEFT JOIN`, `CROSS JOIN`, `SELF JOIN`, operaciones de conjunto (`UNION`, `INTERSECT`, `EXCEPT`) y `COALESCE`.
@@ -95,7 +95,7 @@ El catálogo tiene 4 rutas, 16 módulos, 80 retos y 240 pistas progresivas sigui
 
 Cada módulo cuenta con su guía (`ModuleGuideModal`) sobre el orden lógico de ejecución en PostgreSQL 16, diagramas `Entrada → Cláusula → Salida`, ejemplos sin spoilers y errores comunes. El progreso se navega desde un grid Bento 2×2 o desde `LearningRoadmapMap`, que alterna entre un árbol DAG de 16 nodos (`M13 → [M14, M15] → M16`) y un camino en 4 columnas conectado a las estaciones `#01..#80`.
 
-El sistema otorga 14 medallas por hitos (`20`, `40`, `80` retos), racha (`3`, `7` días), latencia (`<5 ms`) y dominio por tema (`JOIN`, `NULL`, `CTEs`, `Window Functions`, `DML`, `DDL`, `Índices`). Tras 2 intentos fallidos se habilita la revelación de la solución oficial (`/api/v1/exercises/{id}/reveal-solution`), acreditando `0 XP` si se resuelve después de verla. En modo invitado, los 3 retos iniciales llevan el badge `Gratis` (y el resto candado `Requiere cuenta`); al avanzar se redirige a cualquier reto gratuito pendiente antes de abrir `GuestTrialCompleteModal` con el conteo real de retos y XP ganado, y el progreso se fusiona al crear cuenta o iniciar sesión.
+El sistema otorga 14 medallas por hitos (`22`, `44`, `88` retos), racha (`3`, `7` días), latencia (`<5 ms`) y dominio por tema (`JOIN`, `NULL`, `CTEs`, `Window Functions`, `DML`, `DDL`, `Índices`). Tras 2 intentos fallidos se habilita la revelación de la solución oficial (`/api/v1/exercises/{id}/reveal-solution`), acreditando `0 XP` si se resuelve después de verla. En modo invitado, los 3 retos iniciales llevan el badge `Gratis` (y el resto candado `Requiere cuenta`); al avanzar se redirige a cualquier reto gratuito pendiente antes de abrir `GuestTrialCompleteModal` con el conteo real de retos y XP ganado, y el progreso se fusiona al crear cuenta o iniciar sesión.
 
 ### Simulador de entrevistas técnicas SQL (`/interviews`)
 
@@ -233,7 +233,7 @@ Qurio/
 │   │   │   │   ├── account/    # Autogestión de cuenta (DELETE /account/me)
 │   │   │   │   ├── admin/      # API /admin/* (Live Ops, Usuarios, Analítica, Forense, Killswitches)
 │   │   │   │   ├── certificates/ # Constancias PDF/QR ReportLab, SHA-256, LinkedIn y /verify
-│   │   │   │   ├── curriculum/ # Catálogo de 80 ejercicios, 240 pistas y fallback
+│   │   │   │   ├── curriculum/ # Catálogo de 88 ejercicios, 264 pistas y fallback
 │   │   │   │   ├── interviews/ # Entrevistas técnicas v2 (18 retos, rotación, quality.py AST)
 │   │   │   │   └── runner/     # Pool asyncpg, Sandbox pg_temp, Evaluador semántico + diagnóstico y Seguridad AST
 │   │   │   └── main.py         # Punto de entrada FastAPI, CORS restringido, HSTS y docs solo en DEBUG
@@ -455,7 +455,7 @@ tests/test_evaluator.py ............ Comparador semántico, multiconjuntos, NULL
 tests/test_integration.py .......... Endpoints REST, Sandbox Docker y reveal-solution (0 XP)
 tests/test_interviews.py ........... Simulacros cronometrados, esquema interview_saas y post-mortem
 tests/test_rate_limit.py ........... Límites por Token Bucket (invitado vs autenticado)
-tests/test_schema_consistency.py ... 80 retos, 240 pistas, paridad concept/solution, SQL en sandbox y anti-spoilers
+tests/test_schema_consistency.py ... 88 retos, 264 pistas, paridad concept/solution, SQL en sandbox y anti-spoilers
 tests/test_security.py ............. Sanitización AST contextual (SQLGlot) para read_only, dml y ddl
 tests/test_supabase_migration.py ... Privilegios, CLS, concurrencia y RPC autoritativa
 ```

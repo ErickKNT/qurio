@@ -80,12 +80,14 @@ async def execute_playground_query(
     exec_mode = "read_only"
     verification_query = None
     setup_sql = None
+    explain_probe_sql = None
     if request.exercise_id:
         trial_ex = await exercise_repository.get_internal_for_evaluation(request.exercise_id)
         if trial_ex:
             exec_mode = trial_ex.execution_mode
             verification_query = trial_ex.verification_query
             setup_sql = trial_ex.setup_sql
+            explain_probe_sql = trial_ex.explain_probe_sql
 
     async with concurrency_semaphore:
         result = await sandbox_runner.execute_query(
@@ -95,6 +97,7 @@ async def execute_playground_query(
             mode=exec_mode,
             verification_query=verification_query,
             setup_sql=setup_sql,
+            explain_probe_sql=explain_probe_sql,
         )
 
     return result
@@ -270,6 +273,7 @@ async def submit_exercise_solution(
             mode=exercise.execution_mode,
             verification_query=exercise.verification_query,
             setup_sql=exercise.setup_sql,
+            explain_probe_sql=exercise.explain_probe_sql,
         )
         expected_result = await sandbox_runner.execute_query(
             exercise.solution_query,
@@ -296,6 +300,8 @@ async def submit_exercise_solution(
         student_sql=request.query,
         expected_sql=exercise.solution_query,
     )
+    if student_result.index_plan is not None:
+        evaluation.index_plan = student_result.index_plan
 
     # 4. Autoridad central del backend para otorgar XP y registrar progreso
     if evaluation.status == EvaluationStatus.PASSED:

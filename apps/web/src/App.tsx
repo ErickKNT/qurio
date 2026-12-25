@@ -283,6 +283,7 @@ export const App: React.FC = () => {
     resultRows,
     resultError,
     resultDiff,
+    resultIndexPlan,
     resultMessage,
     awardedXp,
     failedAttemptsByExercise,
@@ -491,6 +492,7 @@ export const App: React.FC = () => {
               rows={resultRows}
               error={resultError}
               diff={resultDiff}
+              indexPlan={resultIndexPlan}
               message={resultMessage}
               xpAwarded={isTrialResult ? undefined : awardedXp}
               onNextExercise={handleNextExercise}

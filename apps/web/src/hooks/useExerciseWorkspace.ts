@@ -5,6 +5,7 @@ import {
   EvaluationResponse,
   DiffResult,
   ColumnInfo,
+  IndexPlanComparison,
   UserProfile,
   AppPath,
   NewlyUnlockedAchievement,
@@ -72,6 +73,7 @@ export function useExerciseWorkspace({
   const [resultRows, setResultRows] = useState<unknown[][]>([]);
   const [resultError, setResultError] = useState<string | undefined>();
   const [resultDiff, setResultDiff] = useState<DiffResult | undefined>();
+  const [resultIndexPlan, setResultIndexPlan] = useState<IndexPlanComparison | null>(null);
   const [resultMessage, setResultMessage] = useState<string | undefined>();
   const [awardedXp, setAwardedXp] = useState(0);
 
@@ -256,6 +258,7 @@ export function useExerciseWorkspace({
     setExecutionStatus('LOADING');
     setResultError(undefined);
     setResultDiff(undefined);
+    setResultIndexPlan(null);
     setResultMessage(undefined);
     setAwardedXp(0);
 
@@ -272,6 +275,7 @@ export function useExerciseWorkspace({
         setRowCount(res.row_count);
         setResultColumns(res.columns);
         setResultRows(res.rows);
+        setResultIndexPlan(res.index_plan ?? null);
         setResultMessage(
           'Ejecución exploratoria (sin evaluar). Pulsa "Enviar Solución" cuando estés listo.'
         );
@@ -311,6 +315,7 @@ export function useExerciseWorkspace({
     setExecutionStatus('LOADING');
     setResultError(undefined);
     setResultDiff(undefined);
+    setResultIndexPlan(null);
 
     try {
       const isSolutionViewed = Boolean(revealedSolutions[activeExercise.id]);
@@ -345,6 +350,7 @@ export function useExerciseWorkspace({
         setRowCount(evalResponse.rows.length);
         setResultColumns(evalResponse.columns.map((name) => ({ name, type: 'column' })));
         setResultRows(evalResponse.rows);
+        setResultIndexPlan(evalResponse.index_plan ?? null);
         setAwardedXp(evalResponse.xp_awarded);
 
         await persistence.recordAttempt({
@@ -385,6 +391,7 @@ export function useExerciseWorkspace({
         );
         setResultRows(evalResponse.rows || []);
         setResultDiff(evalResponse.diff);
+        setResultIndexPlan(evalResponse.index_plan ?? null);
         setResultMessage(evalResponse.message);
 
         setFailedAttemptsByExercise((prev) => ({
@@ -529,6 +536,7 @@ export function useExerciseWorkspace({
     setExecutionStatus('IDLE');
     setResultError(undefined);
     setResultDiff(undefined);
+    setResultIndexPlan(null);
     setResultMessage(undefined);
   }, [activeExercise.id, activeExercise.initial_code]);
 
@@ -547,6 +555,7 @@ export function useExerciseWorkspace({
     resultRows,
     resultError,
     resultDiff,
+    resultIndexPlan,
     resultMessage,
     awardedXp,
     failedAttemptsByExercise,
