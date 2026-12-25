@@ -2,7 +2,7 @@
 
 > **Documento Normativo de Ingeniería Instruccional**  
 > **Versión:** 1.0.0  
-> **Ámbito:** Auditoría y Calibración Curricular (60 Retos de Aprendizaje SQL)  
+> **Ámbito:** Auditoría y Calibración Curricular (88 Retos de Aprendizaje SQL — 69 Escribir, 13 Depurar, 6 Completar)  
 > **Motor de Evaluación:** PostgreSQL 16 sobre Docker (`ecommerce_sandbox`)  
 > **Público Objetivo del Documento:** Agentes de Inteligencia Artificial (Auditor/Diseñador Instruccional), Ingenieros Curriculares y Evaluadores Docentes.
 
@@ -146,6 +146,12 @@ El agente no debe inventar tablas ni columnas. Toda consulta debe operar exclusi
 ### Regla 6: Español 100% Progresivo y Carga Cognitiva Controlada
 * Toda la plataforma (rutas formativas, módulos, títulos de retos, consignas, pistas y etiquetas de interfaz) debe redactarse en **español claro, natural y progresivo**, acompañando al estudiante desde lo más básico hasta niveles analíticos avanzados.
 * Se conservan únicamente las palabras reservadas y conceptos propios del lenguaje SQL (`SELECT`, `WHERE`, `JOIN`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT`, `NULL`, `WITH`/`CTE`, `ROW_NUMBER`, `PostgreSQL`, etc.), eliminando anglicismos innecesarios (*Foundations*, *Syllabus*, *Pipeline*, *Ticket*, *Anti-Join* sin explicación) o jerga de infraestructura ajena al aprendiz.
+
+### Regla 7: Diversidad Cognitiva Formal (`write`, `debug`, `complete`)
+* Cada ejercicio declara explícitamente su modalidad cognitiva mediante `exercise_type`:
+  * **`write` (Escribir desde cero, ~78%):** Núcleo de consolidación y transferencia en las 4 rutas.
+  * **`debug` (Depuración / *Fix the Query*, ~15%):** Entrega en `initial_code` una consulta ejecutable con un error semántico real (Brass & Goldberg, 2006) para entrenar diagnóstico.
+  * **`complete` (Completación guiada / *Faded Worked Example*, ~7%):** Exclusivo del primer reto de módulos con salto de carga cognitiva (`GROUP BY`, `INNER JOIN`, `LEFT JOIN`, `CASE`, `CTE`, `Window Functions`), retirando el andamiaje a partir del segundo ejercicio para evitar el *Expertise Reversal Effect*.
 
 ---
 

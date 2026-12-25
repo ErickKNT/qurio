@@ -30,17 +30,17 @@ describe('Visualización Pedagógica, Psicológica y Técnica en Qurio', () => {
     expect(handleOpen).toHaveBeenCalledTimes(1);
   });
 
-  it('MethodologyModal despliega capas de andamiaje, 5 trampas semánticas, pipeline PostgreSQL 16 y citas DOI', () => {
+  it('MethodologyModal despliega las 3 formas de practicar, 5 trampas claras, flujo PostgreSQL 16 y citas de respaldo', () => {
     const handleClose = vi.fn();
     render(React.createElement(MethodologyModal, { isOpen: true, onClose: handleClose }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('Metodología y diseño de retos')).toBeInTheDocument();
-    expect(screen.getByText(/PostgreSQL 16 Sandbox/i)).toBeInTheDocument();
-    expect(screen.getByText(/Inspección AST \(SQLGlot\)/i)).toBeInTheDocument();
+    expect(screen.getByText('Cómo funciona Qurio')).toBeInTheDocument();
+    expect(screen.getByText(/PostgreSQL 16 aislado/i)).toBeInTheDocument();
+    expect(screen.getByText(/Revisión de seguridad/i)).toBeInTheDocument();
     expect(screen.getByText(/Brass, S\. & Goldberg, C\. \(2006\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Taipalus, T\. \(2020\)/i)).toBeInTheDocument();
-    expect(screen.getByText('5. Orden y Determinismo')).toBeInTheDocument();
+    expect(screen.getByText(/5\. Orden estable/i)).toBeInTheDocument();
+    expect(screen.getByText(/88 retos validados/i)).toBeInTheDocument();
 
     const hrefs = screen
       .getAllByRole('link')
@@ -48,7 +48,6 @@ describe('Visualización Pedagógica, Psicológica y Técnica en Qurio', () => {
     expect(hrefs).toEqual([
       'https://doi.org/10.1016/j.jss.2005.06.028',
       'https://doi.org/10.1145/3398377',
-      'https://doi.org/10.1016/j.jss.2020.110576',
       'https://doi.org/10.1109/MIS.2007.74',
       'https://doi.org/10.1207/s15516709cog1202_4',
       'https://doi.org/10.1111/cogs.12086',

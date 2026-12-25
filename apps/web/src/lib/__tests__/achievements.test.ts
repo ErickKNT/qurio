@@ -92,19 +92,19 @@ describe('evaluateUserAchievements', () => {
     expect(streak3Unlocked?.unlocked_at).not.toBeNull();
   });
 
-  it('exige 80 ejercicios completados (las 4 rutas formativas) para desbloquear "master-sql"', () => {
-    const partial60 = new Set<string>(Array.from({ length: 60 }, (_, i) => `ex-${i + 1}`));
-    const evaluated60 = evaluateUserAchievements(ACHIEVEMENTS_CATALOG, baseProfile, partial60, 60);
-    const masterAt60 = evaluated60.find((a) => a.id === 'master-sql');
-    expect(masterAt60?.required_threshold).toBe(80);
-    expect(masterAt60?.progress).toBe(75); // 60/80 = 75%
-    expect(masterAt60?.unlocked_at).toBeNull();
+  it('exige 88 ejercicios completados (las 4 rutas formativas) para desbloquear "master-sql"', () => {
+    const partial66 = new Set<string>(Array.from({ length: 66 }, (_, i) => `ex-${i + 1}`));
+    const evaluated66 = evaluateUserAchievements(ACHIEVEMENTS_CATALOG, baseProfile, partial66, 66);
+    const masterAt66 = evaluated66.find((a) => a.id === 'master-sql');
+    expect(masterAt66?.required_threshold).toBe(88);
+    expect(masterAt66?.progress).toBe(75); // 66/88 = 75%
+    expect(masterAt66?.unlocked_at).toBeNull();
 
-    const full80 = new Set<string>(Array.from({ length: 80 }, (_, i) => `ex-${i + 1}`));
-    const evaluated80 = evaluateUserAchievements(ACHIEVEMENTS_CATALOG, baseProfile, full80, 80);
-    const masterAt80 = evaluated80.find((a) => a.id === 'master-sql');
-    expect(masterAt80?.progress).toBe(100);
-    expect(masterAt80?.unlocked_at).not.toBeNull();
+    const full88 = new Set<string>(Array.from({ length: 88 }, (_, i) => `ex-${i + 1}`));
+    const evaluated88 = evaluateUserAchievements(ACHIEVEMENTS_CATALOG, baseProfile, full88, 88);
+    const masterAt88 = evaluated88.find((a) => a.id === 'master-sql');
+    expect(masterAt88?.progress).toBe(100);
+    expect(masterAt88?.unlocked_at).not.toBeNull();
   });
 
   it('desbloquea logros con UUIDs canónicos reales de Ruta 1, 2, 3 y 4 sin falsos positivos por sort_order', () => {
@@ -150,5 +150,47 @@ describe('evaluateUserAchievements', () => {
     expect(firstQuery?.progress).toBe(100);
     expect(firstQuery?.unlocked_at).toBe(persistedAt);
     expect(firstQuery?.current_value).toBe(firstQuery?.required_threshold);
+  });
+
+  it('alinea umbrales 22/44/88 y reconoce los nuevos retos 81..88', () => {
+    const at21 = evaluateUserAchievements(
+      ACHIEVEMENTS_CATALOG,
+      baseProfile,
+      new Set(Array.from({ length: 21 }, (_, i) => `ex-${i + 1}`)),
+      21
+    );
+    expect(at21.find((a) => a.id === 'quarter-master')?.unlocked_at).toBeNull();
+
+    const at22 = evaluateUserAchievements(
+      ACHIEVEMENTS_CATALOG,
+      baseProfile,
+      new Set(Array.from({ length: 22 }, (_, i) => `ex-${i + 1}`)),
+      22
+    );
+    expect(at22.find((a) => a.id === 'quarter-master')?.unlocked_at).not.toBeNull();
+    expect(at22.find((a) => a.id === 'halfway-engineer')?.unlocked_at).toBeNull();
+
+    const at44 = evaluateUserAchievements(
+      ACHIEVEMENTS_CATALOG,
+      baseProfile,
+      new Set(Array.from({ length: 44 }, (_, i) => `ex-${i + 1}`)),
+      44
+    );
+    expect(at44.find((a) => a.id === 'halfway-engineer')?.unlocked_at).not.toBeNull();
+
+    const newIds = evaluateUserAchievements(
+      ACHIEVEMENTS_CATALOG,
+      baseProfile,
+      new Set([
+        'e0000000-0000-0000-0000-000000000081',
+        'e0000000-0000-0000-0000-000000000083',
+        'e0000000-0000-0000-0000-000000000084',
+        'e0000000-0000-0000-0000-000000000088',
+      ]),
+      4
+    );
+    for (const id of ['null-detective', 'cte-architect', 'window-wizard', 'index-tuner']) {
+      expect(newIds.find((a) => a.id === id)?.unlocked_at).not.toBeNull();
+    }
   });
 });

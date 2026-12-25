@@ -482,7 +482,7 @@ describe('Qurio UX, ER, Guías y Referencia SQL', () => {
     );
 
     expect(screen.getByText('4 rutas')).toBeInTheDocument();
-    expect(screen.getByText('16 Módulos • 80 Retos')).toBeInTheDocument();
+    expect(screen.getByText('16 Módulos • 88 Retos')).toBeInTheDocument();
     expect(screen.getByText(/Etapa 4 • Ingeniería y Manipulación de Datos/i)).toBeInTheDocument();
     expect(screen.getByText('M13')).toBeInTheDocument();
     expect(screen.getByText('M14')).toBeInTheDocument();
@@ -745,7 +745,7 @@ describe('Qurio UX, ER, Guías y Referencia SQL', () => {
     expect(screen.getByText('+100 XP ganados')).toBeInTheDocument();
   });
 
-  it('ModuleAccordion señala retos gratuitos y bloqueados para invitados y MethodologyModal muestra 80 retos', () => {
+  it('ModuleAccordion señala retos gratuitos y bloqueados para invitados y MethodologyModal muestra 88 retos', () => {
     const m1 = FALLBACK_TRACKS[0]!.modules![0]!;
     const m1Exercises = FALLBACK_EXERCISES.filter((ex) => ex.module_id === m1.id).slice(0, 4);
     const trialIds = new Set(m1Exercises.slice(0, 3).map((ex) => ex.id));
@@ -769,8 +769,8 @@ describe('Qurio UX, ER, Guías y Referencia SQL', () => {
     cleanup();
 
     render(<MethodologyModal isOpen={true} onClose={() => {}} />);
-    expect(screen.getByText(/80 retos validados/i)).toBeInTheDocument();
-    expect(screen.getByText(/240 pistas progresivas/i)).toBeInTheDocument();
+    expect(screen.getByText(/88 retos validados/i)).toBeInTheDocument();
+    expect(screen.getByText(/264 pistas progresivas/i)).toBeInTheDocument();
   });
 
   it('TopHeader no renderiza botón de notificaciones y en modo invitado prioriza Crear cuenta sobre Iniciar sesión', () => {

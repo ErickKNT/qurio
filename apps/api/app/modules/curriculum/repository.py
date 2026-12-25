@@ -48,8 +48,14 @@ class ExerciseRepository:
                                     item["hints"] = cached.hints
                                 if not item.get("execution_mode"):
                                     item["execution_mode"] = cached.execution_mode
+                                if not item.get("exercise_type"):
+                                    item["exercise_type"] = cached.exercise_type
                                 if not item.get("verification_query"):
                                     item["verification_query"] = cached.verification_query
+                                if not item.get("setup_sql"):
+                                    item["setup_sql"] = cached.setup_sql
+                                if not item.get("explain_probe_sql"):
+                                    item["explain_probe_sql"] = cached.explain_probe_sql
                             return ExerciseDetail(**item)
             except Exception as e:
                 logger.warning(f"No se pudo consultar Supabase para el ejercicio {exercise_id}: {e}. Usando catálogo local.")
@@ -124,8 +130,14 @@ class ExerciseRepository:
                                         item["hints"] = cached.hints
                                     if not item.get("execution_mode"):
                                         item["execution_mode"] = cached.execution_mode
+                                    if not item.get("exercise_type"):
+                                        item["exercise_type"] = cached.exercise_type
                                     if not item.get("verification_query"):
                                         item["verification_query"] = cached.verification_query
+                                    if not item.get("setup_sql"):
+                                        item["setup_sql"] = cached.setup_sql
+                                    if not item.get("explain_probe_sql"):
+                                        item["explain_probe_sql"] = cached.explain_probe_sql
                                 by_id[str(item.get("id"))] = ExerciseDetail(**item)
                             return sorted(by_id.values(), key=lambda ex: ex.sort_order)
             except Exception as e:

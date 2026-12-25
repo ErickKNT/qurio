@@ -1,5 +1,7 @@
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Literal, Optional
 from pydantic import BaseModel
+
+ExerciseType = Literal["write", "debug", "complete"]
 
 
 class ExerciseConcept(BaseModel):
@@ -27,6 +29,7 @@ class ExercisePublicDTO(BaseModel):
     sort_order: int
     operational_status: str = "active"
     execution_mode: str = "read_only"
+    exercise_type: ExerciseType = "write"
     hints: List[str] = []
     concept: Optional[ExerciseConcept] = None
     objectives: Optional[List[str]] = None
@@ -46,8 +49,10 @@ class ExerciseDetail(BaseModel):
     sort_order: int
     operational_status: str = "active"
     execution_mode: str = "read_only"
+    exercise_type: ExerciseType = "write"
     verification_query: Optional[str] = None
     setup_sql: Optional[str] = None
+    explain_probe_sql: Optional[str] = None
     hints: List[str] = []
     concept: Optional[ExerciseConcept] = None
     objectives: Optional[List[str]] = None
@@ -66,6 +71,7 @@ class ExerciseDetail(BaseModel):
             sort_order=self.sort_order,
             operational_status=self.operational_status,
             execution_mode=self.execution_mode,
+            exercise_type=self.exercise_type,
             hints=self.hints,
             concept=self.concept,
             objectives=self.objectives,
@@ -197,7 +203,7 @@ SAMPLE_TABLE_AUDITORIA_OBSOLETA = SampleTableData(
     ],
 )
 
-# Catálogo completo de 80 ejercicios (4 rutas formativas completas) calibrados con didáctica interactiva progresiva
+# Catálogo completo de 88 ejercicios (4 rutas formativas completas) calibrados con didáctica interactiva progresiva
 SEED_EXERCISES: Dict[str, ExerciseDetail] = {
     'e0000000-0000-0000-0000-000000000001': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000001',
@@ -232,7 +238,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000008': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000008',
         module_id='a0000000-0000-0000-0000-000000000001',
@@ -266,7 +271,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000019': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000019',
         module_id='a0000000-0000-0000-0000-000000000001',
@@ -300,7 +304,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000020': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000020',
         module_id='a0000000-0000-0000-0000-000000000001',
@@ -334,7 +337,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000002': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000002',
         module_id='a0000000-0000-0000-0000-000000000002',
@@ -368,7 +370,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000009': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000009',
         module_id='a0000000-0000-0000-0000-000000000002',
@@ -402,7 +403,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000021': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000021',
         module_id='a0000000-0000-0000-0000-000000000002',
@@ -436,7 +436,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000022': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000022',
         module_id='a0000000-0000-0000-0000-000000000002',
@@ -470,7 +469,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000023': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000023',
         module_id='a0000000-0000-0000-0000-000000000002',
@@ -504,7 +502,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000024': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000024',
         module_id='a0000000-0000-0000-0000-000000000002',
@@ -538,18 +535,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_FACTURAS],
     ),
-
     'e0000000-0000-0000-0000-000000000078': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000078',
         module_id='a0000000-0000-0000-0000-000000000002',
         title='Combinación de condiciones con paréntesis ((OR) + AND)',
-        prompt='Marketing busca lanzar una oferta sobre equipos de cómputo y pantallas con precio accesible. Muestra `producto_id`, `categoria_id`, `nombre_producto`, `precio` y `stock` de los artículos de la tabla `productos` que pertenezcan a la categoría `1` o a la categoría `2`, y que además tengan un `precio` menor a `1000`€.',
-        initial_code='-- Agrupa la condición con OR entre paréntesis antes de aplicar AND\nSELECT ',
+        prompt='Marketing reporta que la consulta actual está devolviendo artículos de la categoría `1` con precio mayor o igual a `1000`€. Corrige el error lógico para mostrar únicamente los artículos de `productos` de la categoría `1` o `2` cuyo `precio` sea menor a `1000`€ (`producto_id`, `categoria_id`, `nombre_producto`, `precio`, `stock`).',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT producto_id, categoria_id, nombre_producto, precio, stock\nFROM productos\nWHERE categoria_id = 1 OR categoria_id = 2 AND precio < 1000;',
         solution_query='SELECT producto_id, categoria_id, nombre_producto, precio, stock FROM productos WHERE (categoria_id = 1 OR categoria_id = 2) AND precio < 1000;',
         xp_reward=45,
         difficulty='Principiante',
         check_order=False,
         sort_order=11,
+        exercise_type='debug',
         hints=[
             'En SQL el operador AND se evalúa antes que OR; si no usas paréntesis, el filtro de precio solo afectará a la segunda categoría.',
             'Encierra (categoria_id = 1 OR categoria_id = 2) entre paréntesis y combínalo con AND precio < 1000 en la cláusula WHERE.',
@@ -572,18 +569,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000077': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000077',
         module_id='a0000000-0000-0000-0000-000000000002',
         title='Proveedores sin teléfono registrado (IS NULL)',
-        prompt='Compras detectó que algunas fichas de fabricantes quedaron incompletas al darse de alta. Muestra el `proveedor_id`, `nombre_proveedor` y `pais` de aquellos registros de la tabla `proveedores` cuyo `telefono` no haya sido cargado (`NULL`).',
-        initial_code='-- Detecta valores ausentes en una columna con IS NULL\nSELECT ',
+        prompt='Compras ejecuta la consulta actual para auditar fichas incompletas en `proveedores`, pero siempre devuelve 0 filas aunque existen registros sin teléfono. Corrige el error lógico para mostrar `proveedor_id`, `nombre_proveedor` y `pais` de los proveedores cuyo `telefono` esté vacío (`NULL`).',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT proveedor_id, nombre_proveedor, pais\nFROM proveedores\nWHERE telefono = NULL;',
         solution_query='SELECT proveedor_id, nombre_proveedor, pais FROM proveedores WHERE telefono IS NULL;',
         xp_reward=40,
         difficulty='Principiante',
         check_order=False,
         sort_order=12,
+        exercise_type='debug',
         hints=[
             'En SQL un valor ausente (NULL) no es igual a nada, ni siquiera a otro NULL; por eso no puedes usar el signo =.',
             'Filtra en la cláusula WHERE usando el predicado IS NULL sobre la columna de contacto telefónico.',
@@ -606,7 +603,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PROVEEDORES],
     ),
-
     'e0000000-0000-0000-0000-000000000051': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000051',
         module_id='a0000000-0000-0000-0000-000000000002',
@@ -640,7 +636,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000003': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000003',
         module_id='a0000000-0000-0000-0000-000000000003',
@@ -674,41 +669,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
-    'e0000000-0000-0000-0000-000000000010': ExerciseDetail(
-        id='e0000000-0000-0000-0000-000000000010',
-        module_id='a0000000-0000-0000-0000-000000000003',
-        title='Los 5 productos con menor stock',
-        prompt='El almacén necesita reponer con urgencia los artículos que están por agotarse. Muestra el `nombre_producto` y el `stock` de los 5 productos con menor cantidad disponible en la tabla `productos`, ordenando por `stock` ascendente y desempatando por `producto_id` ascendente.',
-        initial_code='-- Ordena y limita a los 5 productos con menos stock\nSELECT ',
-        solution_query='SELECT nombre_producto, stock FROM productos ORDER BY stock ASC, producto_id ASC LIMIT 5;',
-        xp_reward=45,
-        difficulty='Principiante',
-        check_order=True,
-        sort_order=16,
-        hints=[
-            'Para hallar los valores más pequeños primero ordena de menor a mayor con desempate único y luego recorta el resultado.',
-            'Usa ORDER BY stock ASC, producto_id ASC seguido de LIMIT 5.',
-            'SELECT ???, ??? FROM productos ORDER BY ??? ASC, producto_id ASC LIMIT 5;',
-        ],
-        concept=ExerciseConcept(
-            summary='`LIMIT` restringe la cantidad máxima de filas retornadas, permitiendo obtener los primeros `N` registros clasificados.',
-            syntax='SELECT columna_1, columna_2\nFROM nombre_tabla\nORDER BY columna_criterio ASC\nLIMIT cantidad_filas;',
-            key_points=[
-                '`LIMIT N` corta el conjunto de datos y entrega únicamente las primeras `N` filas.',
-                'El orden es determinante: primero se ordenan los datos con `ORDER BY` y luego `LIMIT` toma los primeros puestos del ranking.',
-                'Si buscas los menores valores, ordena con `ASC`; si buscas los mayores, ordena con `DESC`.',
-            ],
-            execution_order_note='💡 Usar `LIMIT` evita transferir gigabytes de datos cuando solo te interesan las muestras principales.',
-        ),
-        objectives=[
-            '1. Consultar los artículos de menor disponibilidad en almacén.',
-            '2. Clasificar el inventario de menor a mayor existencia.',
-            '3. Acotar el resultado para mostrar exactamente los 5 artículos más urgentes.',
-        ],
-        sample_tables=[SAMPLE_TABLE_PRODUCTOS],
-    ),
-
     'e0000000-0000-0000-0000-000000000025': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000025',
         module_id='a0000000-0000-0000-0000-000000000003',
@@ -742,7 +702,39 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
+    'e0000000-0000-0000-0000-000000000010': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000010',
+        module_id='a0000000-0000-0000-0000-000000000003',
+        title='Los 5 productos con menor stock',
+        prompt='El almacén necesita reponer con urgencia los artículos que están por agotarse. Muestra el `nombre_producto` y el `stock` de los 5 productos con menor cantidad disponible en la tabla `productos`, ordenando por `stock` ascendente y desempatando por `producto_id` ascendente.',
+        initial_code='-- Ordena y limita a los 5 productos con menos stock\nSELECT ',
+        solution_query='SELECT nombre_producto, stock FROM productos ORDER BY stock ASC, producto_id ASC LIMIT 5;',
+        xp_reward=45,
+        difficulty='Principiante',
+        check_order=True,
+        sort_order=16,
+        hints=[
+            'Para hallar los valores más pequeños primero ordena de menor a mayor con desempate único y luego recorta el resultado.',
+            'Usa ORDER BY stock ASC, producto_id ASC seguido de LIMIT 5.',
+            'SELECT ???, ??? FROM productos ORDER BY ??? ASC, producto_id ASC LIMIT 5;',
+        ],
+        concept=ExerciseConcept(
+            summary='`LIMIT` restringe la cantidad máxima de filas retornadas, permitiendo obtener los primeros `N` registros clasificados.',
+            syntax='SELECT columna_1, columna_2\nFROM nombre_tabla\nORDER BY columna_criterio ASC\nLIMIT cantidad_filas;',
+            key_points=[
+                '`LIMIT N` corta el conjunto de datos y entrega únicamente las primeras `N` filas.',
+                'El orden es determinante: primero se ordenan los datos con `ORDER BY` y luego `LIMIT` toma los primeros puestos del ranking.',
+                'Si buscas los menores valores, ordena con `ASC`; si buscas los mayores, ordena con `DESC`.',
+            ],
+            execution_order_note='💡 Usar `LIMIT` evita transferir gigabytes de datos cuando solo te interesan las muestras principales.',
+        ),
+        objectives=[
+            '1. Consultar los artículos de menor disponibilidad en almacén.',
+            '2. Clasificar el inventario de menor a mayor existencia.',
+            '3. Acotar el resultado para mostrar exactamente los 5 artículos más urgentes.',
+        ],
+        sample_tables=[SAMPLE_TABLE_PRODUCTOS],
+    ),
     'e0000000-0000-0000-0000-000000000026': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000026',
         module_id='a0000000-0000-0000-0000-000000000003',
@@ -776,18 +768,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000011': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000011',
         module_id='a0000000-0000-0000-0000-000000000004',
         title='Métricas globales de ventas',
         prompt="Genera un resumen ejecutivo de las ventas completadas en la tabla `pedidos`. Calcula el número de pedidos bajo el nombre `total_pedidos`, la suma de `total` bajo `ingresos_totales` y el promedio de compra redondeado a 2 decimales bajo `ticket_promedio`, tomando solo los pedidos con `estado_pedido = 'completado'`.",
-        initial_code='-- Agrega las métricas globales para pedidos completados\nSELECT ',
+        initial_code='-- Completa los bloques marcados para calcular las métricas globales\nSELECT\n    COUNT(*) AS total_pedidos,\n    /* completa aquí: suma de total como ingresos_totales */,\n    /* completa aquí: promedio redondeado a 2 decimales como ticket_promedio */\nFROM pedidos\nWHERE /* completa aquí: filtrar pedidos completados */;',
         solution_query="SELECT COUNT(*) AS total_pedidos, SUM(total) AS ingresos_totales, ROUND(AVG(total), 2) AS ticket_promedio FROM pedidos WHERE estado_pedido = 'completado';",
         xp_reward=45,
         difficulty='Principiante',
         check_order=False,
         sort_order=18,
+        exercise_type='complete',
         hints=[
             'Solo debes tomar pedidos completados y calcular tres métricas globales en una única fila resumen.',
             "Combina WHERE estado_pedido = 'completado' con las funciones COUNT(*), SUM(total) y ROUND(AVG(total), 2).",
@@ -810,7 +802,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000027': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000027',
         module_id='a0000000-0000-0000-0000-000000000004',
@@ -844,7 +835,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000028': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000028',
         module_id='a0000000-0000-0000-0000-000000000004',
@@ -878,7 +868,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000029': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000029',
         module_id='a0000000-0000-0000-0000-000000000004',
@@ -912,18 +901,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000052': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000052',
         module_id='a0000000-0000-0000-0000-000000000004',
         title='Compras completadas por cliente (WHERE + GROUP BY)',
-        prompt="Analiza únicamente las compras efectivas por cliente en la tabla `pedidos` sin mezclar pedidos cancelados ni pendientes. Filtra los pedidos con `estado_pedido = 'completado'`, agrupa por `cliente_id` y muestra el `cliente_id`, el número de compras como `compras_completadas` y la suma de `total` como `gasto_completado`. Ordena de mayor a menor `gasto_completado` y desempata por `cliente_id` ascendente.",
-        initial_code='-- Filtra filas individuales antes de agrupar\nSELECT ',
+        prompt="La consulta actual intenta filtrar los pedidos completados después de agrupar y falla al ejecutarse. Corrígela para analizar solo los pedidos con `estado_pedido = 'completado'`, agrupando por `cliente_id`, mostrando `cliente_id`, `compras_completadas` y `gasto_completado`, ordenados por `gasto_completado` descendente y `cliente_id` ascendente.",
+        initial_code="-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT cliente_id, COUNT(*) AS compras_completadas, SUM(total) AS gasto_completado\nFROM pedidos\nGROUP BY cliente_id\nHAVING estado_pedido = 'completado'\nORDER BY gasto_completado DESC, cliente_id ASC;",
         solution_query="SELECT cliente_id, COUNT(*) AS compras_completadas, SUM(total) AS gasto_completado FROM pedidos WHERE estado_pedido = 'completado' GROUP BY cliente_id ORDER BY gasto_completado DESC, cliente_id ASC;",
         xp_reward=45,
         difficulty='Principiante',
         check_order=True,
         sort_order=22,
+        exercise_type='debug',
         hints=[
             'Primero descarta con WHERE las filas que no están completadas y después agrupa por cliente para contar y sumar.',
             "Coloca WHERE estado_pedido = 'completado' antes de GROUP BY cliente_id, mostrando COUNT(*) y SUM(total).",
@@ -946,7 +935,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000032': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000032',
         module_id='a0000000-0000-0000-0000-000000000004',
@@ -980,7 +968,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000079': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000079',
         module_id='a0000000-0000-0000-0000-000000000004',
@@ -1014,18 +1001,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000004': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000004',
         module_id='a0000000-0000-0000-0000-000000000004',
         title='Proveedores con más de 2 productos (HAVING)',
-        prompt='¿Qué proveedores nos suministran más de 2 artículos? Desde la tabla `productos`, muestra el `proveedor_id` y el número total de productos bajo el nombre `total_productos`, mostrando únicamente aquellos proveedores que tengan más de 2 productos.',
-        initial_code='-- Utiliza GROUP BY y HAVING\nSELECT ',
+        prompt='La consulta actual falla porque intenta filtrar un conteo antes de agrupar los datos. Corrígela para mostrar desde `productos` el `proveedor_id` y el total bajo `total_productos` únicamente para los proveedores con más de 2 productos.',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT proveedor_id, COUNT(*) AS total_productos\nFROM productos\nWHERE COUNT(*) > 2\nGROUP BY proveedor_id;',
         solution_query='SELECT proveedor_id, COUNT(*) AS total_productos FROM productos GROUP BY proveedor_id HAVING COUNT(*) > 2;',
         xp_reward=45,
         difficulty='Principiante',
         check_order=False,
         sort_order=25,
+        exercise_type='debug',
         hints=[
             'Primero agrupa los productos por proveedor, cuenta cuántos hay en cada grupo y luego descarta los grupos con 2 o menos artículos.',
             'Usa GROUP BY sobre proveedor_id y HAVING COUNT(*) > 2 después de agrupar.',
@@ -1048,7 +1035,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000030': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000030',
         module_id='a0000000-0000-0000-0000-000000000004',
@@ -1082,7 +1068,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000031': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000031',
         module_id='a0000000-0000-0000-0000-000000000004',
@@ -1116,18 +1101,51 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
+    'e0000000-0000-0000-0000-000000000085': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000085',
+        module_id='a0000000-0000-0000-0000-000000000004',
+        title='Desafío integrador: desempeño de clientes',
+        prompt="Dirección comercial necesita identificar a sus compradores clave de 2024. Considerando solo pedidos completados desde `'2024-01-01'`, obtén por `cliente_id` el número de compras (`pedidos_completados`), el monto total (`gasto_total`) y el promedio por compra redondeado a 2 decimales (`gasto_promedio`). Conserva únicamente a quienes realizaron al menos 2 compras completadas o acumularon `1000` o más en total. Ordena de mayor a menor `gasto_total` y desempata por `cliente_id` ascendente.",
+        initial_code='-- Reto integrador de la Ruta 1: decide qué cláusulas necesitas\nSELECT ',
+        solution_query="SELECT cliente_id, COUNT(*) AS pedidos_completados, SUM(total) AS gasto_total, ROUND(AVG(total), 2) AS gasto_promedio FROM pedidos WHERE estado_pedido = 'completado' AND fecha_pedido >= DATE '2024-01-01' GROUP BY cliente_id HAVING COUNT(*) >= 2 OR SUM(total) >= 1000 ORDER BY gasto_total DESC, cliente_id ASC;",
+        xp_reward=100,
+        difficulty='Principiante',
+        check_order=True,
+        sort_order=28,
+        hints=[
+            'Separa el problema en dos momentos: primero qué filas de pedidos entran al análisis y después qué clientes cumplen la meta agregada.',
+            'Usa WHERE para estado y fecha, GROUP BY por cliente, HAVING con una condición OR sobre COUNT(*) y SUM(total), y ORDER BY con desempate.',
+            "SELECT cliente_id, COUNT(*) AS pedidos_completados, SUM(???) AS gasto_total, ROUND(AVG(???), 2) AS gasto_promedio FROM pedidos WHERE estado_pedido = 'completado' AND fecha_pedido >= DATE '2024-01-01' GROUP BY ??? HAVING COUNT(*) >= 2 OR SUM(???) >= 1000 ORDER BY gasto_total DESC, cliente_id ASC;",
+        ],
+        concept=ExerciseConcept(
+            summary='Este reto integrador combina filtros por fila, resúmenes estadísticos por entidad, filtros sobre grupos y ordenamiento determinista en una sola consulta.',
+            syntax="SELECT clave_grupo, COUNT(*) AS conteo, SUM(columna_monto) AS suma_total,\n       ROUND(AVG(columna_monto), 2) AS promedio\nFROM tabla_origen\nWHERE condicion_estado AND columna_fecha >= DATE '2024-01-01'\nGROUP BY clave_grupo\nHAVING COUNT(*) >= umbral_1 OR SUM(columna_monto) >= umbral_2\nORDER BY suma_total DESC, clave_grupo ASC;",
+            key_points=[
+                '`WHERE` descarta registros individuales antes de calcular conteos y sumas.',
+                '`HAVING` permite combinar múltiples reglas agregadas con `OR` o `AND`.',
+                'Incluir la llave de desempate en `ORDER BY` garantiza resultados consistentes.',
+            ],
+            execution_order_note='💡 El flujo lógico de la consulta es `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`.',
+        ),
+        objectives=[
+            "1. Filtrar pedidos completados desde '2024-01-01'.",
+            '2. Calcular conteo, suma total y promedio redondeado a 2 decimales por cliente.',
+            '3. Filtrar grupos que cumplan >= 2 pedidos o gasto >= 1000 y ordenar con desempate.',
+        ],
+        sample_tables=[SAMPLE_TABLE_PEDIDOS],
+    ),
     'e0000000-0000-0000-0000-000000000005': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000005',
         module_id='b0000000-0000-0000-0000-000000000005',
         title='Pedidos con identidad del cliente',
         prompt='Descubre qué cliente realizó cada pedido. Cruza las tablas `pedidos` y `clientes` por su identificador común y muestra el `pedido_id`, el `nombre` del cliente, su `apellido` y el `total` del pedido.',
-        initial_code='-- Cruza clientes con sus respectivos pedidos\nSELECT ',
+        initial_code='-- Completa la unión entre pedidos y clientes\nSELECT p.pedido_id, c.nombre, c.apellido, p.total\nFROM pedidos p\nINNER JOIN clientes c\n    ON /* completa aquí: llave común entre ambas tablas */;',
         solution_query='SELECT p.pedido_id, c.nombre, c.apellido, p.total FROM pedidos p INNER JOIN clientes c ON p.cliente_id = c.cliente_id;',
         xp_reward=45,
         difficulty='Intermedio',
         check_order=False,
-        sort_order=28,
+        sort_order=29,
+        exercise_type='complete',
         hints=[
             'Conecta ambas tablas por la clave que identifica al cliente en la tabla de pedidos y en el catálogo de clientes.',
             'Usa INNER JOIN combinando pedidos y clientes con ON sobre cliente_id, asignando alias cortos para evitar ambigüedad.',
@@ -1150,7 +1168,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS, SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000033': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000033',
         module_id='b0000000-0000-0000-0000-000000000005',
@@ -1161,7 +1178,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=45,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=29,
+        sort_order=30,
         hints=[
             'Reemplaza el identificador numérico de categoría uniendo la tabla de productos con su tabla descriptiva de categorías.',
             'Usa INNER JOIN categorias c ON p.categoria_id = c.categoria_id y ordena primero por nombre_categoria ASC y luego por nombre_producto ASC.',
@@ -1184,7 +1201,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_CATEGORIAS],
     ),
-
     'e0000000-0000-0000-0000-000000000034': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000034',
         module_id='b0000000-0000-0000-0000-000000000005',
@@ -1195,7 +1211,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=45,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=30,
+        sort_order=31,
         hints=[
             'Relaciona el catálogo de artículos con la tabla de fabricantes por la clave de proveedor.',
             'Usa INNER JOIN proveedores pv sobre proveedor_id, renombra el país con AS pais_proveedor y ordena con desempate único.',
@@ -1218,7 +1234,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_PROVEEDORES],
     ),
-
     'e0000000-0000-0000-0000-000000000035': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000035',
         module_id='b0000000-0000-0000-0000-000000000005',
@@ -1229,7 +1244,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=31,
+        sort_order=32,
         hints=[
             'Une facturas y pagos por su identificador de factura, y filtra únicamente los pagos con estado aprobado.',
             "Combina INNER JOIN pagos pg ON f.factura_id = pg.factura_id con WHERE pg.estado_pago = 'aprobado' y ordena por factura_id ascendente.",
@@ -1252,7 +1267,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_FACTURAS, SAMPLE_TABLE_PAGOS],
     ),
-
     'e0000000-0000-0000-0000-000000000012': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000012',
         module_id='b0000000-0000-0000-0000-000000000005',
@@ -1263,7 +1277,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=32,
+        sort_order=33,
         hints=[
             'Une clientes y pedidos por su identificador común e incluye en GROUP BY todas las columnas no agregadas del SELECT.',
             'Calcula SUM(p.total) AS total_gastado después de agrupar por c.cliente_id, c.nombre y c.apellido, y ordena con desempate único.',
@@ -1286,18 +1300,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000006': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000006',
         module_id='b0000000-0000-0000-0000-000000000006',
         title='Clientes sin compras registradas (LEFT JOIN & IS NULL)',
         prompt='¿Qué clientes se han registrado pero nunca han realizado una compra? Haz un `LEFT JOIN` entre `clientes` y `pedidos` para mostrar el `cliente_id`, `nombre` y `apellido` de todos los usuarios sin pedidos registrados.',
-        initial_code='-- Identifica clientes inactivos sin pedidos asociados\nSELECT ',
+        initial_code='-- Completa el cruce para conservar clientes sin compras\nSELECT c.cliente_id, c.nombre, c.apellido\nFROM clientes c\n/* completa aquí: tipo de unión */ pedidos p\n    ON c.cliente_id = p.cliente_id\nWHERE /* completa aquí: detectar ausencia de pedido */;',
         solution_query='SELECT c.cliente_id, c.nombre, c.apellido FROM clientes c LEFT JOIN pedidos p ON c.cliente_id = p.cliente_id WHERE p.pedido_id IS NULL;',
         xp_reward=50,
         difficulty='Intermedio',
         check_order=False,
-        sort_order=33,
+        sort_order=34,
+        exercise_type='complete',
         hints=[
             'Para conservar a todos los clientes aunque no tengan pedidos, la tabla de clientes debe ir a la izquierda de un LEFT JOIN.',
             'Cuando un cliente no tiene pedidos asociados, las columnas de pedidos quedan como NULL; filtra con WHERE ... IS NULL.',
@@ -1320,18 +1334,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000013': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000013',
         module_id='b0000000-0000-0000-0000-000000000006',
         title='Productos sin movimiento de venta',
-        prompt='Detecta qué artículos del catálogo nunca han tenido ventas. Muestra el `producto_id` y `nombre_producto` de aquellos artículos que no tengan ninguna línea registrada en la tabla `detalle_pedidos`.',
-        initial_code='-- Localiza productos sin ventas cruzando con detalle_pedidos\nSELECT ',
+        prompt='El equipo de catálogo ejecutó la consulta actual para detectar artículos sin ventas, pero devuelve 0 filas porque descarta los productos que no aparecen en `detalle_pedidos`. Corrige el error lógico para mostrar `producto_id` y `nombre_producto` de los artículos sin ninguna línea registrada en `detalle_pedidos`.',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT p.producto_id, p.nombre_producto\nFROM productos p\nINNER JOIN detalle_pedidos dp ON p.producto_id = dp.producto_id\nWHERE dp.detalle_id IS NULL;',
         solution_query='SELECT p.producto_id, p.nombre_producto FROM productos p LEFT JOIN detalle_pedidos dp ON p.producto_id = dp.producto_id WHERE dp.detalle_id IS NULL;',
         xp_reward=50,
         difficulty='Intermedio',
         check_order=False,
-        sort_order=34,
+        sort_order=35,
+        exercise_type='debug',
         hints=[
             'Mantén todos los productos en el resultado usando LEFT JOIN hacia la tabla donde se registran las líneas de venta.',
             'Si un artículo nunca se vendió, la clave primaria de la tabla derecha valdrá NULL; evalúa esa ausencia en WHERE.',
@@ -1354,7 +1368,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_DETALLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000036': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000036',
         module_id='b0000000-0000-0000-0000-000000000006',
@@ -1365,7 +1378,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=35,
+        sort_order=36,
         hints=[
             'Une todas las facturas emitidas con sus posibles abonos con LEFT JOIN para no perder las que no tienen cobro.',
             'Filtra en WHERE las facturas cuya clave de pago derecha sea IS NULL y ordena de forma ascendente por factura_id.',
@@ -1388,18 +1401,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_FACTURAS, SAMPLE_TABLE_PAGOS],
     ),
-
     'e0000000-0000-0000-0000-000000000037': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000037',
         module_id='b0000000-0000-0000-0000-000000000006',
         title='Productos fuera del almacén central (LEFT JOIN condicional)',
-        prompt='El responsable del almacén central de Madrid (`almacen_id = 1`) quiere saber qué productos del catálogo NO disponen de existencias en ese almacén en particular. Conecta `productos` con `inventario` con un `LEFT JOIN` acotado al almacén 1 y muestra el `producto_id` y `nombre_producto` de los artículos ausentes en ese almacén, ordenados por `producto_id` ascendente.',
-        initial_code='-- Detecta productos no inventariados en el almacén 1\nSELECT ',
+        prompt='El responsable del almacén central de Madrid (`almacen_id = 1`) reporta que la consulta actual devuelve 0 resultados aunque faltan productos en su inventario. Corrige el lugar donde se aplica la condición de almacén para mostrar `producto_id` y `nombre_producto` de los artículos que NO disponen de registro en `inventario` para `almacen_id = 1`.',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT p.producto_id, p.nombre_producto\nFROM productos p\nLEFT JOIN inventario i ON p.producto_id = i.producto_id\nWHERE i.almacen_id = 1\n  AND i.producto_id IS NULL;',
         solution_query='SELECT p.producto_id, p.nombre_producto FROM productos p LEFT JOIN inventario i ON p.producto_id = i.producto_id AND i.almacen_id = 1 WHERE i.almacen_id IS NULL ORDER BY p.producto_id ASC;',
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=36,
+        sort_order=37,
+        exercise_type='debug',
         hints=[
             'Si filtras el almacén 1 en el WHERE perderás los productos sin inventario; coloca esa restricción dentro de la cláusula ON.',
             'En el ON del LEFT JOIN combina producto_id con i.almacen_id = 1, y después conserva los ausentes con WHERE i.almacen_id IS NULL.',
@@ -1422,18 +1435,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_INVENTARIO],
     ),
-
     'e0000000-0000-0000-0000-000000000038': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000038',
         module_id='b0000000-0000-0000-0000-000000000006',
         title='Censo completo de pedidos por cliente (preservando ceros)',
-        prompt='Queremos una lista completa de todos los clientes y saber cuántos pedidos ha hecho cada uno, incluyendo con 0 a los que nunca han comprado. Muestra `cliente_id`, `nombre`, `apellido` y el total de compras bajo el nombre `total_pedidos` (usando `COUNT(p.pedido_id)`). Ordena por número de pedidos de mayor a menor y, en caso de empate, por `cliente_id` ascendente.',
-        initial_code='-- Agrupa preservando clientes sin compras con COUNT(columna)\nSELECT ',
+        prompt='La consulta actual está contando `1` pedido incluso para los clientes que nunca han comprado. Corrige la función de conteo para mostrar `cliente_id`, `nombre`, `apellido` y `total_pedidos` real (preservando `0` para quienes no tienen pedidos), ordenado de mayor a menor `total_pedidos` y por `cliente_id` ascendente.',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT c.cliente_id, c.nombre, c.apellido, COUNT(*) AS total_pedidos\nFROM clientes c\nLEFT JOIN pedidos p ON c.cliente_id = p.cliente_id\nGROUP BY c.cliente_id, c.nombre, c.apellido\nORDER BY total_pedidos DESC, c.cliente_id ASC;',
         solution_query='SELECT c.cliente_id, c.nombre, c.apellido, COUNT(p.pedido_id) AS total_pedidos FROM clientes c LEFT JOIN pedidos p ON c.cliente_id = p.cliente_id GROUP BY c.cliente_id, c.nombre, c.apellido ORDER BY total_pedidos DESC, c.cliente_id ASC;',
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=37,
+        sort_order=38,
+        exercise_type='debug',
         hints=[
             'Para que los clientes sin compras aparezcan con 0 en lugar de desaparecer, usa LEFT JOIN y evita COUNT(*).',
             'Cuenta explícitamente p.pedido_id con COUNT(p.pedido_id) AS total_pedidos y agrupa por las columnas del cliente.',
@@ -1456,7 +1469,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000053': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000053',
         module_id='b0000000-0000-0000-0000-000000000006',
@@ -1467,7 +1479,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=55,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=38,
+        sort_order=39,
         hints=[
             'Al unir con LEFT JOIN, sumar los importes de clientes sin pedidos produce NULL en lugar de cero; envuelve la suma en una función de respaldo.',
             'Usa COALESCE alrededor de SUM(p.total) con valor de respaldo 0, agrupa por las columnas del cliente y ordena con desempate único.',
@@ -1490,75 +1502,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS],
     ),
-
-    'e0000000-0000-0000-0000-000000000014': ExerciseDetail(
-        id='e0000000-0000-0000-0000-000000000014',
-        module_id='b0000000-0000-0000-0000-000000000007',
-        title='Desglose completo de líneas de pedido',
-        prompt='Audita las compras mostrando toda la información conectada: pedido, cliente, producto y categoría. Conecta `pedidos`, `clientes`, `detalle_pedidos`, `productos` y `categorias`, y muestra `pedido_id`, el nombre del cliente como `cliente_nombre`, `nombre_producto`, `nombre_categoria`, `cantidad` y `precio_unitario`. Ordena por `pedido_id ASC` y `nombre_producto ASC`, limitando a los primeros 10 registros.',
-        initial_code='-- Conecta en cascada pedidos, clientes, detalle, productos y categorias\nSELECT ',
-        solution_query='SELECT p.pedido_id, c.nombre AS cliente_nombre, pr.nombre_producto, cat.nombre_categoria, dp.cantidad, dp.precio_unitario FROM pedidos p INNER JOIN clientes c ON p.cliente_id = c.cliente_id INNER JOIN detalle_pedidos dp ON p.pedido_id = dp.pedido_id INNER JOIN productos pr ON dp.producto_id = pr.producto_id INNER JOIN categorias cat ON pr.categoria_id = cat.categoria_id ORDER BY p.pedido_id ASC, pr.nombre_producto ASC LIMIT 10;',
-        xp_reward=55,
-        difficulty='Intermedio',
-        check_order=True,
-        sort_order=41,
-        hints=[
-            'Traza el camino relacional paso a paso: desde el pedido hacia el cliente por un lado, y hacia sus líneas, productos y categorías por otro.',
-            'Encadena los 4 INNER JOIN con alias cortos, renombra c.nombre AS cliente_nombre y termina con ORDER BY y LIMIT 10.',
-            'SELECT p.pedido_id, c.nombre AS cliente_nombre, pr.nombre_producto, cat.nombre_categoria, dp.cantidad, dp.precio_unitario FROM pedidos p INNER JOIN clientes c ON p.cliente_id = c.cliente_id INNER JOIN detalle_pedidos dp ON p.??? = dp.??? INNER JOIN productos pr ON dp.??? = pr.??? INNER JOIN categorias cat ON pr.??? = cat.??? ORDER BY p.pedido_id ASC, pr.nombre_producto ASC LIMIT 10;',
-        ],
-        concept=ExerciseConcept(
-            summary='Puedes encadenar múltiples cláusulas `INNER JOIN` en una misma consulta para navegar relaciones en cascada (transacción → sujeto → líneas de detalle → catálogo → clasificación).',
-            syntax='SELECT o.id, s.nombre AS sujeto_nombre, i.titulo, g.familia, d.unidades, d.precio_venta\nFROM ordenes o\nINNER JOIN sujetos s ON o.sujeto_id = s.id\nINNER JOIN lineas_detalle d ON o.id = d.orden_id\nINNER JOIN articulos i ON d.articulo_id = i.id\nINNER JOIN familias g ON i.familia_id = g.id\nORDER BY o.id ASC, i.titulo ASC\nLIMIT 10;',
-            key_points=[
-                'Cada nuevo `INNER JOIN` incorpora una tabla adicional y debe declarar su propia condición `ON` enlazándola con alguna de las tablas ya unidas previamente.',
-                'Asignar alias cortos y mnemotécnicos a cada tabla mantiene legible la consulta cuando intervienen 4 o 5 relaciones.',
-                'Al unir una cabecera con sus líneas de detalle (relación `1:N`), el resultado tendrá una fila por cada línea de detalle; combina `ORDER BY` con `LIMIT` para acotar la muestra.',
-            ],
-            execution_order_note='💡 El planificador de consultas de PostgreSQL evalúa las estadísticas de cardinalidad para decidir en qué orden físico unir las 5 tablas al menor costo.',
-        ),
-        objectives=[
-            '1. Conectar en cadena las 5 entidades del circuito comercial.',
-            '2. Extraer las dimensiones del comprador, artículo, categoría y transacción.',
-            '3. Ordenar secuencialmente y acotar el lote a 10 líneas de muestra.',
-        ],
-        sample_tables=[SAMPLE_TABLE_PEDIDOS, SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_DETALLE_PEDIDOS, SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_CATEGORIAS],
-    ),
-
-    'e0000000-0000-0000-0000-000000000039': ExerciseDetail(
-        id='e0000000-0000-0000-0000-000000000039',
-        module_id='b0000000-0000-0000-0000-000000000007',
-        title='Historial de ventas por ciudad y categoría',
-        prompt='Descubre cuánto dinero se ha vendido en cada ciudad por cada tipo de producto. Conecta `clientes`, `pedidos`, `detalle_pedidos`, `productos` y `categorias` para mostrar `ciudad`, `nombre_categoria` y la suma de líneas de venta (`cantidad * precio_unitario`) bajo el nombre `monto_vendido`, agrupando por `ciudad` y `nombre_categoria`. Ordena alfabéticamente por `ciudad` ascendente, luego de mayor a menor `monto_vendido` y, en caso de empate, por `nombre_categoria` ascendente.',
-        initial_code='-- Conecta 5 tablas y calcula ventas por ciudad y categoria\nSELECT ',
-        solution_query='SELECT c.ciudad, cat.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS monto_vendido FROM clientes c INNER JOIN pedidos p ON c.cliente_id = p.cliente_id INNER JOIN detalle_pedidos dp ON p.pedido_id = dp.pedido_id INNER JOIN productos pr ON dp.producto_id = pr.producto_id INNER JOIN categorias cat ON pr.categoria_id = cat.categoria_id GROUP BY c.ciudad, cat.nombre_categoria ORDER BY c.ciudad ASC, monto_vendido DESC, cat.nombre_categoria ASC;',
-        xp_reward=60,
-        difficulty='Intermedio',
-        check_order=True,
-        sort_order=42,
-        hints=[
-            'Necesitas recorrer la cadena completa desde clientes hasta categorías pasando por pedidos, detalle de pedidos y productos.',
-            'Agrupa por c.ciudad y cat.nombre_categoria, suma dp.cantidad * dp.precio_unitario como monto_vendido y ordena por ciudad ASC, monto_vendido DESC y nombre_categoria ASC.',
-            'SELECT c.ciudad, cat.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS monto_vendido FROM clientes c INNER JOIN pedidos p ON c.cliente_id = p.cliente_id INNER JOIN detalle_pedidos dp ON p.pedido_id = dp.pedido_id INNER JOIN productos pr ON dp.producto_id = pr.producto_id INNER JOIN categorias cat ON pr.??? = cat.??? GROUP BY c.ciudad, cat.nombre_categoria ORDER BY c.ciudad ASC, monto_vendido DESC, cat.nombre_categoria ASC;',
-        ],
-        concept=ExerciseConcept(
-            summary='Unir múltiples tablas antes de agrupar permite construir resúmenes multidimensionales por ubicación y clasificación.',
-            syntax='SELECT t_ent.region, t_cat.grupo,\n       SUM(t_mov.cantidad * t_mov.importe) AS volumen_total\nFROM transacciones t_mov\nINNER JOIN entidades t_ent ON t_mov.entidad_id = t_ent.id\nINNER JOIN clasificaciones t_cat ON t_mov.clasificacion_id = t_cat.id\nGROUP BY t_ent.region, t_cat.grupo\nORDER BY volumen_total DESC;',
-            key_points=[
-                'El `GROUP BY` multidimensional agrupa por cada combinación única de las dos dimensiones elegidas.',
-                'Asegúrate de que todas las columnas no agregadas del `SELECT` figuren en el `GROUP BY`.',
-                'Para evitar inflar totales en relaciones `1:N`, multiplica y suma los valores de la tabla de detalle y no la cabecera repetida.',
-            ],
-            execution_order_note='💡 Si tienes N ciudades y M categorías activas, el resultado tendrá un máximo de N * M filas agrupadas.',
-        ),
-        objectives=[
-            '1. Cruzar clientes, compras y catálogo para enlazar territorio y producto.',
-            '2. Calcular la recaudación multiplicando volumen por precio unitario.',
-            '3. Agrupar por ciudad y familia comercial ordenando de mayor a menor venta.',
-        ],
-        sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS, SAMPLE_TABLE_DETALLE_PEDIDOS, SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_CATEGORIAS],
-    ),
-
     'e0000000-0000-0000-0000-000000000040': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000040',
         module_id='b0000000-0000-0000-0000-000000000007',
@@ -1569,7 +1512,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=39,
+        sort_order=40,
         hints=[
             'Enlaza tres tablas en secuencia: la orden conecta con su factura y la factura conecta con su pago.',
             'Asigna los alias monto_factura a f.monto_total y monto_pago a pg.monto, y ordena por p.pedido_id ascendente.',
@@ -1592,7 +1535,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS, SAMPLE_TABLE_FACTURAS, SAMPLE_TABLE_PAGOS],
     ),
-
     'e0000000-0000-0000-0000-000000000041': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000041',
         module_id='b0000000-0000-0000-0000-000000000007',
@@ -1603,7 +1545,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=40,
+        sort_order=41,
         hints=[
             'Conecta productos con almacenes usando la tabla puente de existencias físicas y aplica el filtro de mayor a 10 unidades.',
             'Filtra con WHERE i.cantidad_disponible > 10 y ordena alfabéticamente por nombre_producto ASC y luego nombre_almacen ASC.',
@@ -1626,7 +1568,73 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_INVENTARIO, SAMPLE_TABLE_ALMACENES],
     ),
-
+    'e0000000-0000-0000-0000-000000000014': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000014',
+        module_id='b0000000-0000-0000-0000-000000000007',
+        title='Desglose completo de líneas de pedido',
+        prompt='En la auditoría de líneas de pedido detectaron un error grave: la columna `precio_unitario` está mostrando el total completo del pedido repetido en cada línea (distorsión de granularidad 1:N). Corrige la consulta para mostrar `pedido_id`, `cliente_nombre`, `nombre_producto`, `nombre_categoria`, `cantidad` y el verdadero `precio_unitario` de cada línea, ordenado por `pedido_id ASC` y `nombre_producto ASC`, limitado a 10 registros.',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT p.pedido_id, c.nombre AS cliente_nombre, pr.nombre_producto,\n       cat.nombre_categoria, dp.cantidad, p.total AS precio_unitario\nFROM pedidos p\nINNER JOIN clientes c ON p.cliente_id = c.cliente_id\nINNER JOIN detalle_pedidos dp ON p.pedido_id = dp.pedido_id\nINNER JOIN productos pr ON dp.producto_id = pr.producto_id\nINNER JOIN categorias cat ON pr.categoria_id = cat.categoria_id\nORDER BY p.pedido_id ASC, pr.nombre_producto ASC\nLIMIT 10;',
+        solution_query='SELECT p.pedido_id, c.nombre AS cliente_nombre, pr.nombre_producto, cat.nombre_categoria, dp.cantidad, dp.precio_unitario FROM pedidos p INNER JOIN clientes c ON p.cliente_id = c.cliente_id INNER JOIN detalle_pedidos dp ON p.pedido_id = dp.pedido_id INNER JOIN productos pr ON dp.producto_id = pr.producto_id INNER JOIN categorias cat ON pr.categoria_id = cat.categoria_id ORDER BY p.pedido_id ASC, pr.nombre_producto ASC LIMIT 10;',
+        xp_reward=55,
+        difficulty='Intermedio',
+        check_order=True,
+        sort_order=42,
+        exercise_type='debug',
+        hints=[
+            'Traza el camino relacional paso a paso: desde el pedido hacia el cliente por un lado, y hacia sus líneas, productos y categorías por otro.',
+            'Encadena los 4 INNER JOIN con alias cortos, renombra c.nombre AS cliente_nombre y termina con ORDER BY y LIMIT 10.',
+            'SELECT p.pedido_id, c.nombre AS cliente_nombre, pr.nombre_producto, cat.nombre_categoria, dp.cantidad, dp.precio_unitario FROM pedidos p INNER JOIN clientes c ON p.cliente_id = c.cliente_id INNER JOIN detalle_pedidos dp ON p.??? = dp.??? INNER JOIN productos pr ON dp.??? = pr.??? INNER JOIN categorias cat ON pr.??? = cat.??? ORDER BY p.pedido_id ASC, pr.nombre_producto ASC LIMIT 10;',
+        ],
+        concept=ExerciseConcept(
+            summary='Puedes encadenar múltiples cláusulas `INNER JOIN` en una misma consulta para navegar relaciones en cascada (transacción → sujeto → líneas de detalle → catálogo → clasificación).',
+            syntax='SELECT o.id, s.nombre AS sujeto_nombre, i.titulo, g.familia, d.unidades, d.precio_venta\nFROM ordenes o\nINNER JOIN sujetos s ON o.sujeto_id = s.id\nINNER JOIN lineas_detalle d ON o.id = d.orden_id\nINNER JOIN articulos i ON d.articulo_id = i.id\nINNER JOIN familias g ON i.familia_id = g.id\nORDER BY o.id ASC, i.titulo ASC\nLIMIT 10;',
+            key_points=[
+                'Cada nuevo `INNER JOIN` incorpora una tabla adicional y debe declarar su propia condición `ON` enlazándola con alguna de las tablas ya unidas previamente.',
+                'Asignar alias cortos y mnemotécnicos a cada tabla mantiene legible la consulta cuando intervienen 4 o 5 relaciones.',
+                'Al unir una cabecera con sus líneas de detalle (relación `1:N`), el resultado tendrá una fila por cada línea de detalle; combina `ORDER BY` con `LIMIT` para acotar la muestra.',
+            ],
+            execution_order_note='💡 El planificador de consultas de PostgreSQL evalúa las estadísticas de cardinalidad para decidir en qué orden físico unir las 5 tablas al menor costo.',
+        ),
+        objectives=[
+            '1. Conectar en cadena las 5 entidades del circuito comercial.',
+            '2. Extraer las dimensiones del comprador, artículo, categoría y transacción.',
+            '3. Ordenar secuencialmente y acotar el lote a 10 líneas de muestra.',
+        ],
+        sample_tables=[SAMPLE_TABLE_PEDIDOS, SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_DETALLE_PEDIDOS, SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_CATEGORIAS],
+    ),
+    'e0000000-0000-0000-0000-000000000039': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000039',
+        module_id='b0000000-0000-0000-0000-000000000007',
+        title='Historial de ventas por ciudad y categoría',
+        prompt='Descubre cuánto dinero se ha vendido en cada ciudad por cada tipo de producto. Muestra `ciudad`, `nombre_categoria` y el monto total vendido bajo el nombre `monto_vendido`, considerando todas las líneas de venta (`cantidad * precio_unitario`). Ordena alfabéticamente por `ciudad` ascendente, luego de mayor a menor `monto_vendido` y desempata por `nombre_categoria` ascendente.',
+        initial_code='-- Conecta 5 tablas y calcula ventas por ciudad y categoria\nSELECT ',
+        solution_query='SELECT c.ciudad, cat.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS monto_vendido FROM clientes c INNER JOIN pedidos p ON c.cliente_id = p.cliente_id INNER JOIN detalle_pedidos dp ON p.pedido_id = dp.pedido_id INNER JOIN productos pr ON dp.producto_id = pr.producto_id INNER JOIN categorias cat ON pr.categoria_id = cat.categoria_id GROUP BY c.ciudad, cat.nombre_categoria ORDER BY c.ciudad ASC, monto_vendido DESC, cat.nombre_categoria ASC;',
+        xp_reward=60,
+        difficulty='Intermedio',
+        check_order=True,
+        sort_order=43,
+        hints=[
+            'Necesitas recorrer la cadena completa desde clientes hasta categorías pasando por pedidos, detalle de pedidos y productos.',
+            'Agrupa por c.ciudad y cat.nombre_categoria, suma dp.cantidad * dp.precio_unitario como monto_vendido y ordena por ciudad ASC, monto_vendido DESC y nombre_categoria ASC.',
+            'SELECT c.ciudad, cat.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS monto_vendido FROM clientes c INNER JOIN pedidos p ON c.cliente_id = p.cliente_id INNER JOIN detalle_pedidos dp ON p.pedido_id = dp.pedido_id INNER JOIN productos pr ON dp.producto_id = pr.producto_id INNER JOIN categorias cat ON pr.??? = cat.??? GROUP BY c.ciudad, cat.nombre_categoria ORDER BY c.ciudad ASC, monto_vendido DESC, cat.nombre_categoria ASC;',
+        ],
+        concept=ExerciseConcept(
+            summary='Unir múltiples tablas antes de agrupar permite construir resúmenes multidimensionales por ubicación y clasificación.',
+            syntax='SELECT t_ent.region, t_cat.grupo,\n       SUM(t_mov.cantidad * t_mov.importe) AS volumen_total\nFROM transacciones t_mov\nINNER JOIN entidades t_ent ON t_mov.entidad_id = t_ent.id\nINNER JOIN clasificaciones t_cat ON t_mov.clasificacion_id = t_cat.id\nGROUP BY t_ent.region, t_cat.grupo\nORDER BY volumen_total DESC;',
+            key_points=[
+                'El `GROUP BY` multidimensional agrupa por cada combinación única de las dos dimensiones elegidas.',
+                'Asegúrate de que todas las columnas no agregadas del `SELECT` figuren en el `GROUP BY`.',
+                'Para evitar inflar totales en relaciones `1:N`, multiplica y suma los valores de la tabla de detalle y no la cabecera repetida.',
+            ],
+            execution_order_note='💡 Si tienes N ciudades y M categorías activas, el resultado tendrá un máximo de N * M filas agrupadas.',
+        ),
+        objectives=[
+            '1. Cruzar clientes, compras y catálogo para enlazar territorio y producto.',
+            '2. Calcular la recaudación multiplicando volumen por precio unitario.',
+            '3. Agrupar por ciudad y familia comercial ordenando de mayor a menor venta.',
+        ],
+        sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS, SAMPLE_TABLE_DETALLE_PEDIDOS, SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_CATEGORIAS],
+    ),
     'e0000000-0000-0000-0000-000000000042': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000042',
         module_id='b0000000-0000-0000-0000-000000000008',
@@ -1637,7 +1645,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=43,
+        sort_order=44,
         hints=[
             'Construye dos consultas SELECT independientes con la misma estructura de columnas y combínalas verticalmente con UNION.',
             'En cada SELECT incluye una etiqueta literal de texto con el alias pedido y coloca un único ORDER BY al final.',
@@ -1660,7 +1668,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_ALMACENES],
     ),
-
     'e0000000-0000-0000-0000-000000000054': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000054',
         module_id='b0000000-0000-0000-0000-000000000008',
@@ -1671,7 +1678,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=44,
+        sort_order=45,
         hints=[
             'Para hallar elementos presentes en ambos conjuntos a la vez, separa dos consultas SELECT simples con INTERSECT.',
             'Muestra ciudad desde la primera tabla, escribe INTERSECT, muestra ciudad desde la segunda y coloca ORDER BY ciudad ASC al final.',
@@ -1694,7 +1701,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_ALMACENES],
     ),
-
     'e0000000-0000-0000-0000-000000000043': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000043',
         module_id='b0000000-0000-0000-0000-000000000008',
@@ -1705,7 +1711,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=45,
+        sort_order=46,
         hints=[
             'Para restar un conjunto de resultados de otro sin usar uniones, coloca el operador EXCEPT entre dos consultas SELECT equivalentes.',
             'Pon primero la consulta base, luego el operador de diferencia, después la tabla a excluir y un único ORDER BY al final.',
@@ -1728,7 +1734,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_ALMACENES],
     ),
-
     'e0000000-0000-0000-0000-000000000044': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000044',
         module_id='b0000000-0000-0000-0000-000000000008',
@@ -1739,7 +1744,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=46,
+        sort_order=47,
         hints=[
             'Para obtener todas las combinaciones posibles entre dos catálogos independientes, CROSS JOIN no lleva condición ON.',
             'Conecta almacenes y categorias con CROSS JOIN y ordena por nombre_almacen ASC y nombre_categoria ASC.',
@@ -1762,18 +1767,17 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_ALMACENES, SAMPLE_TABLE_CATEGORIAS],
     ),
-
     'e0000000-0000-0000-0000-000000000045': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000045',
         module_id='b0000000-0000-0000-0000-000000000008',
-        title='Pares de productos de la misma categoría (SELF JOIN)',
-        prompt='Genera sugerencias de productos emparejados dentro de la misma categoría. Cruza la tabla `productos` consigo misma usando dos alias distintos para emparejar artículos que compartan `categoria_id`, asegurando que no se empareje un producto consigo mismo ni se repita la pareja en orden inverso (el ID del primero debe ser menor que el del segundo). Muestra `categoria_id`, los nombres como `producto_a` y `producto_b`, y los precios como `precio_a` y `precio_b`. Ordena por `categoria_id`, `producto_a` y `producto_b`.',
+        title='Pares de productos de la misma categoría',
+        prompt='Genera sugerencias de productos emparejados dentro de la misma categoría sin repetir parejas ni emparejar un artículo consigo mismo (el ID del primero debe ser menor que el del segundo). Muestra `categoria_id`, los nombres como `producto_a` y `producto_b`, y los precios como `precio_a` y `precio_b`. Ordena por `categoria_id`, `producto_a` y `producto_b`.',
         initial_code='-- Auto-cruce de productos con condición de desigualdad\nSELECT ',
         solution_query='SELECT p1.categoria_id, p1.nombre_producto AS producto_a, p2.nombre_producto AS producto_b, p1.precio AS precio_a, p2.precio AS precio_b FROM productos p1 INNER JOIN productos p2 ON p1.categoria_id = p2.categoria_id AND p1.producto_id < p2.producto_id ORDER BY p1.categoria_id ASC, producto_a ASC, producto_b ASC;',
         xp_reward=55,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=47,
+        sort_order=48,
         hints=[
             'Une la tabla consigo misma usando dos alias cortos distintos para comparar filas del mismo catálogo.',
             'En la condición ON exige igualdad de categoría y una desigualdad estricta (<) entre los IDs para eliminar duplicados invertidos.',
@@ -1796,7 +1800,39 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
+    'e0000000-0000-0000-0000-000000000086': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000086',
+        module_id='b0000000-0000-0000-0000-000000000008',
+        title='Desafío integrador: auditoría comercial por cliente',
+        prompt='La gerencia quiere una foto completa de toda la base de clientes, sin excluir a quienes nunca han comprado. Muestra `cliente_id`, `nombre`, `apellido`, el número real de pedidos distintos (`total_pedidos`) y la facturación real de líneas en pedidos completados (`facturacion_completada`, mostrando `0` cuando no existan compras completadas). Ordena de mayor a menor `facturacion_completada` y desempata por `cliente_id` ascendente.',
+        initial_code='-- Reto integrador de la Ruta 2: cuida la multiplicación de filas y los ceros\nSELECT ',
+        solution_query="SELECT c.cliente_id, c.nombre, c.apellido, COUNT(DISTINCT p.pedido_id) AS total_pedidos, COALESCE(SUM(CASE WHEN p.estado_pedido = 'completado' THEN dp.cantidad * dp.precio_unitario ELSE 0 END), 0) AS facturacion_completada FROM clientes c LEFT JOIN pedidos p ON c.cliente_id = p.cliente_id LEFT JOIN detalle_pedidos dp ON p.pedido_id = dp.pedido_id GROUP BY c.cliente_id, c.nombre, c.apellido ORDER BY facturacion_completada DESC, c.cliente_id ASC;",
+        xp_reward=110,
+        difficulty='Intermedio',
+        check_order=True,
+        sort_order=49,
+        hints=[
+            'Al unir pedidos con sus líneas de detalle, un mismo pedido se repite varias veces; ten cuidado al contar pedidos para no duplicarlos.',
+            'Conserva a todos los clientes con LEFT JOIN encadenados, usa COUNT(DISTINCT ...) para los pedidos y COALESCE con suma condicional para la facturación.',
+            "SELECT c.cliente_id, c.nombre, c.apellido, COUNT(DISTINCT p.pedido_id) AS total_pedidos, COALESCE(SUM(CASE WHEN p.estado_pedido = 'completado' THEN dp.cantidad * dp.precio_unitario ELSE 0 END), 0) AS facturacion_completada FROM clientes c LEFT JOIN pedidos p ON ... LEFT JOIN detalle_pedidos dp ON ... GROUP BY c.cliente_id, c.nombre, c.apellido ORDER BY facturacion_completada DESC, c.cliente_id ASC;",
+        ],
+        concept=ExerciseConcept(
+            summary='Este reto combina uniones externas encadenadas, conteo único para evitar inflación por relaciones uno a muchos y reemplazo de nulos por cero.',
+            syntax="SELECT a.id_entidad, a.etiqueta_1, a.etiqueta_2,\n       COUNT(DISTINCT b.id_evento) AS eventos_unicos,\n       COALESCE(SUM(CASE WHEN b.estado = 'ok' THEN c.cantidad * c.precio ELSE 0 END), 0) AS total_ok\nFROM tabla_entidades a\nLEFT JOIN tabla_eventos b ON a.id_entidad = b.id_entidad\nLEFT JOIN tabla_detalle c ON b.id_evento = c.id_evento\nGROUP BY a.id_entidad, a.etiqueta_1, a.etiqueta_2\nORDER BY total_ok DESC, a.id_entidad ASC;",
+            key_points=[
+                'Encadenar uniones externas evita perder entidades sin actividad registrada.',
+                '`COUNT(DISTINCT clave_evento)` impide que varias líneas de detalle inflen el total de eventos.',
+                '`COALESCE(..., 0)` transforma resultados vacíos en ceros legibles para negocio.',
+            ],
+            execution_order_note='💡 Primero se enlazan las entidades con sus eventos y líneas conservando ausencias; luego se colapsa por entidad contando claves distintas.',
+        ),
+        objectives=[
+            '1. Incluir a los 15 clientes sin excluir a quienes no tienen pedidos.',
+            '2. Contar pedidos únicos sin duplicar por líneas de detalle.',
+            '3. Calcular la facturación completada mostrando 0 en ausencia de compras y ordenar con desempate.',
+        ],
+        sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS, SAMPLE_TABLE_DETALLE_PEDIDOS],
+    ),
     'e0000000-0000-0000-0000-000000000015': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000015',
         module_id='c0000000-0000-0000-0000-000000000009',
@@ -1807,7 +1843,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=55,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=48,
+        sort_order=50,
         hints=[
             'Calcula primero el promedio global de precios dentro de una subconsulta entre paréntesis en la cláusula WHERE.',
             'En WHERE compara la columna numérica contra una subconsulta escalar con AVG(...) y ordena de mayor a menor con desempate alfabético.',
@@ -1830,7 +1866,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000046': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000046',
         module_id='c0000000-0000-0000-0000-000000000009',
@@ -1841,7 +1876,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=55,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=49,
+        sort_order=51,
         hints=[
             'Genera en una subconsulta la lista de identificadores de clientes que tienen al menos un pedido de 1000€ o más.',
             'Usa WHERE cliente_id IN (...) sobre una subconsulta a la tabla pedidos que filtre el umbral mínimo y ordena por cliente_id ascendente.',
@@ -1864,7 +1899,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000047': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000047',
         module_id='c0000000-0000-0000-0000-000000000009',
@@ -1875,7 +1909,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=55,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=50,
+        sort_order=52,
         hints=[
             'Para verificar si existe al menos un pedido completado por cada cliente sin duplicar filas, usa una subconsulta correlacionada con EXISTS.',
             'Dentro de EXISTS (SELECT 1 FROM pedidos p ...) conecta la clave del cliente en ambas tablas y filtra por el estado completado.',
@@ -1898,18 +1932,17 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000055': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000055',
         module_id='c0000000-0000-0000-0000-000000000009',
-        title='Clientes sin pedidos completados (NOT EXISTS)',
-        prompt="Fidelización busca contactar a los clientes que aún no cuentan con ninguna compra completada (ya sea porque nunca compraron o porque sus órdenes fueron canceladas o están pendientes). Muestra `cliente_id`, `nombre` y `apellido` de `clientes` usando una subconsulta correlacionada con `NOT EXISTS` sobre `pedidos` filtrando por `estado_pedido = 'completado'`. Ordena por `cliente_id` ascendente.",
+        title='Clientes sin pedidos completados',
+        prompt='Fidelización busca contactar a los clientes que aún no cuentan con ninguna compra completada (ya sea porque nunca compraron o porque sus órdenes fueron canceladas o están pendientes). Muestra `cliente_id`, `nombre` y `apellido` de `clientes` ordenados por `cliente_id` ascendente.',
         initial_code='-- Subconsulta correlacionada negativa con NOT EXISTS\nSELECT ',
         solution_query="SELECT c.cliente_id, c.nombre, c.apellido FROM clientes c WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.cliente_id AND p.estado_pedido = 'completado') ORDER BY c.cliente_id ASC;",
         xp_reward=60,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=51,
+        sort_order=53,
         hints=[
             'Utiliza WHERE NOT EXISTS (...) para conservar únicamente las filas de la consulta externa que no encuentren ninguna coincidencia interna.',
             'En la subconsulta interna sobre pedidos enlaza el identificador de cliente con la consulta externa y exige el estado completado.',
@@ -1932,18 +1965,52 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES, SAMPLE_TABLE_PEDIDOS],
     ),
-
+    'e0000000-0000-0000-0000-000000000081': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000081',
+        module_id='c0000000-0000-0000-0000-000000000009',
+        title='Proveedores no registrados en Japón',
+        prompt="Compras necesita listar los proveedores cuyo `telefono` no coincide con el de ningún proveedor de `'Japón'`. La consulta actual devuelve 0 filas por culpa de un valor `NULL` en la subconsulta. Diagnostica el error lógico y corrígela para mostrar `proveedor_id` y `nombre_proveedor`, ordenados por `proveedor_id` ascendente.",
+        initial_code="-- Modo depuración: esta consulta devuelve 0 filas por un NULL en la subconsulta\nSELECT p.proveedor_id, p.nombre_proveedor\nFROM proveedores p\nWHERE p.telefono NOT IN (\n    SELECT pr.telefono\n    FROM proveedores pr\n    WHERE pr.pais = 'Japón'\n)\nORDER BY p.proveedor_id ASC;",
+        solution_query="SELECT p.proveedor_id, p.nombre_proveedor FROM proveedores p WHERE NOT EXISTS (SELECT 1 FROM proveedores pr WHERE pr.pais = 'Japón' AND pr.telefono = p.telefono) ORDER BY p.proveedor_id ASC;",
+        xp_reward=80,
+        difficulty='Avanzado',
+        check_order=True,
+        sort_order=54,
+        exercise_type='debug',
+        hints=[
+            'Si la lista interna contiene un solo valor NULL, la comparación NOT IN se vuelve desconocida para todas las filas y oculta los resultados.',
+            'Reemplaza NOT IN por una subconsulta correlacionada con NOT EXISTS que compare la columna de contacto contra el país indicado.',
+            "SELECT p.proveedor_id, p.nombre_proveedor FROM proveedores p WHERE NOT EXISTS (SELECT 1 FROM proveedores pr WHERE pr.pais = 'Japón' AND pr.??? = p.???) ORDER BY p.proveedor_id ASC;",
+        ],
+        concept=ExerciseConcept(
+            summary='Cuando una subconsulta usada en `NOT IN` incluye al menos un valor `NULL`, la expresión devuelve `UNKNOWN` para todas las filas y vacía el resultado. `NOT EXISTS` evita esta trampa de lógica trivalente.',
+            syntax="SELECT t.id_registro, t.etiqueta\nFROM tabla_origen t\nWHERE NOT EXISTS (\n    SELECT 1 FROM tabla_origen t2\n    WHERE t2.grupo = 'valor' AND t2.clave_comparacion = t.clave_comparacion\n)\nORDER BY t.id_registro ASC;",
+            key_points=[
+                '`x NOT IN (a, NULL)` equivale a `x <> a AND x <> NULL`, lo cual nunca evalúa a `TRUE`.',
+                '`NOT EXISTS` evalúa si existe al menos una fila que cumpla la igualdad; no se contamina con valores `NULL` en el conjunto interno.',
+                'Como alternativa también se puede filtrar `IS NOT NULL` dentro de la subconsulta antes de usar `NOT IN`.',
+            ],
+            execution_order_note='💡 PostgreSQL procesa `WHERE NOT EXISTS (...)` evaluando fila a fila la condición de existencia y conserva las filas cuando no halla ninguna coincidencia exacta.',
+        ),
+        objectives=[
+            '1. Identificar por qué NOT IN devuelve 0 filas cuando hay un valor NULL.',
+            '2. Reescribir la condición usando NOT EXISTS (o filtrando nulos explícitamente).',
+            '3. Ordenar de forma estable por proveedor_id ascendente.',
+        ],
+        sample_tables=[SAMPLE_TABLE_PROVEEDORES],
+    ),
     'e0000000-0000-0000-0000-000000000016': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000016',
         module_id='c0000000-0000-0000-0000-000000000010',
         title='Segmentación de pedidos por monto',
         prompt="Clasifica los pedidos según su valor para organizar la entrega. Muestra el `pedido_id`, el `total` y una nueva columna llamada `segmento` que diga: si el total es de 1000€ o más asigna `'Alto Valor'`, si es de 300€ o más asigna `'Medio Valor'`, y para el resto `'Bajo Valor'`. Ordena de mayor a menor total y, en caso de empate, por `pedido_id` ascendente.",
-        initial_code='-- Clasifica los pedidos en tres segmentos según su monto\nSELECT ',
+        initial_code="-- Completa la clasificación condicional de pedidos\nSELECT\n    pedido_id,\n    total,\n    CASE\n        WHEN total >= 1000 THEN 'Alto Valor'\n        /* completa aquí: condición para 'Medio Valor' y valor por defecto 'Bajo Valor' */\n    END AS segmento\nFROM pedidos\nORDER BY total DESC, pedido_id ASC;",
         solution_query="SELECT pedido_id, total, CASE WHEN total >= 1000 THEN 'Alto Valor' WHEN total >= 300 THEN 'Medio Valor' ELSE 'Bajo Valor' END AS segmento FROM pedidos ORDER BY total DESC, pedido_id ASC;",
         xp_reward=55,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=52,
+        sort_order=55,
+        exercise_type='complete',
         hints=[
             'Evalúa los rangos de mayor a menor usando una expresión condicional CASE WHEN ... THEN ... ELSE ... END.',
             'Coloca primero el umbral más alto, luego el intermedio y cierra con ELSE y END AS segmento antes del ORDER BY.',
@@ -1966,7 +2033,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000048': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000048',
         module_id='c0000000-0000-0000-0000-000000000010',
@@ -1977,7 +2043,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=60,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=53,
+        sort_order=56,
         hints=[
             'Coloca una expresión CASE dentro de cada función SUM() para acumular solo los importes que correspondan a cada estado.',
             'Usa dos SUM(CASE WHEN ... THEN ... ELSE 0 END) agrupando por cliente_id y ordena de forma ascendente.',
@@ -2000,18 +2066,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000056': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000056',
         module_id='c0000000-0000-0000-0000-000000000010',
-        title='Conteo de productos por nivel de precio (COUNT + CASE)',
-        prompt='Clasifica la composición del catálogo por categoría contando cuántos artículos de cada una pertenecen al rango premium (`precio >= 500`) y cuántos al rango estándar (`precio < 500`). Une `categorias` y `productos` con `LEFT JOIN`, muestra `nombre_categoria`, `productos_premium` y `productos_estandar` usando `COUNT(CASE WHEN ... THEN 1 END)`. Agrupa por categoría y ordena por `categoria_id` ascendente.',
-        initial_code='-- Conteo condicional combinando COUNT y CASE\nSELECT ',
+        title='Conteo de productos por nivel de precio',
+        prompt='El reporte actual de categorías infla ambos contadores porque está contando también los `0` como filas válidas. Corrige la lógica para mostrar `nombre_categoria`, `productos_premium` (`precio >= 500`) y `productos_estandar` (`precio < 500`) reales por categoría, ordenados por `categoria_id` ascendente.',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT c.nombre_categoria,\n       COUNT(CASE WHEN p.precio >= 500 THEN 1 ELSE 0 END) AS productos_premium,\n       COUNT(CASE WHEN p.precio < 500 THEN 1 ELSE 0 END) AS productos_estandar\nFROM categorias c\nLEFT JOIN productos p ON c.categoria_id = p.categoria_id\nGROUP BY c.categoria_id, c.nombre_categoria\nORDER BY c.categoria_id ASC;',
         solution_query='SELECT c.nombre_categoria, COUNT(CASE WHEN p.precio >= 500 THEN 1 END) AS productos_premium, COUNT(CASE WHEN p.precio < 500 THEN 1 END) AS productos_estandar FROM categorias c LEFT JOIN productos p ON c.categoria_id = p.categoria_id GROUP BY c.categoria_id, c.nombre_categoria ORDER BY c.categoria_id ASC;',
         xp_reward=60,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=54,
+        sort_order=57,
+        exercise_type='debug',
         hints=[
             'Como COUNT() ignora los valores NULL, puedes devolver 1 en THEN cuando la condición se cumpla y omitir el ELSE (que queda NULL).',
             'Combina LEFT JOIN productos p, agrupa por c.categoria_id y c.nombre_categoria, y usa COUNT(CASE WHEN p.precio >= 500 THEN 1 END).',
@@ -2034,18 +2100,51 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CATEGORIAS, SAMPLE_TABLE_PRODUCTOS],
     ),
-
+    'e0000000-0000-0000-0000-000000000082': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000082',
+        module_id='c0000000-0000-0000-0000-000000000010',
+        title='Proporción segura de ingresos por categoría',
+        prompt='Finanzas solicita el porcentaje que representan las ventas completadas sobre el total de ventas de cada categoría, protegiendo el cálculo ante posibles divisiones por cero si una categoría aún no tiene movimiento. Muestra `categoria_id`, `nombre_categoria` y el porcentaje redondeado a 2 decimales bajo `pct_completado`. Incluye todas las categorías y ordena por `categoria_id` ascendente.',
+        initial_code='-- Protege la división por cero con NULLIF\nSELECT ',
+        solution_query="SELECT c.categoria_id, c.nombre_categoria, ROUND((COALESCE(SUM(CASE WHEN p.estado_pedido = 'completado' THEN dp.cantidad * dp.precio_unitario ELSE 0 END), 0) * 100.0) / NULLIF(COALESCE(SUM(dp.cantidad * dp.precio_unitario), 0), 0), 2) AS pct_completado FROM categorias c LEFT JOIN productos pr ON c.categoria_id = pr.categoria_id LEFT JOIN detalle_pedidos dp ON pr.producto_id = dp.producto_id LEFT JOIN pedidos p ON dp.pedido_id = p.pedido_id GROUP BY c.categoria_id, c.nombre_categoria ORDER BY c.categoria_id ASC;",
+        xp_reward=85,
+        difficulty='Avanzado',
+        check_order=True,
+        sort_order=58,
+        hints=[
+            'En PostgreSQL dividir entre 0 detiene toda la consulta con error; necesitas convertir el divisor 0 en NULL antes de dividir.',
+            'Combina LEFT JOIN para conservar categorías sin ventas, CASE dentro de SUM para aislar ventas completadas y NULLIF(denominador, 0).',
+            "SELECT c.categoria_id, c.nombre_categoria, ROUND((COALESCE(SUM(CASE WHEN p.estado_pedido = 'completado' THEN dp.cantidad * dp.precio_unitario ELSE 0 END), 0) * 100.0) / NULLIF(COALESCE(SUM(???), 0), 0), 2) AS pct_completado FROM categorias c LEFT JOIN productos pr ON ... LEFT JOIN detalle_pedidos dp ON ... LEFT JOIN pedidos p ON ... GROUP BY c.categoria_id, c.nombre_categoria ORDER BY c.categoria_id ASC;",
+        ],
+        concept=ExerciseConcept(
+            summary='`NULLIF(expresion, 0)` devuelve `NULL` cuando el divisor vale cero, evitando errores de división por cero al calcular porcentajes y ratios.',
+            syntax="SELECT t.id_grupo, t.etiqueta,\n       ROUND((COALESCE(SUM(CASE WHEN r.estado = 'ok' THEN r.monto ELSE 0 END), 0) * 100.0)\n             / NULLIF(COALESCE(SUM(r.monto), 0), 0), 2) AS porcentaje\nFROM tabla_grupos t\nLEFT JOIN tabla_detalle r ON t.id_grupo = r.id_grupo\nGROUP BY t.id_grupo, t.etiqueta\nORDER BY t.id_grupo ASC;",
+            key_points=[
+                'Dividir entre `NULL` devuelve `NULL` de forma segura en lugar de abortar la consulta.',
+                'Multiplicar por `100.0` fuerza aritmética decimal en PostgreSQL evitando división entera truncada.',
+                'Puedes envolver el cociente final con `COALESCE(..., 0)` si necesitas mostrar cero en vez de vacío.',
+            ],
+            execution_order_note='💡 PostgreSQL agrupa las filas tras los `LEFT JOIN` y evalúa primero la suma condicional y `NULLIF` antes de redondear el porcentaje.',
+        ),
+        objectives=[
+            '1. Conservar todas las categorías con uniones externas.',
+            '2. Calcular numerador condicional y proteger el denominador con NULLIF(..., 0).',
+            '3. Redondear a 2 decimales y ordenar por categoria_id ascendente.',
+        ],
+        sample_tables=[SAMPLE_TABLE_CATEGORIAS, SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_DETALLE_PEDIDOS],
+    ),
     'e0000000-0000-0000-0000-000000000017': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000017',
         module_id='c0000000-0000-0000-0000-000000000011',
         title='Facturación por categoría con CTE',
         prompt='Prepara un reporte ordenado de facturación por categoría usando una expresión `WITH` (CTE). Crea una tabla temporal llamada `ventas_por_categoria` que cruce `categorias`, `productos` y `detalle_pedidos` con `INNER JOIN` para sumar todas las líneas de venta (`SUM(dp.cantidad * dp.precio_unitario)`) como `facturacion` (sin filtrar por estado del pedido), agrupando por `nombre_categoria`. Luego, consulta esa CTE para mostrar `nombre_categoria` y `facturacion` ordenados de mayor a menor facturación y, en caso de empate, alfabéticamente por `nombre_categoria`.',
-        initial_code='-- Estructura la consulta analítica usando WITH ... AS\nWITH ',
+        initial_code='-- Completa la consulta por etapas usando la expresión WITH\nWITH ventas_por_categoria AS (\n    SELECT c.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS facturacion\n    FROM categorias c\n    INNER JOIN productos pr ON c.categoria_id = pr.categoria_id\n    INNER JOIN detalle_pedidos dp ON pr.producto_id = dp.producto_id\n    GROUP BY c.nombre_categoria\n)\nSELECT /* completa aquí: columnas y ordenamiento */\nFROM ventas_por_categoria;',
         solution_query='WITH ventas_por_categoria AS (SELECT c.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS facturacion FROM categorias c INNER JOIN productos pr ON c.categoria_id = pr.categoria_id INNER JOIN detalle_pedidos dp ON pr.producto_id = dp.producto_id GROUP BY c.nombre_categoria) SELECT nombre_categoria, facturacion FROM ventas_por_categoria ORDER BY facturacion DESC, nombre_categoria ASC;',
         xp_reward=60,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=55,
+        sort_order=59,
+        exercise_type='complete',
         hints=[
             'Define primero el bloque temporal WITH ventas_por_categoria AS (...) cruzando categorias, productos y detalle_pedidos.',
             'Dentro de la CTE calcula la suma de cantidad por precio_unitario agrupando por nombre_categoria, y luego selecciona y ordena desde esa CTE.',
@@ -2068,7 +2167,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CATEGORIAS, SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_DETALLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000049': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000049',
         module_id='c0000000-0000-0000-0000-000000000011',
@@ -2079,7 +2177,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=60,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=56,
+        sort_order=60,
         hints=[
             'Declara dos tablas temporales en una sola cláusula WITH separándolas por una coma (sin repetir WITH), donde la segunda calcule el AVG() leyendo de la primera.',
             'Combina ambas CTEs en la consulta final con CROSS JOIN y filtra en WHERE comparando el gasto individual contra el promedio general.',
@@ -2102,7 +2200,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000057': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000057',
         module_id='c0000000-0000-0000-0000-000000000011',
@@ -2113,7 +2210,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=65,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=57,
+        sort_order=61,
         hints=[
             'Transforma la fecha a año-mes tanto en el SELECT como en el GROUP BY dentro de la CTE para agrupar cronológicamente.',
             'Filtra los pedidos completados dentro de la CTE, calcula conteo y suma, y ordena la selección final por mes ascendente.',
@@ -2136,18 +2233,17 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000058': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000058',
         module_id='c0000000-0000-0000-0000-000000000011',
-        title='Categorías sobre el promedio de facturación (CTE + subconsulta)',
-        prompt='Identifica qué categorías facturan por encima del promedio de todas las categorías. Crea una CTE llamada `facturacion_categoria` que cruce `categorias`, `productos` y `detalle_pedidos` con `INNER JOIN` para sumar todas las líneas de venta (`SUM(dp.cantidad * dp.precio_unitario) AS facturacion`, sin filtrar por estado del pedido), agrupando por `c.categoria_id` y `c.nombre_categoria`. En la consulta final, muestra `nombre_categoria` y `facturacion` filtrando aquellas cuyo valor supere el promedio de `facturacion` de la misma CTE. Ordena de mayor a menor `facturacion` y desempata por `nombre_categoria` ascendente.',
+        title='Categorías sobre el promedio de facturación',
+        prompt='Identifica qué categorías facturan por encima del promedio de todas las categorías (considerando todas las líneas de venta `dp.cantidad * dp.precio_unitario`, sin filtrar por estado del pedido). Muestra `nombre_categoria` y `facturacion`, ordenados de mayor a menor `facturacion` y desempatando por `nombre_categoria` ascendente.',
         initial_code='-- Reutiliza la misma CTE en una subconsulta escalar\nWITH ',
         solution_query='WITH facturacion_categoria AS (SELECT c.categoria_id, c.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS facturacion FROM categorias c INNER JOIN productos pr ON c.categoria_id = pr.categoria_id INNER JOIN detalle_pedidos dp ON pr.producto_id = dp.producto_id GROUP BY c.categoria_id, c.nombre_categoria) SELECT nombre_categoria, facturacion FROM facturacion_categoria WHERE facturacion > (SELECT AVG(facturacion) FROM facturacion_categoria) ORDER BY facturacion DESC, nombre_categoria ASC;',
         xp_reward=65,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=58,
+        sort_order=62,
         hints=[
             'Una CTE puede referenciarse varias veces en la consulta principal: úsala tanto en el FROM como dentro de una subconsulta escalar en el WHERE.',
             'En la consulta externa compara la métrica contra una subconsulta escalar que calcule AVG sobre la misma CTE.',
@@ -2170,18 +2266,51 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CATEGORIAS, SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_DETALLE_PEDIDOS],
     ),
-
+    'e0000000-0000-0000-0000-000000000083': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000083',
+        module_id='c0000000-0000-0000-0000-000000000011',
+        title='Tendencia mensual en los últimos 90 días',
+        prompt="Analiza la evolución mensual reciente de los pedidos completados considerando los últimos 90 días respecto a `'2024-05-02'`. Agrupa por el primer día de cada mes como tipo fecha (`mes`), y muestra `mes`, `total_pedidos` e `ingresos_mes`, ordenados cronológicamente por `mes` ascendente.",
+        initial_code='-- Agrupa por mes usando DATE_TRUNC y filtra la ventana con INTERVAL\nWITH ',
+        solution_query="WITH ventas_mensuales AS (SELECT DATE_TRUNC('month', fecha_pedido)::date AS mes, COUNT(*) AS total_pedidos, SUM(total) AS ingresos_mes FROM pedidos WHERE estado_pedido = 'completado' AND fecha_pedido >= DATE '2024-05-02' - INTERVAL '90 days' GROUP BY DATE_TRUNC('month', fecha_pedido)::date) SELECT mes, total_pedidos, ingresos_mes FROM ventas_mensuales ORDER BY mes ASC;",
+        xp_reward=85,
+        difficulty='Avanzado',
+        check_order=True,
+        sort_order=63,
+        hints=[
+            'En vez de convertir fechas a texto, trunca cada fecha al inicio de su mes para conservar orden cronológico real y tipo fecha.',
+            "Usa DATE_TRUNC('month', fecha_pedido)::date y resta INTERVAL '90 days' a DATE '2024-05-02' en el filtro WHERE.",
+            "WITH ventas_mensuales AS (SELECT DATE_TRUNC('month', ???)::date AS mes, COUNT(*) AS total_pedidos, SUM(???) AS ingresos_mes FROM pedidos WHERE estado_pedido = 'completado' AND fecha_pedido >= DATE '2024-05-02' - INTERVAL '90 days' GROUP BY DATE_TRUNC('month', ???)::date) SELECT mes, total_pedidos, ingresos_mes FROM ventas_mensuales ORDER BY mes ASC;",
+        ],
+        concept=ExerciseConcept(
+            summary='`DATE_TRUNC` normaliza fechas al inicio de una unidad temporal (día, mes, año) manteniendo el tipo fecha, y `INTERVAL` permite restar o sumar periodos exactos.',
+            syntax="WITH resumen_mensual AS (\n    SELECT DATE_TRUNC('month', columna_fecha)::date AS periodo,\n           COUNT(*) AS total_filas, SUM(columna_valor) AS suma_valor\n    FROM tabla_operaciones\n    WHERE estado = 'activo'\n      AND columna_fecha >= DATE '2024-01-31' - INTERVAL '90 days'\n    GROUP BY DATE_TRUNC('month', columna_fecha)::date\n)\nSELECT periodo, total_filas, suma_valor\nFROM resumen_mensual\nORDER BY periodo ASC;",
+            key_points=[
+                "`DATE_TRUNC('month', fecha)::date` produce fechas reales ordenables cronológicamente sin depender del idioma.",
+                "Restar `INTERVAL '90 days'` evita cálculos manuales propensos a errores en meses de 28, 30 o 31 días.",
+                'Las series temporales en PostgreSQL se mantienen consistentes al agrupar y ordenar sobre la misma expresión truncada.',
+            ],
+            execution_order_note='💡 PostgreSQL filtra primero por estado y rango temporal en `WHERE`, luego agrupa por el mes truncado y ordena el resultado final.',
+        ),
+        objectives=[
+            "1. Filtrar los últimos 90 días desde '2024-05-02' con INTERVAL.",
+            "2. Truncar las fechas al inicio de mes con DATE_TRUNC('month', ...)::date.",
+            '3. Devolver mes, total_pedidos e ingresos_mes ordenados cronológicamente.',
+        ],
+        sample_tables=[SAMPLE_TABLE_PEDIDOS],
+    ),
     'e0000000-0000-0000-0000-000000000007': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000007',
         module_id='c0000000-0000-0000-0000-000000000012',
         title='Ranking de productos por precio (ROW_NUMBER)',
         prompt='Crea una lista clasificada de productos del más caro al más económico. Muestra `producto_id`, `nombre_producto`, `precio` y una columna llamada `ranking` con la posición consecutiva (1, 2, 3...) de cada producto usando `ROW_NUMBER()` ordenado por precio descendente (desempatando por `producto_id` ascendente), y ordena el resultado final por `ranking` ascendente.',
-        initial_code='-- Emplea ROW_NUMBER() OVER (...)\nSELECT ',
+        initial_code='-- Completa la numeración ordenada de productos por precio\nSELECT\n    producto_id,\n    nombre_producto,\n    precio,\n    ROW_NUMBER() OVER (/* completa aquí: orden descendente por precio y desempate */) AS ranking\nFROM productos\nORDER BY ranking ASC;',
         solution_query='SELECT producto_id, nombre_producto, precio, ROW_NUMBER() OVER (ORDER BY precio DESC, producto_id ASC) AS ranking FROM productos ORDER BY ranking ASC;',
         xp_reward=55,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=59,
+        sort_order=64,
+        exercise_type='complete',
         hints=[
             'Utiliza la función de ventana ROW_NUMBER() acompañada de OVER (...) para numerar cada producto sin colapsar las filas.',
             'Dentro de OVER ordena por precio descendente con desempate único, y en la consulta externa ordena por el alias ranking.',
@@ -2204,7 +2333,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000018': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000018',
         module_id='c0000000-0000-0000-0000-000000000012',
@@ -2215,7 +2343,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=65,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=60,
+        sort_order=65,
         hints=[
             'Usa DENSE_RANK() con PARTITION BY dentro de OVER (...) para reiniciar el ranking en cada categoría sin dejar huecos ante empates.',
             'Agrupa la ventana con PARTITION BY sobre la categoría y ordena internamente por precio descendente.',
@@ -2238,18 +2366,18 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000059': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000059',
         module_id='c0000000-0000-0000-0000-000000000012',
-        title='Producto más caro por categoría (CTE + ROW_NUMBER)',
-        prompt='Encuentra el artículo líder en precio dentro de cada categoría. Crea una CTE `ranking_productos` que proyecte `categoria_id`, `nombre_producto`, `precio` y `ROW_NUMBER() OVER (PARTITION BY categoria_id ORDER BY precio DESC, producto_id ASC) AS posicion` desde `productos`. Luego selecciona `categoria_id`, `nombre_producto` y `precio` filtrando únicamente `WHERE posicion = 1` y ordenando por `categoria_id ASC`.',
-        initial_code='-- Patrón de artículo líder por categoría combinando CTE y ROW_NUMBER()\nWITH ',
+        title='Producto más caro por categoría',
+        prompt='La consulta actual falla al intentar filtrar el ranking directamente dentro de `WHERE`. Reestructúrala para encontrar el artículo más caro dentro de cada categoría mostrando `categoria_id`, `nombre_producto` y `precio` (desempatando por `producto_id ASC`), ordenado por `categoria_id ASC`.',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nSELECT categoria_id, nombre_producto, precio\nFROM productos\nWHERE ROW_NUMBER() OVER (PARTITION BY categoria_id ORDER BY precio DESC, producto_id ASC) = 1\nORDER BY categoria_id ASC;',
         solution_query='WITH ranking_productos AS (SELECT categoria_id, nombre_producto, precio, ROW_NUMBER() OVER (PARTITION BY categoria_id ORDER BY precio DESC, producto_id ASC) AS posicion FROM productos) SELECT categoria_id, nombre_producto, precio FROM ranking_productos WHERE posicion = 1 ORDER BY categoria_id ASC;',
         xp_reward=70,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=61,
+        sort_order=66,
+        exercise_type='debug',
         hints=[
             'Las funciones de ventana no pueden filtrarse directamente en el WHERE de la misma consulta; envuélvelas primero en una CTE.',
             'Dentro de la CTE particiona por categoría y numera del más caro al más barato con desempate; afuera filtra únicamente la posición 1.',
@@ -2272,7 +2400,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000060': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000060',
         module_id='c0000000-0000-0000-0000-000000000012',
@@ -2283,7 +2410,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=70,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=62,
+        sort_order=67,
         hints=[
             'Cuando SUM() lleva OVER (ORDER BY ...) se comporta como función de ventana y va sumando fila tras fila en vez de colapsar toda la tabla.',
             'Filtra los pedidos completados en WHERE y aplica una suma acumulada con OVER ordenado por fecha y clave única.',
@@ -2306,18 +2433,17 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000050': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000050',
         module_id='c0000000-0000-0000-0000-000000000012',
-        title='Fecha del pedido anterior por cliente (LAG)',
-        prompt='Para analizar la recurrencia de compra en la tabla `pedidos`, muestra el `pedido_id`, `cliente_id`, la `fecha_pedido` y la fecha del pedido inmediatamente anterior de ese mismo cliente bajo el nombre `fecha_pedido_anterior` (dejando `NULL` en su primer pedido). Usa la función de ventana `LAG(fecha_pedido)` particionada por cliente y ordenada cronológicamente (`fecha_pedido ASC, pedido_id ASC`). Ordena los resultados finales por `cliente_id ASC`, `fecha_pedido ASC` y `pedido_id ASC`.',
+        title='Fecha del pedido anterior por cliente',
+        prompt='Para analizar la recurrencia de compra en la tabla `pedidos`, muestra `pedido_id`, `cliente_id`, `fecha_pedido` y la fecha del pedido inmediatamente anterior de ese mismo cliente bajo el nombre `fecha_pedido_anterior` (dejando `NULL` en su primer pedido). Ordena cronológicamente por cliente (`cliente_id ASC, fecha_pedido ASC, pedido_id ASC`).',
         initial_code='-- Emplea LAG() OVER (PARTITION BY ... ORDER BY ...)\nSELECT ',
         solution_query='SELECT pedido_id, cliente_id, fecha_pedido, LAG(fecha_pedido) OVER (PARTITION BY cliente_id ORDER BY fecha_pedido ASC, pedido_id ASC) AS fecha_pedido_anterior FROM pedidos ORDER BY cliente_id ASC, fecha_pedido ASC, pedido_id ASC;',
         xp_reward=70,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=63,
+        sort_order=68,
         hints=[
             'La función de ventana LAG() te permite leer la fecha de la fila anterior dentro de la partición de cada cliente.',
             'Particiona la ventana por cliente y ordénala cronológicamente con desempate único tanto dentro de OVER como en el ORDER BY final.',
@@ -2340,7 +2466,72 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
+    'e0000000-0000-0000-0000-000000000084': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000084',
+        module_id='c0000000-0000-0000-0000-000000000012',
+        title='Media móvil de ventas (últimos 3 pedidos)',
+        prompt='Para suavizar picos en la curva de ventas de los pedidos completados, calcula la media móvil de los últimos 3 pedidos (el actual y los 2 anteriores en orden cronológico). Muestra `pedido_id`, `fecha_pedido`, `total` y la columna redondeada a 2 decimales llamada `media_movil_3`. Ordena por `fecha_pedido ASC, pedido_id ASC`.',
+        initial_code='-- Calcula la media móvil usando un marco de ventana\nSELECT ',
+        solution_query="SELECT pedido_id, fecha_pedido, total, ROUND(AVG(total) OVER (ORDER BY fecha_pedido ASC, pedido_id ASC ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS media_movil_3 FROM pedidos WHERE estado_pedido = 'completado' ORDER BY fecha_pedido ASC, pedido_id ASC;",
+        xp_reward=95,
+        difficulty='Avanzado',
+        check_order=True,
+        sort_order=69,
+        hints=[
+            'Un promedio con OVER (ORDER BY ...) toma por defecto desde el inicio; debes acotar explícitamente cuántas filas anteriores entran en la ventana.',
+            'Agrega ROWS BETWEEN 2 PRECEDING AND CURRENT ROW dentro de OVER (...) y redondea el resultado con ROUND(..., 2).',
+            "SELECT pedido_id, fecha_pedido, total, ROUND(AVG(???) OVER (ORDER BY ??? ASC, ??? ASC ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS media_movil_3 FROM pedidos WHERE estado_pedido = 'completado' ORDER BY fecha_pedido ASC, pedido_id ASC;",
+        ],
+        concept=ExerciseConcept(
+            summary='Un **marco de ventana** (`ROWS BETWEEN ... AND ...`) delimita exactamente qué filas vecinas participan en un cálculo analítico como medias móviles o acumulados deslizantes.',
+            syntax="SELECT id_fila, columna_fecha, columna_valor,\n       ROUND(AVG(columna_valor) OVER (\n           ORDER BY columna_fecha ASC, id_fila ASC\n           ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n       ), 2) AS media_movil\nFROM tabla_operaciones\nWHERE estado = 'activo'\nORDER BY columna_fecha ASC, id_fila ASC;",
+            key_points=[
+                '`2 PRECEDING AND CURRENT ROW` incluye hasta 3 filas: las dos anteriores más la actual.',
+                'En la primera fila el promedio se calcula sobre 1 elemento y en la segunda sobre 2.',
+                'Usar un criterio de desempate único en `ORDER BY` evita resultados distintos ante fechas idénticas.',
+            ],
+            execution_order_note='💡 PostgreSQL filtra los registros en `WHERE`, ordena la partición y desliza el marco de 3 filas sobre cada posición sin colapsar el resultado.',
+        ),
+        objectives=[
+            '1. Filtrar únicamente los pedidos completados.',
+            '2. Definir el marco ROWS BETWEEN 2 PRECEDING AND CURRENT ROW dentro de AVG() OVER.',
+            '3. Redondear a 2 decimales y ordenar de forma determinista por fecha_pedido y pedido_id.',
+        ],
+        sample_tables=[SAMPLE_TABLE_PEDIDOS],
+    ),
+    'e0000000-0000-0000-0000-000000000087': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000087',
+        module_id='c0000000-0000-0000-0000-000000000012',
+        title='Desafío integrador: clasificación estratégica de categorías',
+        prompt="Presenta un tablero ejecutivo que resuma las ventas por categoría (todas las líneas `cantidad * precio_unitario`). Muestra `categoria_id`, `nombre_categoria`, `ingresos`, una etiqueta `nivel` (`'Estratégica'` si `ingresos >= 3000`, en caso contrario `'Regular'`) y su posición en el ranking de ingresos sin saltos (`posicion`). Ordena por `posicion` ascendente y desempata por `categoria_id` ascendente.",
+        initial_code='-- Reto integrador de la Ruta 3: combina etapas, clasificación y ranking\n',
+        solution_query="WITH resumen_categorias AS (SELECT cat.categoria_id, cat.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS ingresos FROM categorias cat INNER JOIN productos pr ON cat.categoria_id = pr.categoria_id INNER JOIN detalle_pedidos dp ON pr.producto_id = dp.producto_id GROUP BY cat.categoria_id, cat.nombre_categoria) SELECT categoria_id, nombre_categoria, ingresos, CASE WHEN ingresos >= 3000 THEN 'Estratégica' ELSE 'Regular' END AS nivel, DENSE_RANK() OVER (ORDER BY ingresos DESC) AS posicion FROM resumen_categorias ORDER BY posicion ASC, categoria_id ASC;",
+        xp_reward=120,
+        difficulty='Avanzado',
+        check_order=True,
+        sort_order=70,
+        hints=[
+            'Primero consolida los ingresos por categoría en un paso intermedio y luego calcula la etiqueta de negocio y el puesto sobre ese resumen.',
+            'Estructura la consulta con una CTE (WITH), clasifica con CASE WHEN y asigna el puesto sin saltos con DENSE_RANK() OVER (ORDER BY ... DESC).',
+            "WITH resumen_categorias AS (SELECT cat.categoria_id, cat.nombre_categoria, SUM(dp.cantidad * dp.precio_unitario) AS ingresos FROM categorias cat INNER JOIN productos pr ON ... INNER JOIN detalle_pedidos dp ON ... GROUP BY cat.categoria_id, cat.nombre_categoria) SELECT categoria_id, nombre_categoria, ingresos, CASE WHEN ingresos >= 3000 THEN 'Estratégica' ELSE 'Regular' END AS nivel, DENSE_RANK() OVER (ORDER BY ingresos DESC) AS posicion FROM resumen_categorias ORDER BY posicion ASC, categoria_id ASC;",
+        ],
+        concept=ExerciseConcept(
+            summary='Este reto integrador combina agregación en un paso previo, clasificación condicional y numeración de ranking sin saltos sobre el conjunto resumido.',
+            syntax="WITH resumen AS (\n    SELECT g.id_grupo, g.etiqueta, SUM(d.cantidad * d.precio) AS total_ingresos\n    FROM tabla_grupos g\n    INNER JOIN tabla_items i ON g.id_grupo = i.id_grupo\n    INNER JOIN tabla_detalle d ON i.id_item = d.id_item\n    GROUP BY g.id_grupo, g.etiqueta\n)\nSELECT id_grupo, etiqueta, total_ingresos,\n       CASE WHEN total_ingresos >= umbral THEN 'Alta' ELSE 'Normal' END AS nivel,\n       DENSE_RANK() OVER (ORDER BY total_ingresos DESC) AS posicion\nFROM resumen\nORDER BY posicion ASC, id_grupo ASC;",
+            key_points=[
+                'Separar el cálculo de totales en una expresión `WITH` evita mezclar agregación y ranking en una misma capa difícil de leer.',
+                '`DENSE_RANK()` asigna posiciones consecutivas sin dejar huecos ante empates.',
+                '`ORDER BY posicion ASC, id_grupo ASC` mantiene un ordenamiento determinista.',
+            ],
+            execution_order_note='💡 PostgreSQL consolida primero el bloque `WITH`, luego evalúa `CASE` y `DENSE_RANK()` sobre las categorías resumidas y finalmente aplica el `ORDER BY`.',
+        ),
+        objectives=[
+            '1. Calcular ingresos totales por categoría en un paso previo.',
+            "2. Clasificar cada categoría como 'Estratégica' o 'Regular'.",
+            '3. Asignar la posición con ranking sin saltos y ordenar con desempate.',
+        ],
+        sample_tables=[SAMPLE_TABLE_CATEGORIAS, SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_DETALLE_PEDIDOS],
+    ),
     'e0000000-0000-0000-0000-000000000061': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000061',
         module_id='d0000000-0000-0000-0000-000000000013',
@@ -2351,7 +2542,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=64,
+        sort_order=71,
         execution_mode='dml',
         verification_query='SELECT categoria_id, nombre_categoria, descripcion FROM categorias ORDER BY categoria_id ASC;',
         hints=[
@@ -2376,7 +2567,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CATEGORIAS],
     ),
-
     'e0000000-0000-0000-0000-000000000062': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000062',
         module_id='d0000000-0000-0000-0000-000000000013',
@@ -2387,7 +2577,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=55,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=65,
+        sort_order=72,
         execution_mode='dml',
         verification_query='SELECT almacen_id, nombre_almacen, ciudad, capacidad_m2 FROM almacenes ORDER BY almacen_id ASC;',
         hints=[
@@ -2412,7 +2602,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_ALMACENES],
     ),
-
     'e0000000-0000-0000-0000-000000000063': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000063',
         module_id='d0000000-0000-0000-0000-000000000013',
@@ -2423,7 +2612,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=60,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=66,
+        sort_order=73,
         execution_mode='dml',
         hints=[
             'En PostgreSQL no necesitas hacer un SELECT posterior para conocer el ID asignado: añade RETURNING al final del INSERT con las columnas que deseas mostrar.',
@@ -2447,7 +2636,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000064': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000064',
         module_id='d0000000-0000-0000-0000-000000000013',
@@ -2458,7 +2646,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=65,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=67,
+        sort_order=74,
         execution_mode='dml',
         verification_query='SELECT almacen_id, producto_id, cantidad_disponible FROM inventario WHERE almacen_id = 3 ORDER BY producto_id ASC;',
         hints=[
@@ -2483,7 +2671,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_INVENTARIO, SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000080': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000080',
         module_id='d0000000-0000-0000-0000-000000000013',
@@ -2494,7 +2681,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=70,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=68,
+        sort_order=75,
         execution_mode='dml',
         hints=[
             'En PostgreSQL, ON CONFLICT (col1, col2) DO UPDATE intercepta colisiones de clave primaria o única y transforma la inserción en una actualización atómica.',
@@ -2518,19 +2705,19 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_INVENTARIO],
     ),
-
     'e0000000-0000-0000-0000-000000000065': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000065',
         module_id='d0000000-0000-0000-0000-000000000014',
         title='Actualización de contacto de proveedor (UPDATE WHERE)',
-        prompt="El proveedor con `proveedor_id = 2` (`Silicon Logistics`) actualizó su línea telefónica internacional. Modifica la tabla `proveedores` asignando `telefono = '+886-2-999888'` exclusivamente para el registro con `proveedor_id = 2`.",
-        initial_code='-- Actualiza el teléfono filtrando por clave primaria\nUPDATE ',
+        prompt="La sentencia actual está apuntando a un proveedor equivocado (`Alemania`) en lugar de `Silicon Logistics` (`proveedor_id = 2`). Corrige la condición de `UPDATE` para asignar `telefono = '+886-2-999888'` exclusivamente al proveedor con `proveedor_id = 2`.",
+        initial_code="-- Modo depuración: revisa el error lógico y corrige la consulta\nUPDATE proveedores\nSET telefono = '+886-2-999888'\nWHERE pais = 'Alemania';",
         solution_query="UPDATE proveedores SET telefono = '+886-2-999888' WHERE proveedor_id = 2;",
         xp_reward=50,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=69,
+        sort_order=76,
         execution_mode='dml',
+        exercise_type='debug',
         verification_query='SELECT proveedor_id, nombre_proveedor, pais, telefono FROM proveedores ORDER BY proveedor_id ASC;',
         hints=[
             'En toda sentencia UPDATE es indispensable incluir la cláusula WHERE para no sobrescribir todos los registros de la tabla.',
@@ -2554,7 +2741,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PROVEEDORES],
     ),
-
     'e0000000-0000-0000-0000-000000000066': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000066',
         module_id='d0000000-0000-0000-0000-000000000014',
@@ -2565,7 +2751,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=60,
         difficulty='Intermedio',
         check_order=False,
-        sort_order=70,
+        sort_order=77,
         execution_mode='dml',
         hints=[
             'En la cláusula SET puedes referenciar el valor actual de la columna multiplicado por 1.10 envuelto en ROUND(..., 2) y cerrar con RETURNING.',
@@ -2589,7 +2775,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS],
     ),
-
     'e0000000-0000-0000-0000-000000000067': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000067',
         module_id='d0000000-0000-0000-0000-000000000014',
@@ -2600,7 +2785,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=70,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=71,
+        sort_order=78,
         execution_mode='dml',
         verification_query='SELECT almacen_id, producto_id, cantidad_disponible FROM inventario ORDER BY almacen_id ASC, producto_id ASC;',
         hints=[
@@ -2625,19 +2810,19 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_INVENTARIO, SAMPLE_TABLE_ALMACENES],
     ),
-
     'e0000000-0000-0000-0000-000000000068': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000068',
         module_id='d0000000-0000-0000-0000-000000000014',
         title='Depuración segura de líneas de pedido cancelado (DELETE WHERE)',
-        prompt='El pedido con `pedido_id = 105` fue cancelado definitivamente y Finanzas solicita limpiar sus líneas de detalle antes de archivar. Elimina de la tabla `detalle_pedidos` únicamente el registro que pertenece a `pedido_id = 105`.',
-        initial_code='-- Elimina exclusivamente las líneas del pedido 105 en detalle_pedidos\nDELETE FROM ',
+        prompt='La sentencia actual intenta eliminar las líneas de un pedido completado (`104`) en lugar del pedido cancelado (`105`). Corrige el filtro para eliminar de `detalle_pedidos` únicamente las líneas que pertenecen a `pedido_id = 105`.',
+        initial_code='-- Modo depuración: revisa el error lógico y corrige la consulta\nDELETE FROM detalle_pedidos\nWHERE pedido_id = 104;',
         solution_query='DELETE FROM detalle_pedidos WHERE pedido_id = 105;',
         xp_reward=60,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=72,
+        sort_order=79,
         execution_mode='dml',
+        exercise_type='debug',
         verification_query='SELECT detalle_id, pedido_id, producto_id, cantidad FROM detalle_pedidos WHERE pedido_id BETWEEN 103 AND 107 ORDER BY detalle_id ASC;',
         hints=[
             'DELETE FROM elimina filas completas de una tabla, por lo que no lleva lista de columnas entre DELETE y FROM; solo requiere un WHERE preciso.',
@@ -2661,7 +2846,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_DETALLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000069': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000069',
         module_id='d0000000-0000-0000-0000-000000000015',
@@ -2672,7 +2856,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=60,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=73,
+        sort_order=80,
         execution_mode='ddl',
         verification_query="SELECT c.column_name AS columna, c.data_type AS tipo_dato, c.is_nullable AS permite_nulos, c.character_maximum_length AS long_max, c.numeric_precision AS precision_num, c.numeric_scale AS escala_num, CASE WHEN c.column_default LIKE 'nextval%' THEN TRUE ELSE FALSE END AS es_serial, EXISTS (SELECT 1 FROM pg_constraint con JOIN pg_class rel ON rel.oid = con.conrelid JOIN pg_attribute att ON att.attrelid = rel.oid AND att.attnum = ANY(con.conkey) WHERE rel.relnamespace = pg_my_temp_schema() AND rel.relname = 'cupones_descuento' AND con.contype = 'p' AND att.attname = c.column_name) AS es_pk FROM information_schema.columns c WHERE c.table_schema = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) AND c.table_name = 'cupones_descuento' ORDER BY c.ordinal_position ASC;",
         hints=[
@@ -2695,9 +2879,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
             '2. Definir la clave primaria autoincremental cupon_id.',
             '3. Especificar las columnas codigo, descuento_pct y fecha_expiracion como obligatorias (NOT NULL).',
         ],
-        sample_tables=None,
     ),
-
     'e0000000-0000-0000-0000-000000000070': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000070',
         module_id='d0000000-0000-0000-0000-000000000015',
@@ -2708,7 +2890,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=70,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=74,
+        sort_order=81,
         execution_mode='ddl',
         verification_query="SELECT c.column_name AS columna, c.data_type AS tipo_dato, c.is_nullable AS permite_nulos, CASE WHEN c.column_default LIKE 'nextval%' THEN TRUE ELSE FALSE END AS es_serial, EXISTS (SELECT 1 FROM pg_constraint con JOIN pg_class rel ON rel.oid = con.conrelid WHERE rel.relnamespace = pg_my_temp_schema() AND rel.relname = 'resenas_productos' AND con.contype = 'p') AS tiene_pk, (SELECT COUNT(*)::int FROM pg_constraint con JOIN pg_class rel ON rel.oid = con.conrelid JOIN pg_class ref ON ref.oid = con.confrelid WHERE rel.relnamespace = pg_my_temp_schema() AND rel.relname = 'resenas_productos' AND con.contype = 'f' AND ref.relname IN ('productos', 'clientes')) AS total_fks, EXISTS (SELECT 1 FROM pg_constraint con JOIN pg_class rel ON rel.oid = con.conrelid WHERE rel.relnamespace = pg_my_temp_schema() AND rel.relname = 'resenas_productos' AND con.contype = 'c' AND pg_get_constraintdef(con.oid) ILIKE '%calificacion%') AS tiene_check_calificacion FROM information_schema.columns c WHERE c.table_schema = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) AND c.table_name = 'resenas_productos' ORDER BY c.ordinal_position ASC;",
         hints=[
@@ -2733,7 +2915,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PRODUCTOS, SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000071': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000071',
         module_id='d0000000-0000-0000-0000-000000000015',
@@ -2744,7 +2925,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=65,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=75,
+        sort_order=82,
         execution_mode='ddl',
         verification_query="SELECT a.almacen_id, a.nombre_almacen, a.refrigerado, c.data_type AS tipo_dato, c.is_nullable AS permite_nulos FROM almacenes a CROSS JOIN information_schema.columns c WHERE c.table_schema = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) AND c.table_name = 'almacenes' AND c.column_name = 'refrigerado' ORDER BY a.almacen_id ASC;",
         hints=[
@@ -2769,7 +2950,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_ALMACENES],
     ),
-
     'e0000000-0000-0000-0000-000000000072': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000072',
         module_id='d0000000-0000-0000-0000-000000000015',
@@ -2780,7 +2960,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=60,
         difficulty='Intermedio',
         check_order=True,
-        sort_order=76,
+        sort_order=83,
         execution_mode='ddl',
         verification_query='SELECT tablename AS tabla_activa FROM pg_tables WHERE schemaname = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) ORDER BY tablename ASC;',
         setup_sql='CREATE TEMP TABLE auditoria_obsoleta (log_id SERIAL PRIMARY KEY, nota TEXT) ON COMMIT DROP; CREATE TEMP VIEW v_auditoria_obsoleta AS SELECT * FROM auditoria_obsoleta;',
@@ -2806,7 +2986,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_AUDITORIA_OBSOLETA],
     ),
-
     'e0000000-0000-0000-0000-000000000073': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000073',
         module_id='d0000000-0000-0000-0000-000000000016',
@@ -2817,9 +2996,10 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=70,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=77,
+        sort_order=84,
         execution_mode='ddl',
         verification_query="SELECT indexname AS nombre_indice, tablename AS tabla, regexp_replace(indexdef, 'pg_temp_[0-9]+\\.', '', 'g') AS definicion_indice FROM pg_indexes WHERE schemaname = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) AND tablename = 'clientes' ORDER BY indexname ASC;",
+        explain_probe_sql="SELECT cliente_id, nombre, email FROM clientes WHERE ciudad = 'Madrid';",
         hints=[
             'La sintaxis estándar para crear un índice en PostgreSQL es CREATE INDEX nombre_indice ON nombre_tabla (columna).',
             'Combina CREATE INDEX con el identificador solicitado, la cláusula ON apuntando a la tabla clientes y la columna entre paréntesis.',
@@ -2842,7 +3022,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
     'e0000000-0000-0000-0000-000000000074': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000074',
         module_id='d0000000-0000-0000-0000-000000000016',
@@ -2853,9 +3032,10 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=75,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=78,
+        sort_order=85,
         execution_mode='ddl',
         verification_query="SELECT indexname AS nombre_indice, tablename AS tabla, regexp_replace(indexdef, 'pg_temp_[0-9]+\\.', '', 'g') AS definicion_indice FROM pg_indexes WHERE schemaname = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) AND tablename = 'pagos' ORDER BY indexname ASC;",
+        explain_probe_sql="SELECT pago_id, monto FROM pagos WHERE factura_id = 201 AND metodo_pago = 'tarjeta_credito';",
         hints=[
             'Un índice único compuesto usa CREATE UNIQUE INDEX y enumera las columnas entre paréntesis en el orden de selectividad y consulta.',
             'Usa CREATE UNIQUE INDEX con el nombre solicitado, la cláusula ON sobre la tabla pagos y las dos columnas separadas por coma.',
@@ -2878,7 +3058,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PAGOS],
     ),
-
     'e0000000-0000-0000-0000-000000000075': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000075',
         module_id='d0000000-0000-0000-0000-000000000016',
@@ -2889,9 +3068,10 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=85,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=79,
+        sort_order=86,
         execution_mode='ddl',
         verification_query="SELECT indexname AS nombre_indice, tablename AS tabla, regexp_replace(indexdef, 'pg_temp_[0-9]+\\.', '', 'g') AS definicion_indice FROM pg_indexes WHERE schemaname = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) AND tablename = 'pedidos' ORDER BY indexname ASC;",
+        explain_probe_sql="SELECT pedido_id, fecha_pedido, total FROM pedidos WHERE estado_pedido = 'pendiente' ORDER BY fecha_pedido ASC;",
         hints=[
             'Un índice parcial en PostgreSQL añade una cláusula WHERE al final de la sentencia CREATE INDEX para indexar solo el subconjunto de filas activas.',
             'Estructura la sentencia con CREATE INDEX nombre ON tabla (columna_orden) seguido del filtro WHERE sobre la columna de estado.',
@@ -2914,7 +3094,6 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_PEDIDOS],
     ),
-
     'e0000000-0000-0000-0000-000000000076': ExerciseDetail(
         id='e0000000-0000-0000-0000-000000000076',
         module_id='d0000000-0000-0000-0000-000000000016',
@@ -2925,7 +3104,7 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         xp_reward=70,
         difficulty='Avanzado',
         check_order=True,
-        sort_order=80,
+        sort_order=87,
         execution_mode='ddl',
         verification_query="SELECT indexname AS nombre_indice, tablename AS tabla FROM pg_indexes WHERE schemaname = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) AND tablename = 'clientes' ORDER BY indexname ASC;",
         setup_sql='CREATE INDEX idx_clientes_pais_antiguo ON pg_temp.clientes (pais);',
@@ -2951,5 +3130,40 @@ SEED_EXERCISES: Dict[str, ExerciseDetail] = {
         ],
         sample_tables=[SAMPLE_TABLE_CLIENTES],
     ),
-
+    'e0000000-0000-0000-0000-000000000088': ExerciseDetail(
+        id='e0000000-0000-0000-0000-000000000088',
+        module_id='d0000000-0000-0000-0000-000000000016',
+        title='Desafío integrador: optimización de pedidos completados',
+        prompt="La vista de historial de clientes consulta repetidamente los pedidos `'completado'` de un cliente concreto ordenados por fecha. Crea un índice compuesto y parcial llamado `idx_pedidos_cliente_completados` sobre `pedidos (cliente_id, fecha_pedido)` que indexe únicamente los pedidos con `estado_pedido = 'completado'`.",
+        initial_code='-- Reto integrador de la Ruta 4: diseña un índice compuesto y parcial\n',
+        solution_query="CREATE INDEX idx_pedidos_cliente_completados ON pedidos (cliente_id, fecha_pedido) WHERE estado_pedido = 'completado';",
+        xp_reward=120,
+        difficulty='Avanzado',
+        check_order=True,
+        sort_order=88,
+        execution_mode='ddl',
+        verification_query="SELECT indexname AS nombre_indice, tablename AS tabla, regexp_replace(indexdef, 'pg_temp_[0-9]+\\.', '', 'g') AS definicion_indice FROM pg_indexes WHERE schemaname = (SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema()) AND tablename = 'pedidos' ORDER BY indexname ASC;",
+        explain_probe_sql="SELECT pedido_id, fecha_pedido, total FROM pedidos WHERE estado_pedido = 'completado' AND cliente_id = 1 ORDER BY fecha_pedido DESC;",
+        hints=[
+            'Un índice compuesto ordena por la primera columna y desempata por la segunda; añadir un filtro final reduce su tamaño a las filas relevantes.',
+            'Usa CREATE INDEX nombre ON tabla (col_igualdad, col_orden) WHERE condicion_estado.',
+            "CREATE INDEX idx_pedidos_cliente_completados ON pedidos (???, ???) WHERE ??? = 'completado';",
+        ],
+        concept=ExerciseConcept(
+            summary='Combinar un **índice compuesto** con un filtro **parcial** (`WHERE`) maximiza el rendimiento de consultas frecuentes que filtran por una clave exacta, ordenan por fecha y se limitan a un estado concreto.',
+            syntax="CREATE INDEX idx_operaciones_clave_estado\nON tabla_operaciones (clave_filtro, columna_fecha)\nWHERE estado = 'activo';",
+            key_points=[
+                'Colocar primero la columna de igualdad (`clave_filtro`) y después la columna de rango u orden (`columna_fecha`) aprovecha mejor el árbol B-Tree.',
+                'El predicado `WHERE` mantiene el índice compacto y reduce el costo de escritura en otros estados.',
+                'El planificador de PostgreSQL solo selecciona el índice parcial cuando la consulta incluye un predicado compatible.',
+            ],
+            execution_order_note='💡 PostgreSQL crea el índice B-Tree solo para las filas que cumplen la condición `WHERE` y lo registra en el catálogo `pg_indexes`.',
+        ),
+        objectives=[
+            '1. Crear el índice idx_pedidos_cliente_completados sobre pedidos (cliente_id, fecha_pedido).',
+            "2. Restringir el índice con WHERE estado_pedido = 'completado'.",
+            '3. Comprobar en el plan de ejecución que PostgreSQL puede aprovechar el índice.',
+        ],
+        sample_tables=[SAMPLE_TABLE_PEDIDOS],
+    ),
 }

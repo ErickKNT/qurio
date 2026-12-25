@@ -197,7 +197,7 @@ class AdminUserRecord(BaseModel):
     current_streak_days: int = 0
     max_streak_days: int = 0
     completed_exercises: int = 0
-    total_exercises: int = 60
+    total_exercises: int = 88
     total_attempts: int = 0
     passed_attempts: int = 0
     last_activity_at: Optional[str] = None

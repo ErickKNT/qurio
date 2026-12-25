@@ -19,7 +19,7 @@ import {
   Lightbulb,
   BookOpen,
 } from 'lucide-react';
-import { ColumnInfo, DiffResult } from '@/types';
+import { ColumnInfo, DiffResult, IndexPlanComparison } from '@/types';
 import { Badge } from '@/components/atoms/Badge/Badge';
 import { Button } from '@/components/atoms/Button/Button';
 import { exportResultsAsCsv, exportResultsAsJson } from '@/lib/exportResults';
@@ -46,6 +46,7 @@ export interface DataGridResultsProps {
   onRetry?: () => void;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
+  indexPlan?: IndexPlanComparison | null;
   className?: string;
 }
 
@@ -69,6 +70,7 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
   onRetry,
   isExpanded = false,
   onToggleExpand,
+  indexPlan,
   className,
 }) => {
   const [activeTab, setActiveTab] = useState<'table' | 'diff'>('table');
@@ -226,6 +228,31 @@ export const DataGridResults: React.FC<DataGridResultsProps> = ({
       </div>
 
       {/* 2. BANNER DE RETO SUPERADO (SOLO EN MODO RETO/EJERCICIO, NUNCA EN PLAYGROUND) */}
+      {indexPlan && status !== 'LOADING' && (
+        <div className="px-4 py-2 bg-surface-card/70 border-b border-border-subtle flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono shrink-0">
+          <span className="text-content-muted uppercase tracking-wider text-[10px]">
+            Plan de ejecución
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2 py-0.5 rounded bg-surface-dim border border-border-subtle text-content-secondary">
+              Antes: {indexPlan.before_node}
+            </span>
+            <ArrowRight className="w-3 h-3 text-content-muted" />
+            <span
+              className={cn(
+                'px-2 py-0.5 rounded border',
+                indexPlan.uses_index
+                  ? 'bg-emerald/10 border-emerald/30 text-emerald'
+                  : 'bg-amber-streak/10 border-amber-streak/30 text-amber-streak'
+              )}
+            >
+              Después: {indexPlan.after_node}
+              {indexPlan.index_used ? ` (${indexPlan.index_used})` : ''}
+            </span>
+          </div>
+        </div>
+      )}
+
       {status === 'SUCCESS' && !isPlayground && (
         <div className="px-4 py-1.5 bg-emerald/10 border-b border-emerald/30 flex items-center justify-between shrink-0 qurio-banner-enter">
           <div className="flex items-center gap-2.5">

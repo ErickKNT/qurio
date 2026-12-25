@@ -31,6 +31,14 @@ class QueryExecuteRequest(BaseModel):
     )
 
 
+class IndexPlanComparison(BaseModel):
+    probe_query: str
+    before_node: str
+    after_node: str
+    index_used: Optional[str] = None
+    uses_index: bool = False
+
+
 class ExecutionResult(BaseModel):
     status: str
     execution_time_ms: float
@@ -38,6 +46,7 @@ class ExecutionResult(BaseModel):
     columns: List[ColumnInfo] = []
     rows: List[List[Any]] = []
     error: Optional[str] = None
+    index_plan: Optional[IndexPlanComparison] = None
 
 
 class ExerciseSubmitRequest(BaseModel):
@@ -80,3 +89,4 @@ class EvaluationResponse(BaseModel):
     error: Optional[str] = None
     message: str
     newly_unlocked_achievements: List[UnlockedAchievementDTO] = Field(default_factory=list)
+    index_plan: Optional[IndexPlanComparison] = None

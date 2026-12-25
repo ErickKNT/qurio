@@ -57,7 +57,7 @@ class PublicProfileDTO(BaseModel):
     max_streak_days: int = 0
     member_since: str
     completed_exercises: int = 0
-    total_exercises: int = 80
+    total_exercises: int = 88
     tracks: List[PublicTrackProgressDTO] = Field(default_factory=list)
     certificates: List[CertificateDTO] = Field(default_factory=list)
     achievements: List[PublicAchievementDTO] = Field(default_factory=list)

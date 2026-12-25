@@ -2350,3 +2350,34 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 * **Verificación Ejecutada:**
   * Backend: `test_achievements.py` (**9/9**), `test_profiles.py` (**3/3**), `test_schema_consistency.py` (**4/5** — el test `test_curriculum_pedagogical_rubric_and_sandbox_determinism` dio timeout conectando a `localhost:5433` en el entorno actual).
   * Frontend: `typecheck` limpio (`tsc --noEmit`), `vitest` (**117/117** incluyendo `achievements.test.ts` 7/7 y `AchievementToast.test.tsx` 3/3 en `jsdom`) y build de producción limpio (`2330` módulos en `6.92s`).
+
+---
+
+### Entrada 86: Madurez Pedagógica v2 — Modalidades (`write`/`debug`/`complete`), 88 Retos, Sonda `EXPLAIN` y Metodología Humanizada (`feat/pedagogical-maturity-v2`)
+
+* **Fecha:** 25 de Diciembre de 2026
+* **Rama de Trabajo:** `feat/pedagogical-maturity-v2` (creada desde `main`, pendiente de verificación contra Docker PostgreSQL antes de merge)
+* **Entregables Implementados:**
+  1. **Diversidad Cognitiva (Fase 1):**
+     * Nuevo campo `exercise_type: Literal["write", "debug", "complete"] = "write"` en `ExercisePublicDTO`, `ExerciseDetail`, `repository.py`, `sync_supabase_curriculum.py`, `types/index.ts` y migración idempotente `database/supabase/12_exercise_types.sql`.
+     * **13 retos de depuración (`debug`)** con errores semánticos reales de Brass & Goldberg (2006) en `initial_code` (incluyendo el nuevo `#81` de trampa `NOT IN` con `NULL`).
+     * **6 retos de completación guiada (`complete`)** al inicio de los módulos de mayor carga cognitiva (`M04`, `M05`, `M06`, `M10`, `M11`, `M12`).
+     * **69 retos de escritura desde cero (`write`)** y retiro de spoilers de cláusula en cierres de M07–M12.
+  2. **Expansión Curricular 80 → 88 Retos y 264 Pistas (Fase 2):**
+     * 4 retos técnicos de lagunas PostgreSQL (`...0081..0084`): trampa `NOT IN` + `NULL` vs `NOT EXISTS`, división segura con `NULLIF`, fechas analíticas (`DATE_TRUNC` + `INTERVAL`) y media móvil con marco de ventana (`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`).
+     * 4 retos integradores (*Capstones*, `...0085..0088`), uno al cierre de cada ruta formativa sin spoilers de cláusula.
+     * Sincronización total en `seed_data.py`, `fallbackCurriculum.ts` (sin campos internos sensibles) y `database/supabase/02_seed_curriculum.sql` (264 pistas en 3 niveles).
+  3. **UI de Modalidad, Sonda `EXPLAIN` Segura y Metodología Humanizada (Fase 3):**
+     * `ExerciseSpecPanel` muestra un `Badge` de modalidad (`Escribir` / `Depurar` / `Completar`) y avisos contextuales breves para `debug` y `complete`.
+     * Sonda interna `explain_probe_sql` en `runner/service.py` (sin habilitar `EXPLAIN` arbitrario en `security.py`) para los retos de `CREATE INDEX` del Módulo 16 (`#77`, `#78`, `#79` y `#88`), mostrando comparativa `Antes` → `Después` en `DataGridResults`.
+     * Reescritura humanizada de `MethodologyModal.tsx` (título *Cómo funciona Qurio*, lenguaje claro sin jerga académica pesada, 3 formas de practicar y footer actualizado a 88 retos / 264 pistas).
+  4. **Alineación Global:**
+     * Umbral de `master-sql`, esquemas de `profiles`/`admin`/`certificates`, tests backend/frontend y `qurio_pedagogical_specification_ai_agent_framework.md` actualizados a **88 retos / 264 pistas**.
+* **Verificación Ejecutada (100% en verde):**
+  * `test_schema_consistency.py`: **5/5 pasaron en 5.63s** contra PostgreSQL 16 Sandbox real (88 retos, 264 pistas, 1..20 filas, determinismo, anti-spoilers y modalidades `write`/`debug`/`complete`).
+  * Sonda `EXPLAIN` en Módulo 16 (`#84, #85, #86, #88`): **4/4** pasaron de `Seq Scan` a `Index Scan` (`uses_index=True`) con el índice exacto creado.
+  * Validación en vivo de `initial_code` en los **13 retos `debug`**: **13/13** fallan/dan error antes de corregirse (10 errores semánticos + 3 errores de fase de cláusula).
+  * Módulo de logros alineado a **88 retos** (`quarter-master=22`, `halfway-engineer=44`, `master-sql=88`), sets actualizados con `81, 83, 84, 86, 87, 88` y jerga `pg_temp` eliminada en `dml-operator`.
+  * Supabase Cloud: `12_exercise_types.sql`, `02_seed_curriculum.sql` y `sync_supabase_curriculum.py` ejecutados (16 módulos, 88 ejercicios, 264 pistas y 14 logros sincronizados).
+  * Backend `test_achievements.py`: **10/10 pasaron**. Frontend `vitest`: **16/16 archivos — 118/118 tests pasaron**. Frontend build: `tsc && vite build` limpio en **7.63s**.
+  * Grafo `graphify-out/` actualizado (`python -m graphify update .`: 2,679 nodos, 6,424 aristas, 168 comunidades).

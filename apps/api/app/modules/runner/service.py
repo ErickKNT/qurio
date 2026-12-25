@@ -9,8 +9,9 @@ import logging
 
 from app.core.config import settings
 from app.core.rate_limit import concurrency_semaphore
-from app.modules.runner.schemas import ColumnInfo, ExecutionMode, ExecutionResult
+from app.modules.runner.schemas import ColumnInfo, ExecutionMode, ExecutionResult, IndexPlanComparison
 from app.modules.runner.security import validate_sql_security, enforce_row_limit
+import json
 
 logger = logging.getLogger(__name__)
 
@@ -309,6 +310,7 @@ class SandboxRunner:
         mode: Union[ExecutionMode, str] = ExecutionMode.READ_ONLY,
         verification_query: Optional[str] = None,
         setup_sql: Optional[str] = None,
+        explain_probe_sql: Optional[str] = None,
         target_schema: str = "public",
     ) -> ExecutionResult:
         """
@@ -403,6 +405,27 @@ class SandboxRunner:
                         if setup_sql and setup_sql.strip():
                             await conn.execute(setup_sql)
 
+                        def _extract_scan_info(plan_node: Dict[str, Any]) -> tuple[str, Optional[str]]:
+                            node_type = str(plan_node.get("Node Type", "Unknown"))
+                            idx_name = plan_node.get("Index Name")
+                            if "Scan" in node_type:
+                                return node_type, str(idx_name) if idx_name else None
+                            for child in plan_node.get("Plans") or []:
+                                child_type, child_idx = _extract_scan_info(child)
+                                if child_idx or "Scan" in child_type:
+                                    return child_type, child_idx
+                            return node_type, str(idx_name) if idx_name else None
+
+                        before_node: Optional[str] = None
+                        if explain_probe_sql and explain_probe_sql.strip():
+                            try:
+                                raw_before = await conn.fetchval(f"EXPLAIN (FORMAT JSON) {explain_probe_sql}")
+                                parsed_before = json.loads(raw_before) if isinstance(raw_before, str) else raw_before
+                                if parsed_before and isinstance(parsed_before, list):
+                                    before_node, _ = _extract_scan_info(parsed_before[0].get("Plan", {}))
+                            except Exception as exc:
+                                logger.debug(f"Sonda EXPLAIN previa omitida: {exc}")
+
                         query_start = time.perf_counter()
 
                         if verification_query and verification_query.strip():
@@ -431,6 +454,26 @@ class SandboxRunner:
                                 columns = []
                                 records = []
 
+                        index_plan: Optional[IndexPlanComparison] = None
+                        if explain_probe_sql and explain_probe_sql.strip() and before_node:
+                            try:
+                                await conn.execute("SET LOCAL enable_seqscan = off;")
+                                raw_after = await conn.fetchval(f"EXPLAIN (FORMAT JSON) {explain_probe_sql}")
+                                await conn.execute("SET LOCAL enable_seqscan = on;")
+                                parsed_after = json.loads(raw_after) if isinstance(raw_after, str) else raw_after
+                                if parsed_after and isinstance(parsed_after, list):
+                                    after_node, idx_used = _extract_scan_info(parsed_after[0].get("Plan", {}))
+                                    uses_idx = bool(idx_used) or ("Index" in after_node)
+                                    index_plan = IndexPlanComparison(
+                                        probe_query=explain_probe_sql,
+                                        before_node=before_node,
+                                        after_node=after_node,
+                                        index_used=idx_used,
+                                        uses_index=uses_idx,
+                                    )
+                            except Exception as exc:
+                                logger.debug(f"Sonda EXPLAIN posterior omitida: {exc}")
+
                         execution_time = (time.perf_counter() - query_start) * 1000.0
                         rows = [
                             [serialize_value(rec[col.name]) for col in columns]
@@ -444,6 +487,7 @@ class SandboxRunner:
                                 row_count=len(rows),
                                 columns=columns,
                                 rows=rows,
+                                index_plan=index_plan,
                             )
                         )
                 except _IntentionalSandboxRollback as rb:

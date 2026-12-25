@@ -19,87 +19,82 @@ export interface MethodologyModalProps {
   onClose: () => void;
 }
 
-const SCAFFOLDING_LAYERS = [
+const PRACTICE_MODES = [
   {
-    step: 'Capa 1',
-    title: 'Concepto sin spoilers',
-    badge: 'Teoría',
+    step: 'Escribir',
+    title: 'Consultas desde cero',
+    badge: '69 retos',
     detail:
-      'Explicación con nombres genéricos (tabla_origen, columna_1) y el orden real de ejecución en PostgreSQL.',
+      'Resuelves problemas de negocio reales en un editor SQL limpio para ganar soltura y criterio propio.',
   },
   {
-    step: 'Capa 2',
-    title: '3 pistas progresivas',
-    badge: 'Guía',
+    step: 'Depurar',
+    title: 'Encontrar el error',
+    badge: '13 retos',
     detail:
-      'Nivel 1 (idea general) → Nivel 2 (cláusulas y operadores) → Nivel 3 (plantilla con huecos ???).',
+      'Partes de una consulta que ya corre, pero devuelve un dato equivocado. Aprendes a detectar fallos silenciosos como en el trabajo real.',
   },
   {
-    step: 'Capa 3',
-    title: 'Validación en PostgreSQL 16',
-    badge: 'Sandbox',
+    step: 'Completar',
+    title: 'Arranque guiado',
+    badge: '6 retos',
     detail:
-      'Tu consulta corre en el sandbox Docker aislado y compara filas, columnas, nulos y valores numéricos contra el resultado esperado.',
+      'Al entrar a un tema nuevo ves parte de la estructura ya armada para enfocarte en la lógica sin abrumarte.',
   },
 ] as const;
 
-const SEMANTIC_TRAPS = [
+const COMMON_TRAPS = [
   {
-    family: '1. Lógica Booleana y NULL',
-    example: 'Distinguir IS NULL de = NULL y evitar el colapso de NOT IN con valores nulos mediante NOT EXISTS.',
+    family: '1. Valores vacíos (NULL)',
+    example: 'Usar IS NULL en vez de = NULL y evitar que NOT IN oculte resultados cuando falta un dato.',
   },
   {
-    family: '2. Cardinalidad en Uniones',
-    example: 'Elegir LEFT JOIN frente a INNER JOIN para conservar registros sin actividad y filtrar en ON vs WHERE.',
+    family: '2. Filas que se pierden o duplican',
+    example: 'Elegir LEFT JOIN cuando necesitas conservar registros sin movimiento y no perderlos por filtrar en WHERE.',
   },
   {
-    family: '3. Agrupación y Colapso',
-    example: 'Separar filtros previos por fila (WHERE) de filtros posteriores por grupo (HAVING) sin omitir claves en GROUP BY.',
+    family: '3. Agrupar y filtrar a tiempo',
+    example: 'Separar qué se filtra fila por fila (WHERE) de lo que se filtra ya agrupado (HAVING).',
   },
   {
-    family: '4. Lógica Trivalente (3VL)',
-    example: 'Comprender COUNT(columna) frente a COUNT(*) y normalizar sumas nulas con COALESCE(SUM(...), 0).',
+    family: '4. Conteos y divisiones seguras',
+    example: 'Distinguir COUNT(columna) de COUNT(*), mostrar ceros con COALESCE y evitar dividir entre cero con NULLIF.',
   },
   {
-    family: '5. Orden y Determinismo',
-    example: 'Garantizar desempates únicos en ORDER BY y LIMIT para evitar veredictos dependientes del escaneo físico.',
+    family: '5. Orden estable',
+    example: 'Añadir un desempate claro en ORDER BY y LIMIT para que los resultados no cambien al azar.',
   },
 ] as const;
 
 const ACADEMIC_REFERENCES = [
   {
-    citation: 'Brass, S. & Goldberg, C. (2006) — Semantic errors in SQL queries: A quite complete list',
-    note: 'Taxonomía de errores lógicos en consultas válidas sintácticamente (JSS 79(5), 630–644).',
+    citation: 'Brass, S. & Goldberg, C. (2006) — Semantic errors in SQL queries',
+    note: 'Catálogo clásico de consultas que compilan bien, pero devuelven resultados equivocados.',
     url: 'https://doi.org/10.1016/j.jss.2005.06.028',
   },
   {
     citation: 'Taipalus, T. & Seppänen, V. (2020) — SQL Education (ACM TOCE)',
-    note: 'Mapeo sistemático en educación SQL; preprint abierto en Universidad de Jyväskylä.',
+    note: 'Revisión sobre qué funciona mejor al enseñar SQL paso a paso.',
     url: 'https://doi.org/10.1145/3398377',
   },
   {
-    citation: 'Taipalus, T. (2020) — The effects of database complexity on SQL query formulation',
-    note: 'Impacto de la complejidad del esquema y cláusulas en la formulación SQL (JSS 165).',
-    url: 'https://doi.org/10.1016/j.jss.2020.110576',
-  },
-  {
-    citation: 'Mitrovic, A., Martin, B. & Suraweera, P. (2007) — Intelligent Tutors for All: The Constraint-Based Approach',
-    note: 'Evaluación basada en restricciones sobre el conjunto relacional resultante, no texto.',
+    citation: 'Mitrovic, A. et al. (2007) — Constraint-Based SQL Tutors',
+    note: 'Base de la idea de evaluar el resultado de los datos en lugar de exigir una sola redacción.',
     url: 'https://doi.org/10.1109/MIS.2007.74',
   },
   {
-    citation: 'Sweller, J. (1988) — Cognitive Load During Problem Solving: Effects on Learning',
-    note: 'Teoría de Carga Cognitiva: minimizar carga extraña para maximizar aprendizaje.',
+    citation: 'Sweller, J. (1988) — Cognitive Load Theory',
+    note: 'Reducir el ruido del enunciado ayuda a concentrarse en entender cómo se relacionan las tablas.',
     url: 'https://doi.org/10.1207/s15516709cog1202_4',
   },
   {
-    citation: 'Renkl, A. (2014) — Toward an Instructionally Oriented Theory of Example-Based Learning',
-    note: 'Transición gradual de ejemplos trabajados hacia resolución autónoma.',
+    citation: 'Renkl, A. (2014) — Example-Based Learning',
+    note: 'Por qué ver ejemplos y completar consultas al inicio acelera el aprendizaje autónomo.',
     url: 'https://doi.org/10.1111/cogs.12086',
   },
   {
-    citation: 'Wilson, G. (2019) — Teaching Tech Together (Faded Scaffolding)',
-    note: 'Diseño instruccional técnico abierto basado en andamiaje decreciente.',
+    citation: 'Wilson, G. (2019) — Teaching Tech Together',
+    note: 'Guía abierta sobre explicaciones claras y ayudas que se retiran poco a poco.',
     url: 'https://teachtogether.tech/',
   },
 ] as const;
@@ -136,10 +131,10 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                 id="methodology-modal-title"
                 className="text-base sm:text-lg font-bold text-content-primary tracking-tight"
               >
-                Metodología y diseño de retos
+                Cómo funciona Qurio
               </h2>
               <p className="text-xs text-content-secondary truncate">
-                Cómo se diseñan los retos, las pistas y la evaluación en PostgreSQL.
+                Cómo practicamos SQL, cómo damos pistas y cómo comprobamos tus respuestas.
               </p>
             </div>
           </div>
@@ -156,59 +151,64 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
 
         {/* Cuerpo desplazable */}
         <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6 text-xs text-content-secondary leading-relaxed">
-          {/* Sección 1: Andamiaje Cognitivo en 3 Capas */}
+          {/* Sección 1: Cómo aprendes paso a paso */}
           <section className="flex flex-col gap-3">
             <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
               <Layers className="w-3.5 h-3.5" />
-              <span>1. Psicología Cognitiva y Andamiaje Decreciente</span>
+              <span>1. Tres formas de practicar</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {SCAFFOLDING_LAYERS.map((layer) => (
+              {PRACTICE_MODES.map((mode) => (
                 <div
-                  key={layer.step}
+                  key={mode.step}
                   className="p-3.5 rounded-xl bg-surface-dim/70 border border-border-subtle/50 flex flex-col gap-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px] font-semibold text-cyan-accent uppercase">
-                      {layer.step}
+                      {mode.step}
                     </span>
                     <Badge variant="mono" size="sm">
-                      {layer.badge}
+                      {mode.badge}
                     </Badge>
                   </div>
-                  <h3 className="text-xs font-bold text-content-primary">{layer.title}</h3>
+                  <h3 className="text-xs font-bold text-content-primary">{mode.title}</h3>
                   <p className="text-[11px] text-content-secondary leading-relaxed">
-                    {layer.detail}
+                    {mode.detail}
                   </p>
                 </div>
               ))}
             </div>
+
+            <p className="text-[11px] text-content-secondary leading-relaxed">
+              Además, cada reto trae una explicación breve sin spoilers y{' '}
+              <strong className="text-content-primary">3 pistas graduales</strong> (idea general, qué cláusulas usar y una plantilla con huecos) para que solo pidas la ayuda que necesitas.
+            </p>
           </section>
 
-          {/* Sección 2: Pipeline Técnico de Verificación */}
+          {/* Sección 2: Cómo comprobamos tus consultas */}
           <section className="flex flex-col gap-3">
             <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>2. Arquitectura Técnica de Ejecución y Evaluación Semántica</span>
+              <span>2. Cómo comprobamos tus consultas</span>
             </div>
 
             <div className="p-4 rounded-xl bg-surface-dim/70 border border-emerald/25 flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-content-primary">
                 <span className="px-2.5 py-1 rounded-md bg-surface border border-border-subtle">
-                  Editor Monaco
+                  Editor SQL
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-content-muted" />
                 <span className="px-2.5 py-1 rounded-md bg-surface border border-border-subtle">
-                  Inspección AST (SQLGlot)
+                  Revisión de seguridad
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-content-muted" />
                 <span className="px-2.5 py-1 rounded-md bg-emerald/10 border border-emerald/30 text-emerald">
-                  PostgreSQL 16 Sandbox (readonly_student + pg_temp ROLLBACK • 2,000 ms)
+                  PostgreSQL 16 aislado
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-content-muted" />
                 <span className="px-2.5 py-1 rounded-md bg-cyan-accent/10 border border-cyan-accent/30 text-cyan-accent">
-                  Comparador Semántico
+                  Comparación del resultado
                 </span>
               </div>
 
@@ -216,28 +216,28 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-content-primary">Equivalencia lógica real:</strong> distintas formas válidas de escribir un `JOIN`, alias o filtro son aceptadas si producen exactamente el conjunto esperado.
+                    <strong className="text-content-primary">Importa el resultado, no tu estilo:</strong> si usas otros alias o una forma distinta pero correcta de escribir la consulta, también cuenta como válida.
                   </span>
                 </div>
                 <div className="flex items-start gap-2">
                   <Database className="w-3.5 h-3.5 text-cyan-accent shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-content-primary">Aislamiento garantizado:</strong> tus consultas jamás tocan la base de datos de producción ni alteran el estado de otros estudiantes.
+                    <strong className="text-content-primary">Práctica segura:</strong> cada ejecución corre en un entorno de prueba aparte y se deshace al terminar, incluso cuando insertas, actualizas o creas índices.
                   </span>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Sección 3: 5 Familias de Errores Semánticos */}
+          {/* Sección 3: Errores reales que vas a dominar */}
           <section className="flex flex-col gap-3">
             <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-streak">
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>3. Trampas Semánticas Reales que Entrena el Plan de Estudios</span>
+              <span>3. Errores reales que vas a dominar</span>
             </div>
 
             <div className="flex flex-col gap-2">
-              {SEMANTIC_TRAPS.map((trap) => (
+              {COMMON_TRAPS.map((trap) => (
                 <div
                   key={trap.family}
                   className="p-2.5 px-3.5 rounded-lg bg-surface-dim/50 border border-border-subtle/40 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4"
@@ -251,10 +251,10 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
             </div>
           </section>
 
-          {/* Sección 4: Referencias Académicas Verificables */}
+          {/* Sección 4: Referencias */}
           <section className="flex flex-col gap-2.5">
             <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-content-muted">
-              4. Literatura Científica de Respaldo
+              4. Referencias que inspiran el curso
             </span>
 
             <div className="grid grid-cols-1 gap-2">
@@ -282,7 +282,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
         {/* Footer fijo */}
         <div className="px-6 py-3.5 border-t border-border-subtle/50 bg-surface-card/30 flex items-center justify-between gap-3 shrink-0">
           <span className="text-[11px] font-mono text-content-muted hidden sm:inline">
-            80 retos validados • 4 rutas (DQL + DML + DDL) • 10 tablas canónicas • 240 pistas progresivas
+            88 retos validados • 4 rutas (DQL + DML + DDL) • 10 tablas canónicas • 264 pistas progresivas
           </span>
           <Button variant="primary" size="sm" onClick={onClose} className="ml-auto">
             Entendido

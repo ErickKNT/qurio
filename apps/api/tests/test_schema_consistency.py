@@ -79,19 +79,31 @@ def test_spec_panel_exposes_all_10_tables():
 
 def test_curriculum_60_exercises_unique_sort_order_and_sync():
     """
-    Verifica que existan exactamente 80 ejercicios con sort_order contiguo 1..80,
-    sincronizados entre seed_data.py, fallbackCurriculum.ts (sin solution_query, verification_query ni setup_sql)
-    y database/supabase/02_seed_curriculum.sql (240 pistas en 3 niveles),
+    Verifica que existan exactamente 88 ejercicios con sort_order contiguo 1..88,
+    sincronizados entre seed_data.py, fallbackCurriculum.ts (sin solution_query, verification_query, setup_sql ni explain_probe_sql)
+    y database/supabase/02_seed_curriculum.sql (264 pistas en 3 niveles),
     con alineación semántica entre concept.syntax y solution_query,
+    modalidades cognitivas (write/debug/complete) válidas,
     y sin encabezados de rutas/módulos en inglés sin traducir.
     """
     from app.modules.curriculum.seed_data import SEED_EXERCISES
 
     exercises = sorted(SEED_EXERCISES.values(), key=lambda ex: ex.sort_order)
-    assert len(exercises) == 80, f"Se esperaban 80 ejercicios, encontrados: {len(exercises)}"
-    assert [ex.sort_order for ex in exercises] == list(range(1, 81)), (
-        "Los valores de sort_order deben ser contiguos y únicos del 1 al 80"
+    assert len(exercises) == 88, f"Se esperaban 88 ejercicios, encontrados: {len(exercises)}"
+    assert [ex.sort_order for ex in exercises] == list(range(1, 89)), (
+        "Los valores de sort_order deben ser contiguos y únicos del 1 al 88"
     )
+    types_seen = {ex.exercise_type for ex in exercises}
+    assert types_seen == {"write", "debug", "complete"}, f"Modalidades faltantes: {types_seen}"
+    for ex in exercises:
+        if ex.exercise_type == "debug":
+            init_body = "\n".join(
+                l for l in ex.initial_code.splitlines() if l.strip() and not l.strip().startswith("--")
+            ).strip()
+            assert init_body, f"Reto debug #{ex.sort_order} debe incluir una consulta inicial en initial_code"
+            assert re.sub(r"\s+", " ", init_body.lower()).rstrip(";") != re.sub(
+                r"\s+", " ", ex.solution_query.lower()
+            ).rstrip(";"), f"Reto debug #{ex.sort_order} no puede tener initial_code idéntico a solution_query"
 
     fallback_path = ROOT_DIR / "apps" / "web" / "src" / "lib" / "fallbackCurriculum.ts"
     fallback_text = fallback_path.read_text(encoding="utf-8")
@@ -104,6 +116,9 @@ def test_curriculum_60_exercises_unique_sort_order_and_sync():
     assert "setup_sql" not in fallback_text, (
         "BRECHA DE SEGURIDAD: fallbackCurriculum.ts no debe exponer setup_sql"
     )
+    assert "explain_probe_sql" not in fallback_text, (
+        "BRECHA DE SEGURIDAD: fallbackCurriculum.ts no debe exponer explain_probe_sql"
+    )
 
     seed_sql_path = ROOT_DIR / "database" / "supabase" / "02_seed_curriculum.sql"
     seed_sql_text = seed_sql_path.read_text(encoding="utf-8")
@@ -112,7 +127,7 @@ def test_curriculum_60_exercises_unique_sort_order_and_sync():
         r"\('(e0000000-[0-9a-f\-]+)',\s*(\d+),\s*'((?:[^']|'')*)',\s*(\d+)\)",
         hints_section,
     )
-    assert len(sql_hints) == 240, f"Se esperaban 240 pistas en 02_seed_curriculum.sql, encontradas: {len(sql_hints)}"
+    assert len(sql_hints) == 264, f"Se esperaban 264 pistas en 02_seed_curriculum.sql, encontradas: {len(sql_hints)}"
     sql_hints_map = {(ex_id, int(order)): content.replace("''", "'") for ex_id, order, content, _ in sql_hints}
 
     for ex in exercises:
