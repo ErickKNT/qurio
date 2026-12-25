@@ -18,9 +18,9 @@
   <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38BDF8?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS 3.4" />
   <img src="https://img.shields.io/badge/Docker-Sandbox-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Sandbox" />
   <img src="https://img.shields.io/badge/Backend_Pytest-126%20Tests-3B82F6?style=for-the-badge" alt="Backend Pytest 126 Tests" />
-  <img src="https://img.shields.io/badge/Frontend_Vitest-109%2F109%20Passing-22C55E?style=for-the-badge" alt="Frontend Vitest 109/109 Passing" />
+  <img src="https://img.shields.io/badge/Frontend_Vitest-118%2F118%20Passing-22C55E?style=for-the-badge" alt="Frontend Vitest 118/118 Passing" />
   <img src="https://img.shields.io/badge/E2E_Playwright-19%2F19%20Passing-10B981?style=for-the-badge" alt="E2E Playwright 19/19 Passing" />
-  <img src="https://img.shields.io/badge/Plan_de_Estudios-88%20Retos%20%2F%20264%20Pistas-6366F1?style=for-the-badge" alt="80 Retos SQL" />
+  <img src="https://img.shields.io/badge/Plan_de_Estudios-88%20Retos%20%2F%20264%20Pistas-6366F1?style=for-the-badge" alt="88 Retos y 264 Pistas" />
   <img src="https://img.shields.io/badge/Security-Hardened%20(RLS%20%2B%20CLS%20%2B%20RPC)-059669?style=for-the-badge" alt="Security Hardened" />
   <img src="https://img.shields.io/badge/License-MIT-amber?style=for-the-badge" alt="MIT License" />
 </p>
@@ -86,14 +86,14 @@ La tabla de resultados numera las filas, muestra tipos inferidos (`VARCHAR`, `IN
 
 ### Mapa curricular, guías y 88 retos
 
-El catálogo tiene 4 rutas, 16 módulos, 88 retos y 264 pistas progresivas siguiendo las reglas de [`docs/pedagogia/`](./docs/pedagogia/qurio_pedagogical_specification_ai_agent_framework.md) y [`.agents/rules/sql-pedagogy.md`](./.agents/rules/sql-pedagogy.md):
+El catálogo tiene 4 rutas, 16 módulos, 88 retos (**69** de escritura, **13** de depuración de errores semánticos y **6** de completación guiada) y 264 pistas progresivas siguiendo las reglas de [`docs/pedagogia/`](./docs/pedagogia/qurio_pedagogical_specification_ai_agent_framework.md) y [`.agents/rules/sql-pedagogy.md`](./.agents/rules/sql-pedagogy.md):
 
-1. **Fundamentos de SQL (`27` retos):** `SELECT`, `WHERE`, operadores lógicos con precedencia `(OR) + AND`, `IS NULL`, `ORDER BY`, agregaciones (`COUNT`, `COUNT(DISTINCT ...)`, `SUM`, `AVG`), `GROUP BY` y `HAVING`.
-2. **SQL relacional (`20` retos):** llaves foráneas, `INNER JOIN`, `LEFT JOIN`, `CROSS JOIN`, `SELF JOIN`, operaciones de conjunto (`UNION`, `INTERSECT`, `EXCEPT`) y `COALESCE`.
-3. **Consultas avanzadas (`16` retos):** subconsultas correlacionadas (`EXISTS` / `NOT EXISTS`), `CASE WHEN`, CTEs con `WITH` y funciones de ventana (`ROW_NUMBER`, `DENSE_RANK`, `SUM OVER`, `LAG`).
-4. **Ingeniería y manipulación de datos (`17` retos, DML y DDL):** `INSERT`, `INSERT INTO ... SELECT`, `UPSERT` (`ON CONFLICT DO UPDATE`), `UPDATE ... FROM`, `DELETE`, `RETURNING`, definición y alteración de tablas (`CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`, `CHECK`, `PK`/`FK`) e índices B-Tree, compuestos y parciales (`CREATE/DROP INDEX`), ejecutados en esquemas temporales `pg_temp` con `ROLLBACK` automático.
+1. **Fundamentos de SQL (`28` retos):** `SELECT`, `WHERE`, operadores lógicos con precedencia `(OR) + AND`, `IS NULL`, `ORDER BY`, agregaciones (`COUNT`, `COUNT(DISTINCT ...)`, `SUM`, `AVG`), `GROUP BY`, `HAVING` y reto integrador de cierre.
+2. **SQL relacional (`21` retos):** llaves foráneas, `INNER JOIN`, `LEFT JOIN`, `CROSS JOIN`, `SELF JOIN`, operaciones de conjunto (`UNION`, `INTERSECT`, `EXCEPT`), `COALESCE` y reto integrador de auditoría comercial.
+3. **Consultas avanzadas (`21` retos):** subconsultas correlacionadas (`EXISTS` / `NOT EXISTS` y trampa `NOT IN` con `NULL`), `CASE WHEN`, división segura con `NULLIF`, CTEs con `WITH`, fechas analíticas (`DATE_TRUNC` + `INTERVAL`), funciones de ventana (`ROW_NUMBER`, `DENSE_RANK`, `SUM OVER`, `LAG`, marcos `ROWS BETWEEN`) y reto integrador estratégico.
+4. **Ingeniería y manipulación de datos (`18` retos, DML y DDL):** `INSERT`, `INSERT INTO ... SELECT`, `UPSERT` (`ON CONFLICT DO UPDATE`), `UPDATE ... FROM`, `DELETE`, `RETURNING`, definición y alteración de tablas (`CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`, `CHECK`, `PK`/`FK`) e índices B-Tree, compuestos y parciales (`CREATE/DROP INDEX` con sonda interna `EXPLAIN` que muestra `Seq Scan → Index Scan`), ejecutados en esquemas temporales `pg_temp` con `ROLLBACK` automático, más reto integrador de optimización.
 
-Cada módulo cuenta con su guía (`ModuleGuideModal`) sobre el orden lógico de ejecución en PostgreSQL 16, diagramas `Entrada → Cláusula → Salida`, ejemplos sin spoilers y errores comunes. El progreso se navega desde un grid Bento 2×2 o desde `LearningRoadmapMap`, que alterna entre un árbol DAG de 16 nodos (`M13 → [M14, M15] → M16`) y un camino en 4 columnas conectado a las estaciones `#01..#80`.
+Cada módulo cuenta con su guía (`ModuleGuideModal`) sobre el orden lógico de ejecución en PostgreSQL 16, diagramas `Entrada → Cláusula → Salida`, ejemplos sin spoilers y errores comunes. El progreso se navega desde un grid Bento 2×2 o desde `LearningRoadmapMap`, que alterna entre un árbol DAG de 16 nodos (`M13 → [M14, M15] → M16`) y un camino en 4 columnas conectado a las estaciones `#01..#88`.
 
 El sistema otorga 14 medallas por hitos (`22`, `44`, `88` retos), racha (`3`, `7` días), latencia (`<5 ms`) y dominio por tema (`JOIN`, `NULL`, `CTEs`, `Window Functions`, `DML`, `DDL`, `Índices`). Tras 2 intentos fallidos se habilita la revelación de la solución oficial (`/api/v1/exercises/{id}/reveal-solution`), acreditando `0 XP` si se resuelve después de verla. En modo invitado, los 3 retos iniciales llevan el badge `Gratis` (y el resto candado `Requiere cuenta`); al avanzar se redirige a cualquier reto gratuito pendiente antes de abrir `GuestTrialCompleteModal` con el conteo real de retos y XP ganado, y el progreso se fusiona al crear cuenta o iniciar sesión.
 
@@ -231,20 +231,24 @@ Qurio/
 │   │   │   ├── core/           # Config, Auth ES256/JWKS, Rate Limit anti-spoofing, System State persistente, Supabase
 │   │   │   ├── modules/
 │   │   │   │   ├── account/    # Autogestión de cuenta (DELETE /account/me)
+│   │   │   │   ├── achievements/ # Catálogo autoritativo de 14 logros y sincronización idempotente
 │   │   │   │   ├── admin/      # API /admin/* (Live Ops, Usuarios, Analítica, Forense, Killswitches)
 │   │   │   │   ├── certificates/ # Constancias PDF/QR ReportLab, SHA-256, LinkedIn y /verify
 │   │   │   │   ├── curriculum/ # Catálogo de 88 ejercicios, 264 pistas y fallback
 │   │   │   │   ├── interviews/ # Entrevistas técnicas v2 (18 retos, rotación, quality.py AST)
-│   │   │   │   └── runner/     # Pool asyncpg, Sandbox pg_temp, Evaluador semántico + diagnóstico y Seguridad AST
+│   │   │   │   ├── profiles/   # Perfiles públicos compartibles (/u/:slug) y configuración de privacidad
+│   │   │   │   └── runner/     # Pool asyncpg, Sandbox pg_temp, sonda EXPLAIN, Evaluador semántico y Seguridad AST
 │   │   │   └── main.py         # Punto de entrada FastAPI, CORS restringido, HSTS y docs solo en DEBUG
-│   │   ├── tests/              # Suite de 126 pruebas automáticas (Pytest + Asyncio)
+│   │   ├── tests/              # Suite de pruebas automáticas (Pytest + Asyncio)
 │   │   │   ├── test_account.py # Auto-eliminación de cuenta y protección admin
+│   │   │   ├── test_achievements.py # Logros, umbrales 22/44/88 y mapeo de retos
 │   │   │   ├── test_admin.py
 │   │   │   ├── test_auth.py
 │   │   │   ├── test_certificates.py # Emisión QA, PDF %PDF-, QR SVG, LinkedIn y bypass Admin
 │   │   │   ├── test_evaluator.py
 │   │   │   ├── test_integration.py
 │   │   │   ├── test_interviews.py   # Simulacros cronometrados, esquema interview_saas y post-mortem
+│   │   │   ├── test_profiles.py     # Validación de slugs y DTO público sin PII
 │   │   │   ├── test_rate_limit.py
 │   │   │   ├── test_schema_consistency.py
 │   │   │   ├── test_security.py
@@ -275,7 +279,7 @@ Qurio/
 │       │   │   └── templates/  # DashboardLayout, WorkspaceLayout
 │       │   ├── hooks/          # useAuth, useTheme, useFocusTrap, useAppRouter, useCurriculumState, useExerciseWorkspace, useInterviewSession
 │       │   ├── lib/            # api, adminApi, interviewApi, avatar, exportResults, persistence, progress, schemaGraph, moduleGuides, sqlReference, format, routing
-│       │   ├── tests/          # 15 archivos Vitest / 109 pruebas (src/tests/ y src/lib/__tests__/)
+│       │   ├── tests/          # 16 archivos Vitest / 118 pruebas (src/tests/ y src/lib/__tests__/)
 │       │   ├── types/          # Definiciones estrictas TypeScript
 │       │   ├── App.tsx         # Orquestador modular de plantillas, rutas y modales globales
 │       │   └── index.css
@@ -296,6 +300,8 @@ Qurio/
 │       ├── 08_technical_interviews.sql # Tablas interview_sessions e interview_submissions con RLS
 │       ├── 09_operational_security_persistence.sql # Estado operativo y logs de auditoría AST (solo service_role)
 │       ├── 10_interview_v2_rotation.sql # Columna challenge_ids JSONB para rotación de entrevistas v2
+│       ├── 11_public_profiles.sql # Perfiles públicos compartibles (/u/:slug)
+│       ├── 12_exercise_types.sql # Columna exercise_type (write / debug / complete)
 │       ├── rollback_security_hardening.sql
 │       └── diagnose_privileges.sql
 │
@@ -448,19 +454,21 @@ pytest tests/ -v
 ```
 
 ```text
+tests/test_achievements.py ......... Logros autoritativos, umbrales 22/44/88 y retos nuevos 81..88
 tests/test_admin.py ................ RBAC Admin, Live Ops, Forense, Usuarios, Moderación y Killswitches
 tests/test_auth.py ................. JWT ES256, expiración, audiencias e invitados
 tests/test_certificates.py ......... Emisión QA Admin, PDF %PDF-, QR SVG, LinkedIn y bypass de solución
 tests/test_evaluator.py ............ Comparador semántico, multiconjuntos, NULLs y orden
 tests/test_integration.py .......... Endpoints REST, Sandbox Docker y reveal-solution (0 XP)
 tests/test_interviews.py ........... Simulacros cronometrados, esquema interview_saas y post-mortem
+tests/test_profiles.py ............. Slugs, privacidad y perfil público compartible
 tests/test_rate_limit.py ........... Límites por Token Bucket (invitado vs autenticado)
 tests/test_schema_consistency.py ... 88 retos, 264 pistas, paridad concept/solution, SQL en sandbox y anti-spoilers
 tests/test_security.py ............. Sanitización AST contextual (SQLGlot) para read_only, dml y ddl
 tests/test_supabase_migration.py ... Privilegios, CLS, concurrencia y RPC autoritativa
 ```
 
-**Frontend (Vitest, 89 pruebas en 12 archivos) y build de producción:**
+**Frontend (Vitest, 118 pruebas en 16 archivos) y build de producción:**
 ```bash
 cd apps/web
 npm test
@@ -473,15 +481,19 @@ npm run build
  ✓ src/lib/__tests__/progress.test.ts (12 tests)
  ✓ src/lib/__tests__/supabase.test.ts (4 tests)
  ✓ src/lib/__tests__/persistence.test.ts (10 tests)
- ✓ src/lib/__tests__/achievements.test.ts (6 tests)
+ ✓ src/lib/__tests__/achievements.test.ts (8 tests)
  ✓ src/tests/sqlCompleter.test.ts (6 tests)
  ✓ src/tests/skeleton.test.tsx (3 tests)
+ ✓ src/tests/workspaceUx.test.tsx (6 tests)
+ ✓ src/tests/productTour.test.tsx (6 tests)
+ ✓ src/tests/phase26Ux.test.tsx (7 tests)
  ✓ src/tests/pedagogy.test.ts (6 tests)
- ✓ src/tests/interviews.test.tsx (5 tests)
+ ✓ src/tests/interviews.test.tsx (6 tests)
  ✓ src/tests/admin.test.ts (5 tests)
- ✓ src/tests/uxUpgrade.test.tsx (22 tests)
+ ✓ src/tests/uxUpgrade.test.tsx (26 tests)
+ ✓ src/components/molecules/AchievementToast/__tests__/AchievementToast.test.tsx (3 tests)
 
- Test Files  12 passed (12) | Tests  89 passed (89)
+ Test Files  16 passed (16) | Tests  118 passed (118)
 ```
 
 **E2E en navegador real (Playwright, 19 comprobaciones):**
