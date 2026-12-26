@@ -6,19 +6,19 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
 
 ## 1. Estado Actual del Proyecto
 
-* **Fase Actual:** **Fase 27 — Entrevistas Técnicas SQL v2 fusionada en `main`**  
-* **Próxima Fase:** **Fase 5 (Final) — Landing Pública/SEO, Analítica de Embudo y Monetización (Stripe)** (opcional antes: módulo `EXPLAIN ANALYZE` con dataset grande)  
-* **Rama Git Activa:** `main` (con `feat/phase-27-technical-interviews-v2` fusionada y sincronizada)  
+* **Fase Actual:** **Remediación P0 de Seguridad y Estabilidad (`fix/p0-security-hardening`) fusionada en `main`**  
+* **Próxima Fase:** **Remediación P1 (Anti-cheat en servidor, privacidad pública, observabilidad, índices DB y concurrencia Frontend)**  
+* **Rama Git Activa:** `main` (con `fix/p0-security-hardening` fusionada y sincronizada)  
 * **Estado Operativo Real de Infraestructura (Verificación Forense y Ejecutable):**
   * Contenedor Docker Sandbox (`qurio-postgres-sandbox` en `localhost:5433`): Activo y saludable (`healthy`) con esquemas `public` (10 tablas) e `interview_saas` (6 tablas).
-  * API FastAPI (`apps/api`): **100% Verificado en vivo** — `test_interviews.py`, `test_security.py` y `test_evaluator.py` **52/52 aprobadas** (`4.65s`, incluyendo las 18 soluciones en `interview_saas`).
-  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **109 pruebas en Vitest** (`15` archivos, `109/109 passed`), y build de producción `dist/` limpio (**2,325 módulos, 0 errores TypeScript**).
+  * API FastAPI (`apps/api`): **100% Verificado en vivo** — suite completa de **13 archivos / 155 pruebas Pytest aprobadas (`0` fallidas, `0` errores, `0` omitidas)** contra PostgreSQL 16 real.
+  * Frontend React 18 + Vite (`apps/web`): **100% Verificado** — `typecheck` (`tsc --noEmit`) limpio, suite de **118 pruebas en Vitest** (`16` archivos, `118/118 passed`), y build de producción `dist/` limpio (**2,330 módulos, 0 errores TypeScript**).
   * E2E en Navegador Real (`apps/web/e2e/pilot_e2e_suite.mjs`): **19 de 19 comprobaciones pasadas (0 fallidas)** en Google Chrome headless (última corrida registrada en Entrada 70).
   * **Despliegue en Vivo (Producción / Piloto):**
     * Frontend (`apps/web`): `https://qurio-kohl.vercel.app` (Vercel).
-    * API (`apps/api`): `https://qurio-api-production.up.railway.app` (Railway `US East`, conectado a Supabase y Sandbox).
+    * API (`apps/api`): `https://qurio-api-production.up.railway.app` (Railway `US East`, conectado a Supabase y Sandbox; variable `PUBLIC_APP_URL=https://qurio-kohl.vercel.app` configurada).
     * Sandbox SQL (`database/sandbox`): servicio privado en Railway `US East` (`*.railway.internal:5432`, sin exposición pública).
-  * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql`, `09_operational_security_persistence.sql` y `10_interview_v2_rotation.sql` aplicadas y confirmadas.
+  * Supabase Cloud: Migraciones `07_avatar_storage.sql`, `08_technical_interviews.sql`, `09_operational_security_persistence.sql`, `10_interview_v2_rotation.sql`, `12_exercise_types.sql` y `13_p0_security_hardening.sql` aplicadas y confirmadas.
 
 ---
 
@@ -2381,3 +2381,25 @@ Este documento registra cronológicamente las fases, decisiones arquitectónicas
   * Supabase Cloud: `12_exercise_types.sql`, `02_seed_curriculum.sql` y `sync_supabase_curriculum.py` ejecutados (16 módulos, 88 ejercicios, 264 pistas y 14 logros sincronizados).
   * Backend `test_achievements.py`: **10/10 pasaron**. Frontend `vitest`: **16/16 archivos — 118/118 tests pasaron**. Frontend build: `tsc && vite build` limpio en **7.63s**.
   * Grafo `graphify-out/` actualizado (`python -m graphify update .`: 2,679 nodos, 6,424 aristas, 168 comunidades).
+
+---
+
+### Entrada 87: Auditoría Técnica Integral y Remediación de Seguridad/Estabilidad P0 (`fix/p0-security-hardening`)
+
+* **Fecha:** 25 de Diciembre de 2026
+* **Rama de Trabajo:** `fix/p0-security-hardening` → fusionada en `main`
+* **Hallazgos P0 Remediados (9/9):**
+  1. **`SEC-01` (DoS OOM / Event-loop):** `max_length=16000` en SQL, cursor incremental en `asyncpg` (`4 KB`/celda, `2 MB`/total, `1,000` filas incluyendo `RETURNING`) y validación AST fuera del event loop (`asyncio.to_thread`).
+  2. **`SEC-02` (Inyección PostgREST):** Validación regex estricta (`_VERIFICATION_CODE_RE`, `_TRACK_ID_RE`, `_EXERCISE_ID_RE`) y migración de f-strings a `params={}` en `certificates/service.py` y `curriculum/repository.py`.
+  3. **`SEC-03` (Bypasses AST / Sandbox):** Bloqueo de `pg_sleep_for`/`pg_sleep_until`, prefijos peligrosos, keys internas de SQLGlot (`currentversion`, `currentdatabase`, `currentuser`, `sessionuser`), `generate_series` solo con literales enteros + cota cartesiana, `exp.Alter` fail-closed, `strip_sql_comments` con anidados/dollar-quote/`E'...'`, aislamiento por contexto `public` vs `interview_saas` y bloqueo de `pg_catalog`/`information_schema`.
+  4. **`SEC-04` (JWKS Cache-busting):** `decode_jwt_token_async` vía `asyncio.to_thread`, `timeout=5.0`, caché de `kid` y cooldown de 30s bajo lock en `core/auth.py`.
+  5. **`SEC-05` (Certificados PDF/QR):** `PUBLIC_APP_URL` canónica desde servidor (ignora `Origin` y `verify_base_url`), códigos con 64 bits de entropía (`secrets.token_hex(8)`), ReportLab en `asyncio.to_thread` con semáforo (`4`) y rate limit (`30/min`), headers `CSP: default-src 'none'; sandbox`, `nosniff` y `Cache-Control: public, max-age=3600, immutable` en `/qr.svg`.
+  6. **`SEC-06` (Entrevistas):** Killswitch de mantenimiento (`503`), `check_rate_limit` (`429`), `get_client_ip` y `concurrency_semaphore` (`503`) en `/interviews/sessions/{id}/run` y `/submit`.
+  7. **`DB-01` & `DB-02` (Migración `13_p0_security_hardening.sql`):** `public.handle_new_user()` con `SECURITY DEFINER SET search_path = ''`, sanitización y manejo determinista de colisiones; `REVOKE ALL FROM PUBLIC, anon, authenticated` (incluyendo `TRUNCATE`) y `GRANT SELECT` mínimo en `user_certificates`, `interview_sessions`, `interview_submissions`, `system_operational_state`, `security_audit_logs` y secuencia `security_audit_logs_id_seq`. Aplicada en Supabase Cloud.
+  8. **`CI-01` (GitHub Actions):** `.github/workflows/ci.yml` actualizado a `pytest apps/api/tests/ -v` (13 archivos / 155 pruebas), fallo explícito si falta sandbox con `CI=true` en `test_interviews.py`, y `npm audit --omit=dev --audit-level=high` bloqueante.
+* **Verificación Ejecutada:**
+  * Backend completo: **155/155 pruebas aprobadas (`0` fallidas, `0` errores, `0` omitidas)** en 13 archivos contra Docker PostgreSQL 16 (`83.48s`).
+  * Frontend: `typecheck` limpio, **118/118 Vitest** (16 archivos), `vite build` limpio (`2,330` módulos).
+  * Re-auditoría post-P0: puntuación global de madurez **`5.65 / 10` → `6.70 / 10` (`+1.05`)**.
+  * Pendientes para fases siguientes: **P1** (`SEC-07`, `SEC-08`, `DB-03`, `DB-04`, `OPS-01`, `FE-01`, `FE-02`, `EVAL-01`, `BACK-02`, `SEC-09`, `SEC-10`, `FE-03`) y **P2/P3**.
+
