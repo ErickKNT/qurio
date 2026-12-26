@@ -56,16 +56,8 @@ jobs:
       - name: Install backend dependencies
         run: pip install -r apps/api/requirements.txt
 
-      - name: Run pytest suite
-        run: >-
-          pytest apps/api/tests/test_security.py
-          apps/api/tests/test_auth.py
-          apps/api/tests/test_evaluator.py
-          apps/api/tests/test_admin.py
-          apps/api/tests/test_schema_consistency.py
-          apps/api/tests/test_integration.py
-          apps/api/tests/test_interviews.py
-          -v
+      - name: Run full pytest suite (all 13 files)
+        run: pytest apps/api/tests/ -v
 
   frontend:
     name: Frontend (React + TypeScript + Vitest)
@@ -98,6 +90,5 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Audit dependencies (informational)
-        continue-on-error: true
-        run: npm audit --audit-level=high
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high

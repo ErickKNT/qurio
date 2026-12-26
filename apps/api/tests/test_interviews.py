@@ -48,6 +48,9 @@ async def test_interview_saas_isolation_and_18_solutions_in_sandbox():
     try:
         await sandbox_runner.initialize()
     except Exception as exc:
+        import os
+        if os.getenv("CI", "").lower() == "true":
+            pytest.fail(f"Sandbox PostgreSQL requerido en CI no está disponible: {exc}")
         pytest.skip(f"Sandbox PostgreSQL no disponible en localhost:5433 ({exc})")
 
     # Aislamiento: 'clientes' pertenece a public.*, no debe verse desde interview_saas
