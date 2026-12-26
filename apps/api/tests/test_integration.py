@@ -589,5 +589,54 @@ async def test_ephemeral_pg_temp_dml_and_ddl_isolation_leaves_public_intact():
     assert check_public.rows == [[5]]
 
 
+@pytest.mark.asyncio
+async def test_sec01_byte_limits_cell_response_and_string_agg_allowed(client: AsyncClient):
+    """
+    SEC-01: Verifica en PostgreSQL 16 real que:
+    - Una consulta > 16 KB se rechaza con 422.
+    - Una sola celda > 4 KB se rechaza con error controlado.
+    - Una respuesta acumulada > 2 MB se rechaza con error controlado.
+    - string_agg() legítimo sigue funcionando.
+    """
+    # 1. SQL > 16 KB -> 422
+    res_big_sql = await client.post(
+        "/api/v1/playground/execute",
+        json={"query": "SELECT '" + ("x" * 16500) + "';"},
+    )
+    assert res_big_sql.status_code == 422
+
+    # 2. Una sola celda > 4 KB
+    res_big_cell = await client.post(
+        "/api/v1/playground/execute",
+        json={"query": "SELECT repeat('A', 5000) AS big_cell;"},
+    )
+    assert res_big_cell.status_code == 200
+    data_cell = res_big_cell.json()
+    assert data_cell["status"] == "ERROR"
+    assert "4 KB" in data_cell["error"]
+
+    # 3. Respuesta total > 2 MB (800 filas * 3000 bytes = 2.4 MB)
+    res_big_total = await client.post(
+        "/api/v1/playground/execute",
+        json={"query": "SELECT repeat('B', 3000) AS chunk FROM generate_series(1, 800);"},
+    )
+    assert res_big_total.status_code == 200
+    data_total = res_big_total.json()
+    assert data_total["status"] == "ERROR"
+    assert "2 MB" in data_total["error"]
+
+    # 4. string_agg legítimo sigue funcionando
+    res_agg = await client.post(
+        "/api/v1/playground/execute",
+        json={"query": "SELECT string_agg(nombre_categoria, ', ' ORDER BY nombre_categoria) AS cats FROM categorias;"},
+    )
+    assert res_agg.status_code == 200
+    assert res_agg.json()["status"] == "SUCCESS", res_agg.json().get("error")
+    assert res_agg.json()["row_count"] == 1
+    assert "Almacenamiento" in res_agg.json()["rows"][0][0]
+    
+
+
+
 
 
