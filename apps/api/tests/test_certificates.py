@@ -82,28 +82,44 @@ def test_admin_can_issue_verify_and_download_pdf_and_linkedin_certificate():
         data = res_issue.json()
         code = data["verification_code"]
         assert code.startswith("QURIO-QA-")
+        assert len(code.split("-")[-1]) == 16  # 64 bits de entropía criptográfica
         assert data["is_qa_preview"] is True
-        assert data["verify_url"] == f"https://qurio.dev/verify/{code}"
+        # SEC-05: ignora verify_base_url externo y usa PUBLIC_APP_URL del servidor
+        assert data["verify_url"] == f"http://localhost:5173/verify/{code}"
         assert data["linkedin_url"].startswith("https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME")
         assert len(data["sha256_hash"]) == 64
         assert data["modules_count"] == 4
         assert len(data["validated_skills"]) >= 5
 
-        # Verificación pública sin autenticación
-        res_verify = client.get(f"/api/v1/certificates/{code}")
+        # Verificación pública sin autenticación (ignorando Origin manipulado)
+        res_verify = client.get(
+            f"/api/v1/certificates/{code}",
+            headers={"Origin": "https://evil.example"},
+        )
         assert res_verify.status_code == 200
         assert res_verify.json()["recipient_name"] == "Erick Bonilla"
+        assert res_verify.json()["verify_url"] == f"http://localhost:5173/verify/{code}"
 
         # Descarga PDF vectorial real
-        res_pdf = client.get(f"/api/v1/certificates/{code}/pdf")
+        res_pdf = client.get(
+            f"/api/v1/certificates/{code}/pdf",
+            headers={"Origin": "https://evil.example"},
+        )
         assert res_pdf.status_code == 200
         assert res_pdf.headers["content-type"] == "application/pdf"
+        assert res_pdf.headers["x-content-type-options"] == "nosniff"
         assert res_pdf.content.startswith(b"%PDF-")
 
-        # QR SVG vectorial público
-        res_qr = client.get(f"/api/v1/certificates/{code}/qr.svg")
+        # QR SVG vectorial público con CSP, nosniff y Cache-Control seguro
+        res_qr = client.get(
+            f"/api/v1/certificates/{code}/qr.svg",
+            headers={"Origin": "https://evil.example"},
+        )
         assert res_qr.status_code == 200
         assert res_qr.headers["content-type"].startswith("image/svg+xml")
+        assert res_qr.headers["content-security-policy"] == "default-src 'none'; sandbox"
+        assert res_qr.headers["x-content-type-options"] == "nosniff"
+        assert "immutable" in res_qr.headers["cache-control"]
         assert b"<svg" in res_qr.content
     finally:
         app.dependency_overrides.clear()
@@ -181,6 +197,40 @@ def test_sec02_postgrest_injection_blocked_in_certificates_and_curriculum(monkey
         assert mock_get.call_count == 1
         called_url = mock_get.call_args.args[0]
         called_params = mock_get.call_args.kwargs.get("params")
+        assert called_url.endswith("/rest/v1/exercises")
         assert "?" not in called_url
         assert called_params["id"] == "eq.e0000000-0000-0000-0000-000000000001"
+
+
+def test_sec05_qr_rate_limit_enforced(monkeypatch):
+    """SEC-05: Exceder CERTIFICATE_RATE_LIMIT_PER_MINUTE en /qr.svg retorna HTTP 429."""
+    from app.core.config import settings
+    from app.core.rate_limit import rate_limiter
+
+    _LOCAL_CERT_BY_KEY.clear()
+    _LOCAL_CERT_BY_CODE.clear()
+    rate_limiter._history.clear()
+    monkeypatch.setattr(settings, "CERTIFICATE_RATE_LIMIT_PER_MINUTE", 2)
+    app.dependency_overrides[get_required_current_user] = _admin_user
+    try:
+        client = TestClient(app)
+        with patch("app.modules.certificates.service._get_user_passed_exercise_ids", return_value=set()):
+            res_issue = client.post(
+                "/api/v1/certificates/issue",
+                json={
+                    "track_id": "sql-foundations",
+                    "track_title": "1. Fundamentos de SQL",
+                    "total_exercises": 24,
+                    "qa_preview": True,
+                },
+            )
+        code = res_issue.json()["verification_code"]
+        assert client.get(f"/api/v1/certificates/{code}/qr.svg").status_code == 200
+        assert client.get(f"/api/v1/certificates/{code}/qr.svg").status_code == 200
+        res_429 = client.get(f"/api/v1/certificates/{code}/qr.svg")
+        assert res_429.status_code == 429
+        assert "retry-after" in res_429.headers
+    finally:
+        rate_limiter._history.clear()
+        app.dependency_overrides.clear()
 

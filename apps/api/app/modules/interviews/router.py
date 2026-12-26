@@ -1,7 +1,10 @@
+import asyncio
 from typing import List
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.core.auth import AuthenticatedUser, get_required_current_user
+from app.core.rate_limit import check_rate_limit, concurrency_semaphore, get_client_ip
+from app.core.system_state import system_state
 from app.modules.interviews.schemas import (
     InterviewQueryRequest,
     InterviewRunResponse,
@@ -22,6 +25,27 @@ from app.modules.interviews.service import (
 )
 
 router = APIRouter(prefix="/interviews", tags=["Entrevistas Técnicas"])
+
+
+async def _guard_interview_sandbox_execution(request: Request, user: AuthenticatedUser) -> str:
+    """Aplica killswitch de mantenimiento, rate limit e IP segura antes de ejecutar SQL de entrevistas."""
+    if system_state.is_maintenance_mode:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="El sandbox SQL se encuentra temporalmente en mantenimiento. Intenta nuevamente en unos minutos.",
+        )
+    await check_rate_limit(request, user)
+    return get_client_ip(request)
+
+
+async def _acquire_sandbox_slot() -> None:
+    try:
+        await asyncio.wait_for(concurrency_semaphore.acquire(), timeout=5.0)
+    except asyncio.TimeoutError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="El sandbox SQL está saturado temporalmente. Intenta nuevamente en unos segundos.",
+        )
 
 
 @router.get("/templates", response_model=List[InterviewTemplateSummary])
@@ -66,8 +90,12 @@ async def run_interview_query(
     user: AuthenticatedUser = Depends(get_required_current_user),
 ):
     """Ejecuta una consulta de prueba en modo READ_ONLY sobre el esquema interview_saas."""
-    client_ip = request.client.host if request.client else "unknown"
-    return await run_session_query(user.id, session_id, payload.challenge_id, payload.sql, client_ip)
+    client_ip = await _guard_interview_sandbox_execution(request, user)
+    await _acquire_sandbox_slot()
+    try:
+        return await run_session_query(user.id, session_id, payload.challenge_id, payload.sql, client_ip)
+    finally:
+        concurrency_semaphore.release()
 
 
 @router.post("/sessions/{session_id}/submit", response_model=InterviewSubmitResponse)
@@ -78,8 +106,12 @@ async def submit_interview_challenge(
     user: AuthenticatedUser = Depends(get_required_current_user),
 ):
     """Evalúa semánticamente un reto de la entrevista y auto-cierra al aprobar los 3."""
-    client_ip = request.client.host if request.client else "unknown"
-    return await submit_session_challenge(user.id, session_id, payload.challenge_id, payload.sql, client_ip)
+    client_ip = await _guard_interview_sandbox_execution(request, user)
+    await _acquire_sandbox_slot()
+    try:
+        return await submit_session_challenge(user.id, session_id, payload.challenge_id, payload.sql, client_ip)
+    finally:
+        concurrency_semaphore.release()
 
 
 @router.post("/sessions/{session_id}/finish", response_model=InterviewSessionDetail)
