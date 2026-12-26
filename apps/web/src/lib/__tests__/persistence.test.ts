@@ -1,4 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.mock('../supabase', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../supabase')>();
+  return {
+    ...actual,
+    isSupabaseConfigured: true,
+  };
+});
+
 import { supabase } from '../supabase';
 import {
   persistence,
