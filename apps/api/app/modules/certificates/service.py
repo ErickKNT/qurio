@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 import hashlib
 import logging
+import re
+import secrets
 from typing import Dict, List, Optional, Set
 from urllib.parse import quote_plus
 import uuid
@@ -14,6 +16,10 @@ from app.modules.curriculum.seed_data import SEED_EXERCISES
 from app.modules.certificates.schemas import CertificateDTO, CertificateIssueRequest
 
 logger = logging.getLogger(__name__)
+
+# Validadores estrictos contra inyección de parámetros PostgREST
+_VERIFICATION_CODE_RE = re.compile(r"^QURIO-(?:QA-)?\d{4}-[A-F0-9]{6,32}$")
+_TRACK_ID_RE = re.compile(r"^[a-z0-9-]{1,64}$")
 
 # Respaldo en memoria para entornos locales sin Supabase Cloud o sin migración 05 ejecutada
 _LOCAL_CERT_BY_KEY: Dict[str, dict] = {}
@@ -34,11 +40,17 @@ def build_linkedin_add_url(cert_name: str, issued_at: datetime, verify_url: str,
     )
 
 
+def get_public_app_url() -> str:
+    """Retorna la URL pública canónica configurada en servidor (nunca desde Origin o body)."""
+    return settings.PUBLIC_APP_URL.rstrip("/")
+
+
 def _generate_verification_code(user_id: str, track_id: str, is_qa_preview: bool) -> str:
+    """Genera un código de verificación con 64 bits de entropía criptográfica."""
     prefix = "QURIO-QA" if is_qa_preview else "QURIO"
     year = datetime.now(timezone.utc).year
-    digest = hashlib.sha256(f"{user_id}:{track_id}:{is_qa_preview}".encode("utf-8")).hexdigest()[:6].upper()
-    return f"{prefix}-{year}-{digest}"
+    random_hex = secrets.token_hex(8).upper()
+    return f"{prefix}-{year}-{random_hex}"
 
 
 _TRACK_MODULES_COUNT: Dict[str, int] = {
@@ -180,13 +192,15 @@ async def _get_user_passed_exercise_ids(user_id: str) -> Set[str]:
     if not settings.SUPABASE_URL or not settings.SUPABASE_SERVICE_ROLE_KEY:
         return set()
 
-    url = (
-        f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/exercise_attempts"
-        f"?user_id=eq.{user_id}&status=eq.PASSED&select=exercise_id"
-    )
+    url = f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/exercise_attempts"
+    params = {
+        "user_id": f"eq.{user_id}",
+        "status": "eq.PASSED",
+        "select": "exercise_id",
+    }
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
-            res = await client.get(url, headers=_supabase_headers())
+            res = await client.get(url, params=params, headers=_supabase_headers())
             if res.status_code == 200:
                 rows = res.json()
                 return {r["exercise_id"] for r in rows if r.get("exercise_id")}
@@ -226,17 +240,23 @@ async def issue_certificate_for_user(
     recipient = (payload.recipient_name or "").strip() or (
         user.email.split("@")[0] if user.email else "Estudiante Qurio"
     )
-    base_url = (payload.verify_base_url or default_base_url).rstrip("/")
+    # Ignora payload.verify_base_url y default_base_url externos: usa estrictamente PUBLIC_APP_URL del servidor
+    base_url = get_public_app_url()
     cert_key = f"{user.id}:{payload.track_id}"
     code = _generate_verification_code(user.id, payload.track_id, payload.qa_preview)
 
     # 1. Intentar leer/emitir de forma idempotente en Supabase Cloud
-    if settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY:
+    if settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY and _TRACK_ID_RE.match(payload.track_id):
         rest_url = f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/user_certificates"
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 existing_res = await client.get(
-                    f"{rest_url}?user_id=eq.{user.id}&track_id=eq.{payload.track_id}&select=*",
+                    rest_url,
+                    params={
+                        "user_id": f"eq.{user.id}",
+                        "track_id": f"eq.{payload.track_id}",
+                        "select": "*",
+                    },
                     headers=_supabase_headers(),
                 )
                 if existing_res.status_code == 200 and existing_res.json():
@@ -250,7 +270,8 @@ async def issue_certificate_for_user(
                         }
                         try:
                             patch_res = await client.patch(
-                                f"{rest_url}?id=eq.{row['id']}",
+                                rest_url,
+                                params={"id": f"eq.{row['id']}"},
                                 json=patch_body,
                                 headers={**_supabase_headers(), "Prefer": "return=representation"},
                             )
@@ -311,45 +332,53 @@ async def issue_certificate_for_user(
 
 async def list_user_certificates(
     user_id: str,
-    default_base_url: str = "http://localhost:5173",
+    default_base_url: Optional[str] = None,
 ) -> List[CertificateDTO]:
+    canonical_base = get_public_app_url()
     if settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY:
-        rest_url = (
-            f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/user_certificates"
-            f"?user_id=eq.{user_id}&order=issued_at.desc&select=*"
-        )
+        rest_url = f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/user_certificates"
+        params = {
+            "user_id": f"eq.{user_id}",
+            "order": "issued_at.desc",
+            "select": "*",
+        }
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                res = await client.get(rest_url, headers=_supabase_headers())
+                res = await client.get(rest_url, params=params, headers=_supabase_headers())
                 if res.status_code == 200:
-                    return [_row_to_dto(r, default_base_url) for r in res.json()]
+                    return [_row_to_dto(r, canonical_base) for r in res.json()]
         except Exception as e:
             logger.warning(f"No se pudo listar user_certificates en Supabase: {e}")
 
     local_rows = [r for r in _LOCAL_CERT_BY_KEY.values() if r["user_id"] == user_id]
-    return [_row_to_dto(r, default_base_url) for r in local_rows]
+    return [_row_to_dto(r, canonical_base) for r in local_rows]
 
 
 async def get_certificate_by_code(
     verification_code: str,
-    default_base_url: str = "http://localhost:5173",
+    default_base_url: Optional[str] = None,
 ) -> Optional[CertificateDTO]:
-    clean_code = verification_code.strip()
+    clean_code = verification_code.strip().upper()
+    if not _VERIFICATION_CODE_RE.match(clean_code):
+        return None
+
+    canonical_base = get_public_app_url()
     if clean_code in _LOCAL_CERT_BY_CODE:
-        return _row_to_dto(_LOCAL_CERT_BY_CODE[clean_code], default_base_url)
+        return _row_to_dto(_LOCAL_CERT_BY_CODE[clean_code], canonical_base)
 
     if settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY:
-        rest_url = (
-            f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/user_certificates"
-            f"?verification_code=eq.{clean_code}&select=*"
-        )
+        rest_url = f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/user_certificates"
+        params = {
+            "verification_code": f"eq.{clean_code}",
+            "select": "*",
+        }
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                res = await client.get(rest_url, headers=_supabase_headers())
+                res = await client.get(rest_url, params=params, headers=_supabase_headers())
                 if res.status_code == 200 and res.json():
                     row = res.json()[0]
                     _LOCAL_CERT_BY_CODE[clean_code] = row
-                    return _row_to_dto(row, default_base_url)
+                    return _row_to_dto(row, canonical_base)
         except Exception as e:
             logger.warning(f"No se pudo verificar código '{clean_code}' en Supabase: {e}")
 

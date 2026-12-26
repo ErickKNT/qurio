@@ -353,3 +353,116 @@ def test_strip_sql_comments_preserves_string_literals():
     assert "'nota /* ok */'" in cleaned
     assert "'it''s -- fine'" in cleaned
     assert "comentario real" not in cleaned
+
+
+def test_sec01_sql_length_limit_enforced():
+    """SEC-01: Rechaza consultas SQL que exceden MAX_SQL_LENGTH (16 KB)."""
+    oversized = "SELECT '" + ("a" * 16500) + "';"
+    is_safe, error = validate_sql_security(oversized)
+    assert is_safe is False
+    assert "tamaño máximo" in error
+
+
+def test_sec03_block_pg_sleep_variants_and_prefixes():
+    """SEC-03: Bloquea variantes de pg_sleep, large objects, advisory locks y reconocimiento."""
+    for q in [
+        "SELECT pg_sleep_for('5 seconds');",
+        "SELECT pg_sleep_until(now() + interval '5 seconds');",
+        "SELECT lo_from_bytea(0, '\\x0102'::bytea);",
+        "SELECT lo_creat(-1);",
+        "SELECT pg_try_advisory_lock_shared(123);",
+        "SELECT pg_advisory_unlock_all();",
+        "SELECT query_to_xml_and_xmlschema('SELECT 1', true, false, '');",
+        "SELECT table_to_xml_and_xmlschema('clientes', true, false, '');",
+        "SELECT xpath('/a', '<a>1</a>'::xml);",
+        "SELECT pg_backend_pid();",
+        "SELECT version();",
+        "SELECT current_database();",
+        "SELECT pg_get_functiondef(1234);",
+    ]:
+        is_safe, error = validate_sql_security(q)
+        assert is_safe is False, f"Se debió bloquear: {q}"
+        assert error != ""
+
+
+def test_sec03_generate_series_blocks_non_literal_and_cartesian():
+    """SEC-03: generate_series solo acepta límites enteros literales y acota producto cartesiano."""
+    blocked_queries = [
+        "SELECT * FROM generate_series(1, 10000 * 1000);",
+        "SELECT * FROM generate_series(1, 1000000::int);",
+        "SELECT * FROM generate_series(1, (SELECT 100000));",
+        "SELECT * FROM generate_series(1, 500) a CROSS JOIN generate_series(1, 500) b;",
+    ]
+    for q in blocked_queries:
+        is_safe, error = validate_sql_security(q)
+        assert is_safe is False, f"Se debió bloquear: {q}"
+        assert "generate_series" in error
+
+    ok, err = validate_sql_security(
+        "SELECT * FROM generate_series(1, 10) a CROSS JOIN generate_series(1, 5) b;"
+    )
+    assert ok is True, err
+
+
+def test_sec03_strip_sql_comments_nested_dollar_quote_and_escape():
+    """SEC-03: Maneja comentarios /* /* */ */ anidados, $$...$$ y cadenas E'...'."""
+    from app.modules.runner.security import strip_sql_comments
+
+    nested = "SELECT 1 /* outer /* inner */ still comment */ FROM productos;"
+    cleaned_nested = strip_sql_comments(nested)
+    assert "still comment" not in cleaned_nested
+    assert "FROM productos;" in cleaned_nested
+
+    dollar = "SELECT $$texto -- no comentario /* tampoco */$$ FROM productos;"
+    cleaned_dollar = strip_sql_comments(dollar)
+    assert "no comentario" in cleaned_dollar
+    assert "tampoco" in cleaned_dollar
+
+    escaped = r"SELECT E'hola \' -- no comentario' FROM productos;"
+    cleaned_escaped = strip_sql_comments(escaped)
+    assert "no comentario" in cleaned_escaped
+
+
+def test_sec03_schema_context_isolation_and_system_schemas():
+    """SEC-03: Aísla public vs interview_saas por contexto y bloquea pg_catalog/information_schema."""
+    # En contexto public (Playground/ejercicios), interview_saas está bloqueado
+    ok_pub_leak, _ = validate_sql_security(
+        "SELECT * FROM interview_saas.cuentas;", target_schema="public"
+    )
+    assert ok_pub_leak is False
+
+    # En contexto interview_saas, interview_saas está permitido y public está bloqueado
+    ok_int_self, err_int_self = validate_sql_security(
+        "SELECT * FROM interview_saas.cuentas;", target_schema="interview_saas"
+    )
+    assert ok_int_self is True, err_int_self
+
+    ok_int_leak, _ = validate_sql_security(
+        "SELECT * FROM public.clientes;", target_schema="interview_saas"
+    )
+    assert ok_int_leak is False
+
+    # Esquemas internos bloqueados siempre
+    for q in [
+        "SELECT * FROM information_schema.tables;",
+        "SELECT * FROM pg_catalog.pg_class;",
+    ]:
+        ok_sys, _ = validate_sql_security(q)
+        assert ok_sys is False, f"Se debió bloquear: {q}"
+
+
+def test_sec03_ddl_alter_without_kind_fails_closed():
+    """SEC-03: ALTER TABLE/INDEX válidos siguen funcionando; tipos DDL no permitidos fallan cerrados."""
+    ok_tbl, err_tbl = validate_sql_security(
+        "ALTER TABLE productos ADD COLUMN nota TEXT;", mode="ddl"
+    )
+    assert ok_tbl is True, err_tbl
+
+    ok_idx, err_idx = validate_sql_security(
+        "CREATE INDEX idx_productos_precio ON productos (precio);", mode="ddl"
+    )
+    assert ok_idx is True, err_idx
+
+    ok_sys, _ = validate_sql_security("ALTER SYSTEM SET work_mem = '64MB';", mode="ddl")
+    assert ok_sys is False
+

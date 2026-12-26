@@ -1,3 +1,4 @@
+import os
 import pytest
 import asyncio
 from pathlib import Path
@@ -9,8 +10,8 @@ from asyncpg.exceptions import InsufficientPrivilegeError, PostgresError
 ROOT_DIR = Path(__file__).resolve().parents[3]
 
 DB_CONFIG = {
-    "host": "localhost",
-    "port": 5433,
+    "host": os.getenv("SANDBOX_DB_HOST", "localhost"),
+    "port": int(os.getenv("SANDBOX_DB_PORT", "5433")),
     "user": "postgres",
     "password": "postgres_sandbox_master_pass",
 }
@@ -78,6 +79,26 @@ async def setup_mock_supabase_environment():
         # E. Ejecutar 03_security_hardening.sql (v4.0)
         hardening_sql = (ROOT_DIR / "database" / "supabase" / "03_security_hardening.sql").read_text(encoding="utf-8")
         await conn.execute(hardening_sql)
+
+        # E2. Ejecutar migraciones 05, 08, 09, simular grants por defecto de Supabase y aplicar 13_p0_security_hardening.sql
+        for mig in ("05_certificates.sql", "08_technical_interviews.sql", "09_operational_security_persistence.sql"):
+            mig_sql = (ROOT_DIR / "database" / "supabase" / mig).read_text(encoding="utf-8")
+            await conn.execute(mig_sql)
+
+        # Simular privilegios por defecto de Supabase en tablas/secuencia nuevas antes de la migración 13
+        await conn.execute("""
+            GRANT ALL ON TABLE public.user_certificates TO PUBLIC, anon, authenticated;
+            GRANT ALL ON TABLE public.interview_sessions TO PUBLIC, anon, authenticated;
+            GRANT ALL ON TABLE public.interview_submissions TO PUBLIC, anon, authenticated;
+            GRANT ALL ON TABLE public.system_operational_state TO PUBLIC, anon, authenticated;
+            GRANT ALL ON TABLE public.security_audit_logs TO PUBLIC, anon, authenticated;
+            GRANT ALL ON SEQUENCE public.security_audit_logs_id_seq TO PUBLIC, anon, authenticated;
+        """)
+
+        p0_sql = (ROOT_DIR / "database" / "supabase" / "13_p0_security_hardening.sql").read_text(encoding="utf-8")
+        await conn.execute(p0_sql)
+        # Re-ejecutar 13 para confirmar idempotencia
+        await conn.execute(p0_sql)
 
         # F. Blindaje estricto de secuencias (cero privilegios para clientes)
         await conn.execute("""
@@ -1339,3 +1360,113 @@ async def test_user_profiles_privacy_strict_rls_and_cls(db_conn, create_test_use
     assert await db_conn.fetchval("SELECT has_column_privilege('anon', 'public.exercises', 'solution_query', 'SELECT');") is False
     assert await db_conn.fetchval("SELECT has_column_privilege('authenticated', 'public.exercises', 'title', 'SELECT');") is True
     assert await db_conn.fetchval("SELECT has_column_privilege('authenticated', 'public.exercises', 'solution_query', 'SELECT');") is False
+
+
+# ==============================================================================
+# 5. REMEDIACIÓN P0 (DB-01 Y DB-02): handle_new_user() Y REVOKE DE PRIVILEGIOS
+# ==============================================================================
+
+@pytest.mark.asyncio
+async def test_db01_handle_new_user_search_path_and_collisions(db_conn):
+    """
+    DB-01: Verifica que public.handle_new_user() tiene search_path='' fijado y
+    maneja colisiones de prefijo de correo, prefijos largos (>50 chars), usernames
+    duplicados, caracteres especiales y registro normal sin romper la unicidad.
+    """
+    proc_row = await db_conn.fetchrow("""
+        SELECT prosecdef, proconfig
+        FROM pg_proc
+        WHERE pronamespace = 'public'::regnamespace AND proname = 'handle_new_user';
+    """)
+    assert proc_row is not None
+    assert proc_row["prosecdef"] is True
+    assert proc_row["proconfig"] is not None
+    assert any(cfg == 'search_path=""' or cfg == "search_path=" for cfg in proc_row["proconfig"]), (
+        f"search_path vacío no fijado: {proc_row['proconfig']}"
+    )
+
+    test_cases = [
+        (str(uuid.uuid4()), "alice_p0@gmail.com", None),
+        (str(uuid.uuid4()), "alice_p0@outlook.com", None),
+        (str(uuid.uuid4()), ("x" * 70) + "@longdomain.dev", None),
+        (str(uuid.uuid4()), "meta1@qurio.dev", json.dumps({"username": "dup_meta_user", "display_name": "Meta One"})),
+        (str(uuid.uuid4()), "meta2@qurio.dev", json.dumps({"username": "dup_meta_user", "display_name": "Meta Two"})),
+        (str(uuid.uuid4()), "a+b.c!#$@special.dev", None),
+        (str(uuid.uuid4()), "normal_user_p0@qurio.dev", json.dumps({"username": "normal_p0", "display_name": "Normal"})),
+    ]
+
+    inserted_ids = []
+    for uid, email, meta in test_cases:
+        inserted_ids.append(uid)
+        await db_conn.execute(
+            "INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1::UUID, $2, $3::JSONB);",
+            uid,
+            email,
+            meta,
+        )
+
+    rows = await db_conn.fetch(
+        "SELECT id, username, display_name FROM public.user_profiles WHERE id = ANY($1::UUID[]);",
+        inserted_ids,
+    )
+    assert len(rows) == len(test_cases), "Todos los registros deben crear su perfil sin error 23505/22001"
+    usernames = [r["username"] for r in rows]
+    assert len(set(usernames)) == len(usernames), f"Usernames deben ser únicos: {usernames}"
+    for u in usernames:
+        assert 1 <= len(u) <= 50, f"Longitud de username inválida: {u}"
+        assert all(ch.isalnum() or ch == "_" for ch in u), f"Caracteres no sanitizados en username: {u}"
+
+
+@pytest.mark.asyncio
+async def test_db02_p0_table_and_sequence_privileges_revoke_truncate(db_conn):
+    """
+    DB-02: Verifica mediante has_table_privilege() y has_sequence_privilege() que
+    PUBLIC, anon y authenticated no conservan INSERT/UPDATE/DELETE/TRUNCATE sobre
+    user_certificates, interview_sessions, interview_submissions,
+    system_operational_state, security_audit_logs ni uso de security_audit_logs_id_seq.
+    """
+    user_select_tables = ["user_certificates", "interview_sessions", "interview_submissions"]
+    service_only_tables = ["system_operational_state", "security_audit_logs"]
+    write_privs = ["INSERT", "UPDATE", "DELETE", "TRUNCATE"]
+
+    for tbl in user_select_tables + service_only_tables:
+        for role in ["public", "anon", "authenticated"]:
+            for priv in write_privs:
+                allowed = await db_conn.fetchval(
+                    "SELECT has_table_privilege($1, $2, $3);",
+                    role,
+                    f"public.{tbl}",
+                    priv,
+                )
+                assert allowed is False, f"El rol {role} NO debe tener {priv} en public.{tbl}"
+
+        # anon nunca debe tener SELECT sobre estas 5 tablas
+        anon_sel = await db_conn.fetchval(
+            "SELECT has_table_privilege('anon', $1, 'SELECT');", f"public.{tbl}"
+        )
+        assert anon_sel is False, f"anon NO debe tener SELECT en public.{tbl}"
+
+    for tbl in user_select_tables:
+        auth_sel = await db_conn.fetchval(
+            "SELECT has_table_privilege('authenticated', $1, 'SELECT');", f"public.{tbl}"
+        )
+        assert auth_sel is True, f"authenticated DEBE tener SELECT (filtrado por RLS) en public.{tbl}"
+
+    for tbl in service_only_tables:
+        auth_sel = await db_conn.fetchval(
+            "SELECT has_table_privilege('authenticated', $1, 'SELECT');", f"public.{tbl}"
+        )
+        assert auth_sel is False, f"authenticated NO debe tener SELECT en public.{tbl}"
+
+    for role in ["public", "anon", "authenticated"]:
+        can_use = await db_conn.fetchval(
+            "SELECT has_sequence_privilege($1, 'public.security_audit_logs_id_seq', 'USAGE');",
+            role,
+        )
+        can_sel = await db_conn.fetchval(
+            "SELECT has_sequence_privilege($1, 'public.security_audit_logs_id_seq', 'SELECT');",
+            role,
+        )
+        assert can_use is False, f"{role} NO debe tener USAGE en security_audit_logs_id_seq"
+        assert can_sel is False, f"{role} NO debe tener SELECT en security_audit_logs_id_seq"
+

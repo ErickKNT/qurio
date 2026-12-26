@@ -1,4 +1,5 @@
 import logging
+import re
 from typing import Optional, List, Dict
 import httpx
 
@@ -7,6 +8,9 @@ from app.core.system_state import system_state
 from app.modules.curriculum.seed_data import SEED_EXERCISES, ExerciseDetail, ExercisePublicDTO
 
 logger = logging.getLogger(__name__)
+
+# Validación estricta de exercise_id para prevenir inyección de parámetros PostgREST
+_EXERCISE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
 
 class ExerciseRepository:
@@ -18,6 +22,9 @@ class ExerciseRepository:
         Obtiene el detalle completo de un ejercicio, INCLUYENDO solution_query.
         USO EXCLUSIVO del evaluador interno del backend. NUNCA exponer vía API pública.
         """
+        if not exercise_id or not _EXERCISE_ID_RE.match(exercise_id):
+            return None
+
         key = settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY
         if settings.SUPABASE_URL and key:
             try:
@@ -25,11 +32,13 @@ class ExerciseRepository:
                     "apikey": key,
                     "Authorization": f"Bearer {key}",
                 }
+                url = f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/exercises"
+                params = {
+                    "id": f"eq.{exercise_id}",
+                    "select": "id,module_id,title,prompt,initial_code,solution_query,xp_reward,difficulty,check_order,sort_order",
+                }
                 async with httpx.AsyncClient(timeout=3.0) as client:
-                    resp = await client.get(
-                        f"{settings.SUPABASE_URL}/rest/v1/exercises?id=eq.{exercise_id}&select=id,module_id,title,prompt,initial_code,solution_query,xp_reward,difficulty,check_order,sort_order",
-                        headers=headers,
-                    )
+                    resp = await client.get(url, params=params, headers=headers)
                     if resp.status_code == 200:
                         data = resp.json()
                         if data and len(data) > 0:
@@ -106,11 +115,13 @@ class ExerciseRepository:
                     "apikey": key,
                     "Authorization": f"Bearer {key}",
                 }
+                url = f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/exercises"
+                params = {
+                    "select": "id,module_id,title,prompt,initial_code,solution_query,xp_reward,difficulty,check_order,sort_order",
+                    "order": "sort_order.asc",
+                }
                 async with httpx.AsyncClient(timeout=3.0) as client:
-                    resp = await client.get(
-                        f"{settings.SUPABASE_URL}/rest/v1/exercises?select=id,module_id,title,prompt,initial_code,solution_query,xp_reward,difficulty,check_order,sort_order&order=sort_order.asc",
-                        headers=headers,
-                    )
+                    resp = await client.get(url, params=params, headers=headers)
                     if resp.status_code == 200:
                         data = resp.json()
                         if data:

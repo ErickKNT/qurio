@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     SANDBOX_STATEMENT_TIMEOUT_MS: int = 2000
     SANDBOX_MAX_CONNECTIONS: int = 20
     SANDBOX_MAX_ROWS: int = 1000
+    MAX_SQL_LENGTH: int = 16000
+    MAX_CELL_BYTES: int = 4096
+    MAX_RESPONSE_BYTES: int = 2_097_152
+
+    # URL pública canónica de la app (usada para enlaces de verificación PDF/QR)
+    PUBLIC_APP_URL: str = "http://localhost:5173"
 
     # Supabase (App DB & Auth)
     SUPABASE_URL: str = Field(default="https://bfvgqxfzftumwrleacof.supabase.co", description="Supabase Project URL")
@@ -28,6 +34,8 @@ class Settings(BaseSettings):
     SUPABASE_JWT_AUDIENCE: str = "authenticated"
     SUPABASE_JWT_SECRET: str = Field(default="", description="Optional symmetric secret for HMAC / local tests")
     ALLOW_HS256_TOKENS: bool = False
+    JWKS_REFRESH_COOLDOWN_SECONDS: int = 30
+    JWKS_TIMEOUT_SECONDS: float = 5.0
 
     @property
     def SUPABASE_JWKS_URL(self) -> str:
@@ -41,6 +49,8 @@ class Settings(BaseSettings):
     RATE_LIMIT_GUEST_PER_MINUTE: int = 20
     RATE_LIMIT_AUTH_PER_MINUTE: int = 120
     RATE_LIMIT_CLEANUP_INTERVAL_SECONDS: int = 300
+    CERTIFICATE_RATE_LIMIT_PER_MINUTE: int = 30
+    CERTIFICATE_MAX_CONCURRENT: int = 4
     MAX_CONCURRENT_QUERIES: int = 10
     TRUSTED_PROXIES: List[str] = ["127.0.0.1", "::1"]
 

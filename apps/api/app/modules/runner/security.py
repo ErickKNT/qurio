@@ -142,9 +142,32 @@ ALLOWED_DDL_KINDS = {"TABLE", "INDEX", "VIEW"}
 # Límite máximo de cardinalidad permitida para literales numéricos en generate_series()
 MAX_GENERATE_SERIES_SPAN = 10_000
 
-# Funciones del sistema con potencial de DoS, acceso al sistema de archivos o escape de red
+# Prefijos de funciones del sistema bloqueados para evitar bypasses por variantes (ej. pg_sleep_for, lo_from_bytea)
+DANGEROUS_FUNCTION_PREFIXES = (
+    "pg_sleep",
+    "lo_",
+    "pg_advisory",
+    "dblink",
+    "query_to_",
+    "table_to_",
+    "schema_to_",
+    "database_to_",
+    "pg_read_",
+    "pg_write_",
+    "pg_stat_get_",
+)
+
+# Esquemas internos de PostgreSQL bloqueados explícitamente
+BLOCKED_SYSTEM_SCHEMAS = frozenset({
+    "pg_catalog",
+    "information_schema",
+})
+
+# Funciones del sistema con potencial de DoS, acceso al sistema de archivos, escape de red o reconocimiento
 DANGEROUS_FUNCTIONS = {
     "pg_sleep",
+    "pg_sleep_for",
+    "pg_sleep_until",
     "pg_terminate_backend",
     "pg_cancel_backend",
     "pg_read_file",
@@ -158,15 +181,34 @@ DANGEROUS_FUNCTIONS = {
     "pg_stat_file",
     "lo_export",
     "lo_import",
+    "lo_creat",
+    "lo_create",
+    "lo_open",
+    "lo_read",
+    "lo_write",
+    "lo_unlink",
+    "lo_from_bytea",
+    "lo_get",
+    "lo_put",
     "set_config",
     "current_setting",
     "query_to_xml",
+    "query_to_xml_and_xmlschema",
     "query_to_json",
     "table_to_xml",
+    "table_to_xml_and_xmlschema",
+    "xpath",
+    "xpath_exists",
+    "xmlparse",
     "pg_advisory_lock",
     "pg_advisory_xact_lock",
+    "pg_advisory_xact_lock_shared",
     "pg_try_advisory_lock",
+    "pg_try_advisory_lock_shared",
+    "pg_try_advisory_xact_lock",
+    "pg_try_advisory_xact_lock_shared",
     "pg_advisory_lock_shared",
+    "pg_advisory_unlock_all",
     "pg_reload_conf",
     "pg_rotate_logfile",
     "pg_switch_wal",
@@ -175,7 +217,23 @@ DANGEROUS_FUNCTIONS = {
     "pg_stat_get_activity",
     "inet_server_addr",
     "inet_server_port",
+    "inet_client_addr",
+    "inet_client_port",
+    "pg_backend_pid",
+    "pg_relation_filepath",
+    "pg_get_functiondef",
+    "pg_get_viewdef",
+    "txid_current",
+    "pg_current_xact_id",
     "pg_current_logfile",
+    "version",
+    "currentversion",
+    "current_database",
+    "currentdatabase",
+    "current_user",
+    "currentuser",
+    "session_user",
+    "sessionuser",
 }
 
 # Tablas y catálogos internos sensibles con información de seguridad o credenciales
@@ -213,18 +271,50 @@ KEYWORD_NAMES = {
 
 def strip_sql_comments(sql: str) -> str:
     """
-    Elimina comentarios SQL (-- ... y /* ... */) preservando intactos los literales
-    de cadena entre comillas simples ('...', respetando escapes '').
+    Elimina comentarios SQL (-- ... y /* ... */ anidados) preservando intactos
+    los literales de cadena ('...', E'...', dollar-quoted $$...$$ / $tag$...$tag$)
+    y los identificadores entre comillas dobles ("...").
     """
     result: List[str] = []
     i = 0
     n = len(sql)
     in_single_quote = False
+    in_escape_quote = False
+    in_double_quote = False
+    dollar_tag: Union[str, None] = None
 
     while i < n:
         ch = sql[i]
         nxt = sql[i + 1] if i + 1 < n else ""
 
+        # Dentro de literal dollar-quoted ($tag$...$tag$)
+        if dollar_tag is not None:
+            if sql.startswith(dollar_tag, i):
+                result.append(dollar_tag)
+                i += len(dollar_tag)
+                dollar_tag = None
+                continue
+            result.append(ch)
+            i += 1
+            continue
+
+        # Dentro de cadena C-style escape (E'...')
+        if in_escape_quote:
+            result.append(ch)
+            if ch == "\\" and i + 1 < n:
+                result.append(nxt)
+                i += 2
+                continue
+            if ch == "'":
+                if nxt == "'":
+                    result.append(nxt)
+                    i += 2
+                    continue
+                in_escape_quote = False
+            i += 1
+            continue
+
+        # Dentro de literal simple ('...')
         if in_single_quote:
             result.append(ch)
             if ch == "'":
@@ -236,11 +326,48 @@ def strip_sql_comments(sql: str) -> str:
             i += 1
             continue
 
+        # Dentro de identificador comillas dobles ("...")
+        if in_double_quote:
+            result.append(ch)
+            if ch == '"':
+                if nxt == '"':
+                    result.append(nxt)
+                    i += 2
+                    continue
+                in_double_quote = False
+            i += 1
+            continue
+
+        # Inicio de cadena escape E'...' / e'...'
+        if ch in ("E", "e") and nxt == "'":
+            prev = sql[i - 1] if i > 0 else " "
+            if not (prev.isalnum() or prev == "_"):
+                in_escape_quote = True
+                result.append(ch)
+                result.append(nxt)
+                i += 2
+                continue
+
         if ch == "'":
             in_single_quote = True
             result.append(ch)
             i += 1
             continue
+
+        if ch == '"':
+            in_double_quote = True
+            result.append(ch)
+            i += 1
+            continue
+
+        # Inicio de literal dollar-quoted ($$ o $tag$)
+        if ch == "$":
+            tag_match = re.match(r"\$([A-Za-z_][A-Za-z0-9_]*)?\$", sql[i:])
+            if tag_match:
+                dollar_tag = tag_match.group(0)
+                result.append(dollar_tag)
+                i += len(dollar_tag)
+                continue
 
         # Comentario de línea (-- ...)
         if ch == "-" and nxt == "-":
@@ -249,12 +376,20 @@ def strip_sql_comments(sql: str) -> str:
                 i += 1
             continue
 
-        # Comentario de bloque (/* ... */)
+        # Comentario de bloque con soporte de anidamiento (/* /* ... */ */)
         if ch == "/" and nxt == "*":
+            depth = 1
             i += 2
-            while i + 1 < n and not (sql[i] == "*" and sql[i + 1] == "/"):
+            while i < n and depth > 0:
+                if i + 1 < n and sql[i] == "/" and sql[i + 1] == "*":
+                    depth += 1
+                    i += 2
+                    continue
+                if i + 1 < n and sql[i] == "*" and sql[i + 1] == "/":
+                    depth -= 1
+                    i += 2
+                    continue
                 i += 1
-            i += 2 if i + 1 < n else 1
             result.append(" ")
             continue
 
@@ -284,18 +419,19 @@ def validate_sql_security(
     client_ip: str = "unknown",
     user_id: str = "guest",
     mode: Union[ExecutionMode, str] = ExecutionMode.READ_ONLY,
+    target_schema: str = "public",
 ) -> Tuple[bool, str]:
     """
     Valida que la consulta SQL enviada sea segura y apta para ejecución en el sandbox
     mediante análisis sintáctico de AST con SQLGlot (dialecto PostgreSQL).
     
     Aplica defensa en profundidad según el modo de ejecución (`read_only`, `dml`, `ddl`):
-    1. Comprobación de consulta no vacía.
-    2. Parseo sintáctico y control de sentencias múltiples (permite punto y coma en literales).
+    1. Comprobación de consulta no vacía y longitud máxima (MAX_SQL_LENGTH).
+    2. Parseo sintáctico fail-closed y control de sentencias múltiples.
     3. Allowlist contextual de nodos raíz según `mode`.
-    4. Denylist profunda en todo el árbol AST (bloquea siempre COPY, GRANT, REVOKE, FUNCTION, EXTENSION, etc.).
-    5. Restricción de funciones peligrosas del sistema (pg_sleep, dblink, pg_read_file, etc.).
-    6. Restricción de acceso a catálogos internos sensibles (pg_shadow, pg_authid, pg_roles).
+    4. Denylist profunda en todo el árbol AST.
+    5. Restricción de funciones peligrosas del sistema y cardinalidad literal en generate_series().
+    6. Aislamiento por esquema (public vs interview_saas) y bloqueo de catálogos internos.
     
     Retorna (is_valid, error_message).
     """
@@ -303,6 +439,19 @@ def validate_sql_security(
 
     if not sql or not sql.strip():
         return False, "La consulta SQL no puede estar vacía."
+
+    if len(sql) > settings.MAX_SQL_LENGTH:
+        record_security_violation(
+            rule_violated="SQL_LENGTH_LIMIT_EXCEEDED",
+            submitted_sql=sql[:500],
+            blocked_node=f"len={len(sql)}",
+            client_ip=client_ip,
+            user_id=user_id,
+        )
+        return (
+            False,
+            f"La consulta SQL excede el tamaño máximo permitido ({settings.MAX_SQL_LENGTH:,} caracteres).",
+        )
 
     clean_raw = strip_sql_comments(sql).strip()
     if not clean_raw:
@@ -381,11 +530,9 @@ def validate_sql_security(
         )
         return False, mode_hint
 
-    # En modo DDL, validar que el tipo de objeto sea exclusivamente TABLE, INDEX o VIEW
+    # En modo DDL, validar que el tipo de objeto sea explícitamente TABLE, INDEX o VIEW (fail-closed)
     if exec_mode == ExecutionMode.DDL:
         ddl_kind = str(root.args.get("kind") or "").upper()
-        if not ddl_kind and isinstance(root, exp.Alter):
-            ddl_kind = "TABLE"
         if ddl_kind not in ALLOWED_DDL_KINDS:
             record_security_violation(
                 rule_violated="DISALLOWED_DDL_OBJECT_KIND",
@@ -448,14 +595,16 @@ def validate_sql_security(
             )
             return False, f"La instrucción '{keyword}' no está permitida en un ejercicio de definición DDL."
 
-    # 5. Detección de funciones peligrosas del sistema
+    # 5. Detección de funciones peligrosas del sistema y acotamiento estricto de generate_series()
+    generate_series_product = 1
+    generate_series_types = (exp.GenerateSeries, getattr(exp, "ExplodingGenerateSeries", exp.GenerateSeries))
     for func in root.find_all(exp.Func):
         if isinstance(func, exp.Anonymous):
             func_name = (func.name or "").lower()
         else:
             func_name = (func.key or "").lower()
 
-        if func_name in DANGEROUS_FUNCTIONS:
+        if func_name in DANGEROUS_FUNCTIONS or func_name.startswith(DANGEROUS_FUNCTION_PREFIXES):
             record_security_violation(
                 rule_violated="DANGEROUS_SYSTEM_FUNCTION",
                 submitted_sql=sql,
@@ -465,16 +614,29 @@ def validate_sql_security(
             )
             return False, f"El uso de la función '{func_name}' está estrictamente restringido."
 
-        if isinstance(func, exp.GenerateSeries) or func_name == "generate_series":
-            start_arg = func.args.get("start") if isinstance(func, exp.GenerateSeries) else None
-            end_arg = func.args.get("end") if isinstance(func, exp.GenerateSeries) else None
+        if isinstance(func, generate_series_types) or func_name == "generate_series":
+            start_arg = func.args.get("start") if isinstance(func, generate_series_types) else None
+            end_arg = func.args.get("end") if isinstance(func, generate_series_types) else None
             if start_arg is None and end_arg is None and isinstance(func, exp.Anonymous):
                 exprs = func.expressions or []
                 if len(exprs) >= 2:
                     start_arg, end_arg = exprs[0], exprs[1]
             start_val = _extract_numeric_literal(start_arg) if start_arg is not None else None
             end_val = _extract_numeric_literal(end_arg) if end_arg is not None else None
-            if start_val is not None and end_val is not None and abs(end_val - start_val) > MAX_GENERATE_SERIES_SPAN:
+            if start_val is None or end_val is None:
+                record_security_violation(
+                    rule_violated="GENERATE_SERIES_NON_LITERAL",
+                    submitted_sql=sql,
+                    blocked_node="generate_series(non-literal)",
+                    client_ip=client_ip,
+                    user_id=user_id,
+                )
+                return (
+                    False,
+                    "Solo se permiten límites enteros literales en generate_series().",
+                )
+            span = abs(end_val - start_val)
+            if span > MAX_GENERATE_SERIES_SPAN:
                 record_security_violation(
                     rule_violated="GENERATE_SERIES_LIMIT_EXCEEDED",
                     submitted_sql=sql,
@@ -486,10 +648,34 @@ def validate_sql_security(
                     False,
                     f"El rango solicitado en generate_series excede el límite permitido ({MAX_GENERATE_SERIES_SPAN:,} elementos).",
                 )
+            generate_series_product *= (span + 1)
+            if generate_series_product > MAX_GENERATE_SERIES_SPAN:
+                record_security_violation(
+                    rule_violated="GENERATE_SERIES_CARTESIAN_LIMIT_EXCEEDED",
+                    submitted_sql=sql,
+                    blocked_node=f"generate_series_product={generate_series_product}",
+                    client_ip=client_ip,
+                    user_id=user_id,
+                )
+                return (
+                    False,
+                    f"El producto cartesiano de generate_series excede el límite permitido ({MAX_GENERATE_SERIES_SPAN:,} filas).",
+                )
 
-    # 6. Detección de acceso a catálogos o tablas internas sensibles
+    # 6. Detección de acceso a catálogos internos y aislamiento entre esquemas (public vs interview_saas)
+    normalized_target_schema = (target_schema or "public").lower()
     for table in root.find_all(exp.Table):
         t_name = (table.name or "").lower()
+        t_schema = (table.db or "").lower()
+        if t_schema in BLOCKED_SYSTEM_SCHEMAS:
+            record_security_violation(
+                rule_violated="BLOCKED_SYSTEM_SCHEMA_ACCESS",
+                submitted_sql=sql,
+                blocked_node=f"{t_schema}.{t_name}",
+                client_ip=client_ip,
+                user_id=user_id,
+            )
+            return False, f"El acceso al esquema interno '{t_schema}' no está permitido."
         if t_name in SENSITIVE_TABLES:
             record_security_violation(
                 rule_violated="SENSITIVE_SYSTEM_TABLE_ACCESS",
@@ -499,6 +685,24 @@ def validate_sql_security(
                 user_id=user_id,
             )
             return False, f"El acceso a la tabla interna del sistema '{t_name}' no está permitido."
+        if normalized_target_schema == "public" and t_schema == "interview_saas":
+            record_security_violation(
+                rule_violated="CROSS_SCHEMA_ACCESS_BLOCKED",
+                submitted_sql=sql,
+                blocked_node=f"{t_schema}.{t_name}",
+                client_ip=client_ip,
+                user_id=user_id,
+            )
+            return False, "No está permitido acceder al esquema 'interview_saas' desde este contexto."
+        if normalized_target_schema == "interview_saas" and t_schema == "public":
+            record_security_violation(
+                rule_violated="CROSS_SCHEMA_ACCESS_BLOCKED",
+                submitted_sql=sql,
+                blocked_node=f"{t_schema}.{t_name}",
+                client_ip=client_ip,
+                user_id=user_id,
+            )
+            return False, "No está permitido acceder al esquema 'public' desde una sesión de entrevista."
 
     return True, ""
 

@@ -23,7 +23,7 @@ class ColumnInfo(BaseModel):
 
 
 class QueryExecuteRequest(BaseModel):
-    query: str = Field(..., min_length=1, description="Consulta SQL a ejecutar")
+    query: str = Field(..., min_length=1, max_length=16000, description="Consulta SQL a ejecutar")
     database: str = Field(default="ecommerce_sandbox", description="Base de datos destino")
     exercise_id: Optional[str] = Field(
         default=None,
@@ -50,7 +50,7 @@ class ExecutionResult(BaseModel):
 
 
 class ExerciseSubmitRequest(BaseModel):
-    query: str = Field(..., min_length=1, description="Consulta SQL propuesta por el estudiante")
+    query: str = Field(..., min_length=1, max_length=16000, description="Consulta SQL propuesta por el estudiante")
     hints_revealed: int = Field(default=0, ge=0, le=3, description="Número de pistas utilizadas")
     solution_viewed: bool = Field(default=False, description="Indica si el usuario desbloqueó y visualizó la solución oficial")
 

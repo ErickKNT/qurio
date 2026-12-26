@@ -132,6 +132,63 @@ SELECT setval(pg_get_serial_sequence('pg_temp.pagos', 'pago_id'), 11, true);
 """
 
 
+class _ResultSizeLimitExceeded(Exception):
+    """Se lanza cuando una celda o el payload total superan los límites seguros de memoria."""
+
+
+def _estimate_serialized_bytes(value: Any) -> int:
+    if value is None:
+        return 0
+    if isinstance(value, str):
+        return len(value.encode("utf-8"))
+    if isinstance(value, (list, dict)):
+        return len(json.dumps(value, ensure_ascii=False).encode("utf-8"))
+    return len(str(value).encode("utf-8"))
+
+
+async def _fetch_bounded_rows(
+    statement: Any,
+    columns: List[ColumnInfo],
+    max_rows: int,
+    max_cell_bytes: int,
+    max_response_bytes: int,
+    batch_size: int = 100,
+) -> List[List[Any]]:
+    """
+    Lee resultados de PostgreSQL de forma incremental con cursor, acotando:
+    - número máximo de filas (`max_rows`),
+    - tamaño UTF-8 máximo por celda (`max_cell_bytes`),
+    - tamaño UTF-8 acumulado de la respuesta (`max_response_bytes`).
+    """
+    rows: List[List[Any]] = []
+    total_bytes = 0
+    cursor = await statement.cursor()
+
+    while len(rows) < max_rows:
+        remaining = max_rows - len(rows)
+        batch = await cursor.fetch(min(batch_size, remaining))
+        if not batch:
+            break
+        for rec in batch:
+            serialized_row: List[Any] = []
+            for col in columns:
+                val = serialize_value(rec[col.name])
+                cell_bytes = _estimate_serialized_bytes(val)
+                if cell_bytes > max_cell_bytes:
+                    raise _ResultSizeLimitExceeded(
+                        f"Una celda del resultado excede el tamaño máximo permitido ({max_cell_bytes // 1024} KB)."
+                    )
+                total_bytes += cell_bytes
+                if total_bytes > max_response_bytes:
+                    raise _ResultSizeLimitExceeded(
+                        f"El tamaño total del resultado excede el límite permitido ({max_response_bytes // (1024 * 1024)} MB)."
+                    )
+                serialized_row.append(val)
+            rows.append(serialized_row)
+
+    return rows
+
+
 class _IntentionalSandboxRollback(Exception):
     """Excepción interna utilizada para forzar ROLLBACK limpio de toda transacción efímera en pg_temp."""
 
@@ -323,12 +380,14 @@ class SandboxRunner:
         search_path_sql = resolve_search_path(target_schema)
         exec_mode = ExecutionMode(mode) if isinstance(mode, str) else mode
 
-        # 1. Validación de seguridad previa (con trazabilidad AST para auditoría)
-        is_safe, error_msg = validate_sql_security(
+        # 1. Validación de seguridad previa fuera del event loop (con trazabilidad AST para auditoría)
+        is_safe, error_msg = await asyncio.to_thread(
+            validate_sql_security,
             sql,
-            client_ip=client_ip,
-            user_id=user_id,
-            mode=exec_mode,
+            client_ip,
+            user_id,
+            exec_mode,
+            target_schema,
         )
         if not is_safe:
             return ExecutionResult(
@@ -342,7 +401,9 @@ class SandboxRunner:
 
         # Flujo A: Modo de Solo Lectura (Rutas 1, 2, 3 y SQL Playground libre)
         if exec_mode == ExecutionMode.READ_ONLY:
-            sanitized_sql = enforce_row_limit(sql, max_rows=settings.SANDBOX_MAX_ROWS)
+            sanitized_sql = await asyncio.to_thread(
+                enforce_row_limit, sql, settings.SANDBOX_MAX_ROWS
+            )
             start_time = time.perf_counter()
             try:
                 async with self.pool.acquire() as conn:
@@ -354,12 +415,14 @@ class SandboxRunner:
                             ColumnInfo(name=attr.name, type=attr.type.name)
                             for attr in statement.get_attributes()
                         ]
-                        records = await statement.fetch()
+                        rows = await _fetch_bounded_rows(
+                            statement=statement,
+                            columns=columns,
+                            max_rows=settings.SANDBOX_MAX_ROWS,
+                            max_cell_bytes=settings.MAX_CELL_BYTES,
+                            max_response_bytes=settings.MAX_RESPONSE_BYTES,
+                        )
                         execution_time = (time.perf_counter() - start_time) * 1000.0
-                        rows = [
-                            [serialize_value(rec[col.name]) for col in columns]
-                            for rec in records
-                        ]
                         return ExecutionResult(
                             status="SUCCESS",
                             execution_time_ms=round(execution_time, 2),
@@ -367,6 +430,13 @@ class SandboxRunner:
                             columns=columns,
                             rows=rows,
                         )
+            except _ResultSizeLimitExceeded as e:
+                execution_time = (time.perf_counter() - start_time) * 1000.0
+                return ExecutionResult(
+                    status="ERROR",
+                    execution_time_ms=round(execution_time, 2),
+                    error=str(e),
+                )
             except (asyncpg.QueryCanceledError, asyncio.TimeoutError, TimeoutError):
                 execution_time = (time.perf_counter() - start_time) * 1000.0
                 return ExecutionResult(
@@ -381,12 +451,13 @@ class SandboxRunner:
                     execution_time_ms=round(execution_time, 2),
                     error=f"Error de base de datos ({e.__class__.__name__}): {e.message}",
                 )
-            except Exception as e:
+            except Exception:
                 execution_time = (time.perf_counter() - start_time) * 1000.0
+                logger.exception("Error inesperado al ejecutar consulta READ_ONLY en sandbox")
                 return ExecutionResult(
                     status="ERROR",
                     execution_time_ms=round(execution_time, 2),
-                    error=f"Error inesperado al ejecutar consulta: {str(e)}",
+                    error="Error interno inesperado al ejecutar la consulta.",
                 )
 
         # Flujo B: Modo Transaccional Efímero en pg_temp para DML y DDL (Ruta 4)
@@ -430,15 +501,21 @@ class SandboxRunner:
 
                         if verification_query and verification_query.strip():
                             await conn.execute(sql)
-                            sanitized_verify = enforce_row_limit(
-                                verification_query, max_rows=settings.SANDBOX_MAX_ROWS
+                            sanitized_verify = await asyncio.to_thread(
+                                enforce_row_limit, verification_query, settings.SANDBOX_MAX_ROWS
                             )
                             verify_stmt = await conn.prepare(sanitized_verify)
                             columns = [
                                 ColumnInfo(name=attr.name, type=attr.type.name)
                                 for attr in verify_stmt.get_attributes()
                             ]
-                            records = await verify_stmt.fetch()
+                            rows = await _fetch_bounded_rows(
+                                statement=verify_stmt,
+                                columns=columns,
+                                max_rows=settings.SANDBOX_MAX_ROWS,
+                                max_cell_bytes=settings.MAX_CELL_BYTES,
+                                max_response_bytes=settings.MAX_RESPONSE_BYTES,
+                            )
                         else:
                             # El reto evalúa directamente la proyección devuelta por la sentencia (ej. RETURNING)
                             stmt = await conn.prepare(sql)
@@ -448,11 +525,17 @@ class SandboxRunner:
                                     ColumnInfo(name=attr.name, type=attr.type.name)
                                     for attr in attrs
                                 ]
-                                records = await stmt.fetch()
+                                rows = await _fetch_bounded_rows(
+                                    statement=stmt,
+                                    columns=columns,
+                                    max_rows=settings.SANDBOX_MAX_ROWS,
+                                    max_cell_bytes=settings.MAX_CELL_BYTES,
+                                    max_response_bytes=settings.MAX_RESPONSE_BYTES,
+                                )
                             else:
                                 await conn.execute(sql)
                                 columns = []
-                                records = []
+                                rows = []
 
                         index_plan: Optional[IndexPlanComparison] = None
                         if explain_probe_sql and explain_probe_sql.strip() and before_node:
@@ -475,10 +558,6 @@ class SandboxRunner:
                                 logger.debug(f"Sonda EXPLAIN posterior omitida: {exc}")
 
                         execution_time = (time.perf_counter() - query_start) * 1000.0
-                        rows = [
-                            [serialize_value(rec[col.name]) for col in columns]
-                            for rec in records
-                        ]
 
                         raise _IntentionalSandboxRollback(
                             ExecutionResult(
@@ -493,6 +572,13 @@ class SandboxRunner:
                 except _IntentionalSandboxRollback as rb:
                     return rb.result
 
+        except _ResultSizeLimitExceeded as e:
+            execution_time = (time.perf_counter() - start_time) * 1000.0
+            return ExecutionResult(
+                status="ERROR",
+                execution_time_ms=round(execution_time, 2),
+                error=str(e),
+            )
         except (asyncpg.QueryCanceledError, asyncio.TimeoutError, TimeoutError):
             execution_time = (time.perf_counter() - start_time) * 1000.0
             return ExecutionResult(
@@ -507,12 +593,13 @@ class SandboxRunner:
                 execution_time_ms=round(execution_time, 2),
                 error=f"Error de base de datos ({e.__class__.__name__}): {e.message}",
             )
-        except Exception as e:
+        except Exception:
             execution_time = (time.perf_counter() - start_time) * 1000.0
+            logger.exception("Error inesperado al ejecutar consulta DML/DDL en sandbox")
             return ExecutionResult(
                 status="ERROR",
                 execution_time_ms=round(execution_time, 2),
-                error=f"Error inesperado al ejecutar consulta: {str(e)}",
+                error="Error interno inesperado al ejecutar la consulta.",
             )
 
 

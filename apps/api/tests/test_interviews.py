@@ -48,6 +48,9 @@ async def test_interview_saas_isolation_and_18_solutions_in_sandbox():
     try:
         await sandbox_runner.initialize()
     except Exception as exc:
+        import os
+        if os.getenv("CI", "").lower() == "true":
+            pytest.fail(f"Sandbox PostgreSQL requerido en CI no está disponible: {exc}")
         pytest.skip(f"Sandbox PostgreSQL no disponible en localhost:5433 ({exc})")
 
     # Aislamiento: 'clientes' pertenece a public.*, no debe verse desde interview_saas
@@ -210,3 +213,53 @@ def test_analyze_sql_quality_rubric():
     )
     assert len(clean_notes) == 1
     assert "limpia" in clean_notes[0].lower()
+
+
+def test_sec06_interview_run_and_submit_enforce_maintenance_and_rate_limit(monkeypatch):
+    """SEC-06: /run y /submit aplican killswitch de mantenimiento (503) y rate limit (429)."""
+    from app.core.config import settings
+    from app.core.rate_limit import rate_limiter
+    from app.core.system_state import system_state
+
+    app.dependency_overrides[get_required_current_user] = lambda: AuthenticatedUser(
+        id="00000000-0000-0000-0000-000000009999",
+        email="interview-guard@qurio.dev",
+        role="authenticated",
+        is_guest=False,
+    )
+    rate_limiter._history.clear()
+    try:
+        client = TestClient(app)
+
+        # 1. Maintenance mode killswitch -> 503
+        system_state.set_maintenance_mode(True)
+        r_run_503 = client.post(
+            "/api/v1/interviews/sessions/nonexistent/run",
+            json={"challenge_id": "jr-1", "sql": "SELECT 1;"},
+        )
+        r_sub_503 = client.post(
+            "/api/v1/interviews/sessions/nonexistent/submit",
+            json={"challenge_id": "jr-1", "sql": "SELECT 1;"},
+        )
+        assert r_run_503.status_code == 503
+        assert r_sub_503.status_code == 503
+
+        # 2. Rate limit -> 429
+        system_state.set_maintenance_mode(False)
+        monkeypatch.setattr(settings, "RATE_LIMIT_AUTH_PER_MINUTE", 1)
+        r_first = client.post(
+            "/api/v1/interviews/sessions/nonexistent/run",
+            json={"challenge_id": "jr-1", "sql": "SELECT 1;"},
+        )
+        assert r_first.status_code == 404  # pasó guards, sesión no existe
+        r_second = client.post(
+            "/api/v1/interviews/sessions/nonexistent/submit",
+            json={"challenge_id": "jr-1", "sql": "SELECT 1;"},
+        )
+        assert r_second.status_code == 429
+        assert "retry-after" in r_second.headers
+    finally:
+        system_state.set_maintenance_mode(False)
+        rate_limiter._history.clear()
+        app.dependency_overrides.clear()
+

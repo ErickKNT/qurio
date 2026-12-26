@@ -1,4 +1,7 @@
+import asyncio
 import logging
+import threading
+import time
 from typing import Any, Dict, Optional
 from pydantic import BaseModel, Field
 from fastapi import Depends, Header, HTTPException, status
@@ -18,8 +21,20 @@ class AuthenticatedUser(BaseModel):
     app_metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
-# Cliente JWKS en memoria con caché de claves públicas de Supabase
+# Cliente JWKS en memoria con caché de claves públicas de Supabase y cooldown anti cache-busting
 _jwk_client: Optional[PyJWKClient] = None
+_jwks_refresh_lock = threading.Lock()
+_last_jwks_refresh_ts: float = 0.0
+_known_kids: Dict[str, Any] = {}
+
+
+def reset_jwks_cache_for_tests() -> None:
+    """Limpia el estado de caché y cooldown de JWKS (solo para pruebas)."""
+    global _jwk_client, _last_jwks_refresh_ts, _known_kids
+    with _jwks_refresh_lock:
+        _jwk_client = None
+        _last_jwks_refresh_ts = 0.0
+        _known_kids = {}
 
 
 def get_jwk_client() -> PyJWKClient:
@@ -29,8 +44,43 @@ def get_jwk_client() -> PyJWKClient:
             settings.SUPABASE_JWKS_URL,
             cache_jwk_set=True,
             lifespan=3600,
+            timeout=settings.JWKS_TIMEOUT_SECONDS,
         )
     return _jwk_client
+
+
+def _resolve_es256_signing_key(token: str) -> Any:
+    """
+    Resuelve la clave pública ES256 de forma segura:
+    - Si `kid` está en caché local, retorna sin tocar la red.
+    - Si `kid` es desconocido y no ha pasado `JWKS_REFRESH_COOLDOWN_SECONDS`,
+      rechaza de inmediato (previene cache-busting DoS contra Supabase JWKS).
+    - Si ya pasó el cooldown, serializa la petición de red con lock y timeout.
+    """
+    global _last_jwks_refresh_ts
+    headers = jwt.get_unverified_header(token)
+    kid = headers.get("kid")
+
+    if kid and kid in _known_kids:
+        return _known_kids[kid]
+
+    now = time.monotonic()
+    if _last_jwks_refresh_ts > 0.0 and (now - _last_jwks_refresh_ts) < settings.JWKS_REFRESH_COOLDOWN_SECONDS:
+        raise PyJWTError("KID desconocido durante ventana de cooldown de JWKS.")
+
+    with _jwks_refresh_lock:
+        if kid and kid in _known_kids:
+            return _known_kids[kid]
+        now = time.monotonic()
+        if _last_jwks_refresh_ts > 0.0 and (now - _last_jwks_refresh_ts) < settings.JWKS_REFRESH_COOLDOWN_SECONDS:
+            raise PyJWTError("KID desconocido durante ventana de cooldown de JWKS.")
+
+        _last_jwks_refresh_ts = now
+        client = get_jwk_client()
+        signing_key = client.get_signing_key_from_jwt(token)
+        if kid:
+            _known_kids[kid] = signing_key.key
+        return signing_key.key
 
 
 def decode_jwt_token(token: str) -> dict:
@@ -45,10 +95,7 @@ def decode_jwt_token(token: str) -> dict:
         alg = unverified_headers.get("alg", "ES256")
 
         if alg == "ES256":
-            # Validación con clave pública asimétrica vía JWKS
-            client = get_jwk_client()
-            signing_key = client.get_signing_key_from_jwt(token)
-            key = signing_key.key
+            key = _resolve_es256_signing_key(token)
         elif alg == "HS256":
             # Validación con secreto simétrico únicamente si se habilita de forma explícita (tests/legacy)
             if not settings.ALLOW_HS256_TOKENS or not settings.SUPABASE_JWT_SECRET:
@@ -74,6 +121,8 @@ def decode_jwt_token(token: str) -> dict:
         )
         return payload
 
+    except HTTPException:
+        raise
     except ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -87,6 +136,11 @@ def decode_jwt_token(token: str) -> dict:
             detail="Token de autenticación inválido o alterado.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+async def decode_jwt_token_async(token: str) -> dict:
+    """Ejecuta la validación JWT (incluida resolución JWKS bloqueante) fuera del event loop."""
+    return await asyncio.to_thread(decode_jwt_token, token)
 
 
 async def get_optional_current_user(
@@ -113,7 +167,7 @@ async def get_optional_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    payload = decode_jwt_token(token)
+    payload = await decode_jwt_token_async(token)
     user_id = payload.get("sub")
     if not user_id:
         raise HTTPException(

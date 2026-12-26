@@ -11,7 +11,15 @@ from app.core.auth import (
     decode_jwt_token,
     get_optional_current_user,
     get_required_current_user,
+    reset_jwks_cache_for_tests,
 )
+
+
+@pytest.fixture(autouse=True)
+def _clean_jwks_cache():
+    reset_jwks_cache_for_tests()
+    yield
+    reset_jwks_cache_for_tests()
 
 
 @pytest.fixture
@@ -168,3 +176,71 @@ def test_get_client_ip_prevents_xff_spoofing(monkeypatch):
         headers={"X-Forwarded-For": "198.51.100.7, 203.0.113.10, 10.0.0.1"},
     )
     assert get_client_ip(trusted_req) == "203.0.113.10"
+
+
+@pytest.mark.asyncio
+async def test_sec04_unknown_kid_cooldown_prevents_jwks_cache_busting(ec_key_pair):
+    """SEC-04: Múltiples tokens concurrentes con kids desconocidos disparan a lo sumo 1 fetch JWKS."""
+    import asyncio
+
+    private_key, _ = ec_key_pair
+    call_count = 0
+
+    def slow_fail(_token):
+        nonlocal call_count
+        call_count += 1
+        raise jwt.PyJWTError("Unable to find a signing key that matches")
+
+    mock_client = MagicMock()
+    mock_client.get_signing_key_from_jwt.side_effect = slow_fail
+
+    def make_tok(kid: str) -> str:
+        payload = {
+            "sub": "attacker",
+            "aud": settings.SUPABASE_JWT_AUDIENCE,
+            "iss": settings.SUPABASE_JWT_ISSUER,
+            "exp": int(time.time()) + 3600,
+        }
+        return jwt.encode(payload, private_key, algorithm="ES256", headers={"kid": kid, "alg": "ES256"})
+
+    with patch("app.core.auth.get_jwk_client", return_value=mock_client):
+        tasks = [get_optional_current_user(f"Bearer {make_tok(f'evil-kid-{i}')}") for i in range(10)]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    assert all(isinstance(r, HTTPException) and r.status_code == 401 for r in results)
+    assert call_count == 1, f"Se esperaba 1 solo fetch JWKS por cooldown, hubo {call_count}"
+
+
+@pytest.mark.asyncio
+async def test_sec04_slow_jwks_does_not_block_event_loop(ec_key_pair, make_valid_token):
+    """SEC-04: Una llamada JWKS lenta corre en threadpool sin congelar otras corrutinas."""
+    import asyncio
+
+    _, public_key = ec_key_pair
+    token = make_valid_token(sub="uuid-slow-jwks")
+
+    def slow_get_key(_token):
+        time.sleep(0.25)
+        sk = MagicMock()
+        sk.key = public_key
+        return sk
+
+    mock_client = MagicMock()
+    mock_client.get_signing_key_from_jwt.side_effect = slow_get_key
+
+    heartbeat_ticks = 0
+
+    async def heartbeat():
+        nonlocal heartbeat_ticks
+        for _ in range(4):
+            await asyncio.sleep(0.03)
+            heartbeat_ticks += 1
+
+    with patch("app.core.auth.get_jwk_client", return_value=mock_client):
+        auth_task = asyncio.create_task(get_optional_current_user(f"Bearer {token}"))
+        hb_task = asyncio.create_task(heartbeat())
+        user, _ = await asyncio.gather(auth_task, hb_task)
+
+    assert user.id == "uuid-slow-jwks"
+    assert heartbeat_ticks == 4
+
